@@ -5,9 +5,10 @@ import { eq, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import Link from "next/link";
-import { Search, Clock } from "lucide-react";
+import { Search, Clock, AlertTriangle } from "lucide-react";
 import { parseRepoUrl } from "@/lib/github";
 import { runAnalysis } from "@/lib/analysis/run";
+import { getUserRateLimitStatus, formatResetTime } from "@/lib/rate-limit";
 
 async function startAnalysis(formData: FormData) {
   "use server";
@@ -15,7 +16,15 @@ async function startAnalysis(formData: FormData) {
   if (!session?.user?.id) throw new Error("Unauthorized");
 
   const parsed = parseRepoUrl(String(formData.get("repoUrl") ?? ""));
-  if (!parsed) throw new Error("Invalid GitHub repo URL");
+  if (!parsed) {
+    redirect(`/analyze?error=invalid_url`);
+  }
+
+  // Per-user rate limit: 3 new analyses per 24h window.
+  const status = await getUserRateLimitStatus(session.user.id);
+  if (status.isLimited) {
+    redirect(`/analyze?error=rate_limit`);
+  }
 
   const [row] = await db
     .insert(repoAnalyses)
@@ -45,16 +54,26 @@ async function startAnalysis(formData: FormData) {
   redirect(`/analyze/${parsed.owner}/${parsed.repo}`);
 }
 
-export default async function AnalyzePage() {
+export default async function AnalyzePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
   const session = await auth();
   const userId = session!.user!.id!;
+  const { error } = await searchParams;
 
-  const recent = await db
-    .select()
-    .from(repoAnalyses)
-    .where(eq(repoAnalyses.userId, userId))
-    .orderBy(desc(repoAnalyses.createdAt))
-    .limit(10);
+  const [recent, limitStatus] = await Promise.all([
+    db
+      .select()
+      .from(repoAnalyses)
+      .where(eq(repoAnalyses.userId, userId))
+      .orderBy(desc(repoAnalyses.createdAt))
+      .limit(10),
+    getUserRateLimitStatus(userId),
+  ]);
+
+  const resetIn = formatResetTime(limitStatus.resetsAt);
 
   return (
     <div className="max-w-3xl mx-auto p-8">
@@ -65,7 +84,30 @@ export default async function AnalyzePage() {
         </p>
       </div>
 
-      <form action={startAnalysis} className="mb-10">
+      {/* Error banner */}
+      {error === "rate_limit" && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-amber-800/60 bg-amber-950/30 p-4 text-sm">
+          <AlertTriangle className="h-5 w-5 flex-shrink-0 text-amber-400" />
+          <div>
+            <div className="font-semibold text-amber-200">Daily limit reached</div>
+            <div className="mt-1 text-amber-200/80">
+              You&rsquo;ve used all {limitStatus.limit} analyses in the last 24 hours.
+              {resetIn && ` Resets in ${resetIn}.`}
+            </div>
+          </div>
+        </div>
+      )}
+      {error === "invalid_url" && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-800/60 bg-red-950/30 p-4 text-sm">
+          <AlertTriangle className="h-5 w-5 flex-shrink-0 text-red-400" />
+          <div className="text-red-200/90">
+            That doesn&rsquo;t look like a GitHub repo URL. Try something like{" "}
+            <code className="rounded bg-red-900/40 px-1 py-0.5 text-xs">github.com/vercel/next.js</code>.
+          </div>
+        </div>
+      )}
+
+      <form action={startAnalysis} className="mb-4">
         <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2 flex items-center gap-2">
           <Search className="w-5 h-5 text-zinc-500 ml-3" />
           <input
@@ -73,11 +115,13 @@ export default async function AnalyzePage() {
             type="text"
             placeholder="github.com/vercel/next.js"
             required
-            className="flex-1 bg-transparent outline-none text-sm py-2.5"
+            disabled={limitStatus.isLimited}
+            className="flex-1 bg-transparent outline-none text-sm py-2.5 disabled:text-zinc-600 disabled:cursor-not-allowed"
           />
           <button
             type="submit"
-            className="bg-emerald-600 hover:bg-emerald-500 text-white px-5 py-2.5 rounded-lg text-sm font-medium"
+            disabled={limitStatus.isLimited}
+            className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors"
           >
             Analyze →
           </button>
@@ -88,6 +132,19 @@ export default async function AnalyzePage() {
           <code className="mono text-zinc-500">supabase/supabase</code>
         </p>
       </form>
+
+      {/* Usage counter */}
+      <div className="mb-10 flex items-center justify-center gap-2 text-xs text-zinc-500">
+        <span>
+          {limitStatus.used} of {limitStatus.limit} analyses used in the last 24h
+        </span>
+        {resetIn && limitStatus.used > 0 && (
+          <>
+            <span className="text-zinc-700">·</span>
+            <span>resets in {resetIn}</span>
+          </>
+        )}
+      </div>
 
       <section>
         <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3 flex items-center gap-2">
