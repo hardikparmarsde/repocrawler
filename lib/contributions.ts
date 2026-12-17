@@ -16,7 +16,7 @@ export function parsePrUrl(
 ): { owner: string; repo: string; number: number } | null {
   const m = input
     .trim()
-    .match(/github\.com\/([^/]+)\/([^/]+)\/pull\/(\d+)/);
+    .match(/^(?:https?:\/\/)?(?:www\.)?github\.com\/([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+)\/pull\/(\d+)(?:[/?#].*)?$/);
   if (!m) return null;
   return { owner: m[1], repo: m[2], number: parseInt(m[3], 10) };
 }
@@ -28,7 +28,7 @@ export async function fetchPrStatus(
   token?: string,
 ): Promise<PrStatus | null> {
   try {
-    const gh = githubClient(token);
+    const gh = await githubClient(token);
     const { data } = await gh.rest.pulls.get({ owner, repo, pull_number: prNumber });
     return {
       number: data.number,
