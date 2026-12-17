@@ -33,7 +33,7 @@ export async function findAnalysis(userId: string, owner: string, repo: string) 
  */
 export async function requestAnalysis(userId: string, input: { owner: string; repo: string }): Promise<RequestResult> {
   const token = await loadUserGithubToken(userId);
-  const canonical = await resolveRepo(githubClient(token), input.owner, input.repo);
+  const canonical = await resolveRepo(await githubClient(token), input.owner, input.repo);
   if (!canonical) return { ok: false, error: "not_found" };
 
   const existing = await findAnalysis(userId, canonical.owner, canonical.repo);

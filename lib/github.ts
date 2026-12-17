@@ -1,6 +1,8 @@
-import { Octokit } from "octokit";
+import type { Octokit } from "octokit";
 
-export function githubClient(token?: string): Octokit {
+// octokit is ESM-only; a dynamic import also works when scripts/tests load this file as CommonJS (tsx).
+export async function githubClient(token?: string): Promise<Octokit> {
+  const { Octokit } = await import("octokit");
   return new Octokit({ auth: token, userAgent: "repocrawler/0.1" });
 }
 

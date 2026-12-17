@@ -93,7 +93,7 @@ function loadPicks(): Record<string, number[]> {
 
 async function snapshot() {
   if (!process.env.GITHUB_TOKEN) throw new Error("GITHUB_TOKEN is required (GitHub GraphQL needs a token).");
-  const gh = githubClient(process.env.GITHUB_TOKEN);
+  const gh = await githubClient(process.env.GITHUB_TOKEN);
   for (const q of GOLD_SET) {
     process.stdout.write(`[snapshot] ${repoKey(q)} … `);
     try {

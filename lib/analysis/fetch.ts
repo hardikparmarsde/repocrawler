@@ -28,6 +28,6 @@ export function prepareRepo(snapshot: RepoSnapshot): PreparedRepo {
 }
 
 export async function fetchAllRepoData(owner: string, repo: string, userToken?: string): Promise<PreparedRepo> {
-  const snapshot = await fetchRepoSnapshot(githubClient(userToken), owner, repo);
+  const snapshot = await fetchRepoSnapshot(await githubClient(userToken), owner, repo);
   return prepareRepo(snapshot);
 }
