@@ -27,17 +27,13 @@ Medians, counts and maintainers are computed in code from GitHub data, not by th
 npm install
 ```
 
-### 2. Pick your database — one of:
+### 2. Create a Neon database
 
-**Option A (recommended, zero setup) — Neon:**
 1. https://console.neon.tech → create free project
-2. Copy the connection string
+2. Copy the connection string into `DATABASE_URL`
 
-**Option B — local Docker:**
-```bash
-docker compose up -d
-# DATABASE_URL=postgres://repocrawler:repocrawler@localhost:5432/repocrawler
-```
+The app uses Neon's HTTP driver, so a plain local Postgres (including the one in
+`docker-compose.yml`) will not work. A Neon branch is the easiest local dev database.
 
 ### 3. Create a GitHub OAuth app
 
@@ -93,6 +89,7 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | `GEMINI_INPUT_USD_PER_MTOK`, `GEMINI_OUTPUT_USD_PER_MTOK` | — | Paid-tier prices from your Google billing page; without them cost shows "not tracked" |
 | `SCORE_CONCURRENCY` | `5` | Issues scored at the same time |
 | `GITHUB_TOKEN` | — | Needed for eval snapshots only; the app uses each user's OAuth token |
+| `CRON_SECRET` | — | Required for `/api/cron/cleanup`; Vercel Cron sends it. Unset = the endpoint refuses all calls |
 
 ---
 
@@ -130,7 +127,8 @@ repocrawler/
 ├── auth.ts                 # Full NextAuth with Drizzle adapter
 ├── proxy.ts                # Route protection
 ├── drizzle.config.ts
-├── docker-compose.yml      # Local Postgres + Redis
+├── docker-compose.yml      # Optional local services (not usable as the app DB)
+├── vercel.json             # Daily cron for /api/cron/cleanup
 └── .github/workflows/      # ci.yml, eval.yml (nightly)
 ```
 

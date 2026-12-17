@@ -1,4 +1,5 @@
-# Local dev services. Not required if you use Neon + Upstash cloud free tiers.
+# Optional local services. NOT usable as the app database today: db/index.ts uses
+# Neon's HTTP driver, which cannot connect to this plain Postgres. Use Neon instead.
 # Usage: docker compose up -d
 services:
   postgres:
