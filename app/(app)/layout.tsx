@@ -2,10 +2,29 @@ import { auth, signOut } from "@/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Search, GitPullRequest, UserCircle, LogOut, LineChart } from "lucide-react";
+import { db } from "@/db";
+import { repoAnalyses } from "@/db/schema";
+import { and, eq, inArray } from "drizzle-orm";
+import { AnalysisStatusPill } from "@/components/analysis-status-pill";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
   if (!session?.user) redirect("/signin");
+
+  const activeAnalyses = await db
+    .select({
+      id: repoAnalyses.id,
+      owner: repoAnalyses.owner,
+      repo: repoAnalyses.repo,
+      status: repoAnalyses.status,
+    })
+    .from(repoAnalyses)
+    .where(
+      and(
+        eq(repoAnalyses.userId, session.user.id!),
+        inArray(repoAnalyses.status, ["pending", "analyzing"]),
+      ),
+    );
 
   return (
     <div className="min-h-screen flex">
@@ -49,6 +68,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
             Evals
           </Link>
         </nav>
+
+        <AnalysisStatusPill initial={activeAnalyses} />
 
         <div className="p-3 border-t border-zinc-800">
           <div className="flex items-center gap-2 px-2 py-2">

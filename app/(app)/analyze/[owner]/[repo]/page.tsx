@@ -5,6 +5,7 @@ import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users } from "lucide-react";
+import { AutoRefresh } from "@/components/auto-refresh";
 import type { FinalAnalysis } from "@/lib/analysis/types";
 
 export const dynamic = "force-dynamic";
@@ -37,14 +38,8 @@ export default async function AnalysisPage({
 
   return (
     <div className="max-w-5xl mx-auto p-8">
-      {/* Auto-refresh while pending/analyzing */}
-      {inProgress && (
-        <meta
-          httpEquiv="refresh"
-          content="4"
-          suppressHydrationWarning
-        />
-      )}
+      {/* Client-side refresh while pending/analyzing — cleans up on navigation */}
+      {inProgress && <AutoRefresh />}
 
       <Link
         href="/analyze"

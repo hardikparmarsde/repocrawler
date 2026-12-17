@@ -143,7 +143,7 @@ async function seed() {
         expectedIssues: g.expectedIssues,
       })
       .onConflictDoNothing();
-    inserted += result.count;
+    inserted += (result as { count?: number }).count ?? 1;
   }
   console.log(`Seeded ${inserted}/${GOLD_SET.length} gold queries (rest already present).`);
 }

@@ -19,6 +19,7 @@
     "@anthropic-ai/sdk": "^0.131.0",
     "@auth/drizzle-adapter": "^1.11.3",
     "@google/genai": "^2.25.0",
+    "@neondatabase/serverless": "^1.2.2",
     "@t3-oss/env-nextjs": "^0.13.11",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
