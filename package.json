@@ -2,6 +2,7 @@
   "name": "repocrawler",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -11,9 +12,11 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "eval:seed": "tsx scripts/eval.ts seed",
+    "eval:snapshot": "tsx scripts/eval.ts snapshot",
+    "eval:worksheet": "tsx scripts/eval.ts worksheet",
     "eval:run": "tsx scripts/eval.ts run",
-    "eval:report": "tsx scripts/eval-report.ts",
+    "eval:report": "tsx scripts/eval.ts report",
+    "test": "tsx --test \"tests/unit/**/*.test.ts\"",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
   },
