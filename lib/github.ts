@@ -23,11 +23,14 @@ export interface RepoMeta {
   description: string | null;
   stars: number;
   forks: number;
+  /** Open issues only — pull requests are not included. */
   openIssues: number;
+  openPullRequests?: number;
   defaultBranch: string;
   topics: string[];
   homepageUrl: string | null;
   primaryLanguage: string | null;
+  isArchived?: boolean;
 }
 
 export interface LanguageStat {
@@ -46,27 +49,28 @@ export interface IssueLite {
   createdAt: string;
   updatedAt: string;
   url: string;
+  assignees?: string[];
+  locked?: boolean;
+  /** Open PRs in this repo that close or reference the issue. */
+  linkedOpenPrs?: number[];
 }
 
 export interface PrLite {
   number: number;
   title: string;
   mergedAt: string | null;
-  closedAt: string | null;
   createdAt: string;
   authorLogin: string | null;
-  reviewers: string[];
+  authorIsBot?: boolean;
   labels: string[];
-  additions: number;
-  deletions: number;
-  changedFiles: number;
-  state: "OPEN" | "CLOSED" | "MERGED";
 }
 
 export interface Maintainer {
   login: string;
   avatarUrl: string;
+  /** Older analyses stored authored-PR counts here; newer ones store approvals. */
   reviewsLast30d: number;
+  mergesLast30d?: number;
 }
 
 export interface DirectoryEntry {
@@ -74,196 +78,441 @@ export interface DirectoryEntry {
   type: "dir" | "file";
 }
 
+export interface RepoDoc {
+  path: string;
+  text: string;
+  truncated: boolean;
+}
+
+export interface RepoDocs {
+  readme: RepoDoc | null;
+  contributing: RepoDoc | null;
+  prTemplate: RepoDoc | null;
+  aiPolicy: RepoDoc | null;
+}
+
+/** Repo data the analysis works from (stored inside rawResult). */
 export interface RepoRawData {
   meta: RepoMeta;
   languages: LanguageStat[];
+  /** Issues chosen for scoring. */
   issues: IssueLite[];
   prs: PrLite[];
   contributing: string | null;
   readme: string | null;
   directoryTree: DirectoryEntry[];
   maintainers: Maintainer[];
+  docs?: RepoDocs;
 }
 
-// ─── Fetchers ──────────────────────────────────────────────────────────────
+/** Everything fetched from GitHub for one repo, before any issue selection. */
+export interface RepoSnapshot {
+  fetchedAt: string;
+  meta: RepoMeta;
+  languages: LanguageStat[];
+  beginnerLabels: string[];
+  candidates: IssueLite[];
+  mergedPrs: PrLite[];
+  maintainers: Maintainer[];
+  directoryTree: DirectoryEntry[];
+  docs: RepoDocs;
+}
 
-export async function fetchRepoMeta(
-  gh: Octokit,
-  owner: string,
-  repo: string,
-): Promise<RepoMeta> {
-  const { data } = await gh.rest.repos.get({ owner, repo });
+const DOC_MAX_CHARS = 50_000;
+const ISSUE_BODY_MAX_CHARS = 4_000;
+
+const DOC_PATHS: Record<keyof RepoDocs, string[]> = {
+  readme: ["README.md", "readme.md", "Readme.md", "README.rst", "README"],
+  contributing: [
+    "CONTRIBUTING.md",
+    ".github/CONTRIBUTING.md",
+    "docs/CONTRIBUTING.md",
+    "contributing.md",
+    ".github/contributing.md",
+    "CONTRIBUTING.rst",
+  ],
+  prTemplate: [
+    ".github/pull_request_template.md",
+    ".github/PULL_REQUEST_TEMPLATE.md",
+    "pull_request_template.md",
+    "PULL_REQUEST_TEMPLATE.md",
+    "docs/pull_request_template.md",
+  ],
+  aiPolicy: ["AI_POLICY.md", ".github/AI_POLICY.md", "docs/AI_POLICY.md"],
+};
+
+const MONOREPO_DIRS = ["packages", "apps"];
+
+const BEGINNER_LABEL_PATTERNS = [
+  /good[\s_-]*first[\s_-]*(issue|bug|pr|contribution)/i,
+  /first[\s_-]*timers?/i,
+  /help[\s_-]*wanted/i,
+  /beginner/i,
+  /\beasy\b/i,
+  /starter/i,
+  /up[\s_-]*for[\s_-]*grabs/i,
+  /contributions?[\s_-]*welcome/i,
+];
+
+export function isBeginnerLabel(name: string): boolean {
+  return BEGINNER_LABEL_PATTERNS.some((re) => re.test(name));
+}
+
+export function isBotLogin(login: string | null | undefined): boolean {
+  if (!login) return false;
+  return /\[bot\]$|-bot$|^dependabot|^renovate/i.test(login);
+}
+
+// ─── GraphQL ───────────────────────────────────────────────────────────────
+
+type GqlBlob = { text: string | null; byteSize: number; isTruncated: boolean } | null;
+type GqlTree = { entries: Array<{ name: string; type: string }> } | null;
+
+function docAliases(): Array<{ alias: string; key: keyof RepoDocs; path: string }> {
+  const out: Array<{ alias: string; key: keyof RepoDocs; path: string }> = [];
+  for (const key of Object.keys(DOC_PATHS) as Array<keyof RepoDocs>) {
+    DOC_PATHS[key].forEach((path, i) => out.push({ alias: `${key}${i}`, key, path }));
+  }
+  return out;
+}
+
+function overviewQuery(): string {
+  const docs = docAliases()
+    .map(
+      (d) =>
+        `${d.alias}: object(expression: ${JSON.stringify(`HEAD:${d.path}`)}) { ... on Blob { text byteSize isTruncated } }`,
+    )
+    .join("\n    ");
+  const dirs = MONOREPO_DIRS.map(
+    (d) => `dir_${d}: object(expression: "HEAD:${d}") { ... on Tree { entries { name type } } }`,
+  ).join("\n    ");
+  return `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    name
+    owner { login }
+    description
+    stargazerCount
+    forkCount
+    homepageUrl
+    isArchived
+    defaultBranchRef { name }
+    primaryLanguage { name }
+    repositoryTopics(first: 20) { nodes { topic { name } } }
+    languages(first: 10, orderBy: { field: SIZE, direction: DESC }) { totalSize edges { size node { name } } }
+    issues(states: OPEN) { totalCount }
+    pullRequests(states: OPEN) { totalCount }
+    lFirst: labels(first: 30, query: "first") { nodes { name } }
+    lHelp: labels(first: 30, query: "help") { nodes { name } }
+    lBeginner: labels(first: 30, query: "beginner") { nodes { name } }
+    lEasy: labels(first: 30, query: "easy") { nodes { name } }
+    lStarter: labels(first: 30, query: "starter") { nodes { name } }
+    lGrabs: labels(first: 30, query: "grabs") { nodes { name } }
+    lWelcome: labels(first: 30, query: "welcome") { nodes { name } }
+    root: object(expression: "HEAD:") { ... on Tree { entries { name type } } }
+    ${dirs}
+    ${docs}
+  }
+}`;
+}
+
+const ISSUE_FIELDS = `
+  number title body url createdAt updatedAt locked
+  author { login }
+  labels(first: 20) { nodes { name } }
+  assignees(first: 5) { nodes { login } }
+  comments { totalCount }
+  closedByPullRequestsReferences(first: 10, includeClosedPrs: false) {
+    nodes { number state repository { nameWithOwner } }
+  }
+  timelineItems(itemTypes: [CROSS_REFERENCED_EVENT], last: 25) {
+    nodes {
+      ... on CrossReferencedEvent {
+        source { ... on PullRequest { number state repository { nameWithOwner } } }
+      }
+    }
+  }
+`;
+
+type GqlPrRef = { number: number; state: string; repository: { nameWithOwner: string } } | null;
+
+type GqlIssue = {
+  number: number;
+  title: string;
+  body: string | null;
+  url: string;
+  createdAt: string;
+  updatedAt: string;
+  locked: boolean;
+  author: { login: string } | null;
+  labels: { nodes: Array<{ name: string }> };
+  assignees: { nodes: Array<{ login: string }> };
+  comments: { totalCount: number };
+  closedByPullRequestsReferences: { nodes: GqlPrRef[] };
+  timelineItems: { nodes: Array<{ source?: GqlPrRef } | null> };
+};
+
+type GqlIssueConn = { nodes: GqlIssue[] };
+
+type GqlActor = { login: string; avatarUrl: string } | null;
+
+type GqlMergedPr = {
+  number: number;
+  title: string;
+  createdAt: string;
+  mergedAt: string | null;
+  author: GqlActor;
+  mergedBy: GqlActor;
+  labels: { nodes: Array<{ name: string }> };
+  reviews: { nodes: Array<{ author: GqlActor }> };
+};
+
+function toIssue(i: GqlIssue, nameWithOwner: string): IssueLite {
+  const sameRepoOpen = (pr: GqlPrRef): pr is NonNullable<GqlPrRef> =>
+    !!pr &&
+    pr.state === "OPEN" &&
+    pr.repository.nameWithOwner.toLowerCase() === nameWithOwner.toLowerCase();
+  const linked = new Set<number>();
+  for (const pr of i.closedByPullRequestsReferences.nodes) {
+    if (sameRepoOpen(pr)) linked.add(pr.number);
+  }
+  for (const ev of i.timelineItems.nodes) {
+    if (ev?.source && sameRepoOpen(ev.source)) linked.add(ev.source.number);
+  }
   return {
-    owner,
-    repo,
-    description: data.description,
-    stars: data.stargazers_count,
-    forks: data.forks_count,
-    openIssues: data.open_issues_count,
-    defaultBranch: data.default_branch,
-    topics: data.topics ?? [],
-    homepageUrl: data.homepage,
-    primaryLanguage: data.language,
+    number: i.number,
+    title: i.title,
+    body: (i.body ?? "").slice(0, ISSUE_BODY_MAX_CHARS),
+    labels: i.labels.nodes.map((l) => l.name),
+    commentsCount: i.comments.totalCount,
+    authorLogin: i.author?.login ?? null,
+    createdAt: i.createdAt,
+    updatedAt: i.updatedAt,
+    url: i.url,
+    assignees: i.assignees.nodes.map((a) => a.login),
+    locked: i.locked,
+    linkedOpenPrs: [...linked].sort((a, b) => a - b),
   };
 }
 
-export async function fetchLanguages(
-  gh: Octokit,
-  owner: string,
-  repo: string,
-): Promise<LanguageStat[]> {
-  const { data } = await gh.rest.repos.listLanguages({ owner, repo });
-  const total = Object.values(data).reduce((s, v) => s + (v as number), 0) || 1;
-  return Object.entries(data)
-    .map(([name, bytes]) => ({
-      name,
-      bytes: bytes as number,
-      percent: Math.round(((bytes as number) / total) * 1000) / 10,
-    }))
-    .sort((a, b) => b.bytes - a.bytes);
-}
-
-export async function fetchIssues(
-  gh: Octokit,
-  owner: string,
-  repo: string,
-  opts: { labels?: string[]; limit?: number } = {},
-): Promise<IssueLite[]> {
-  const { data } = await gh.rest.issues.listForRepo({
-    owner,
-    repo,
-    state: "open",
-    labels: opts.labels?.join(","),
-    per_page: Math.min(opts.limit ?? 50, 100),
-    sort: "updated",
-    direction: "desc",
-  });
-  return data
-    .filter((i) => !i.pull_request)
-    .map((i) => ({
-      number: i.number,
-      title: i.title,
-      body: (i.body ?? "").slice(0, 2000),
-      labels: i.labels
-        .map((l) => (typeof l === "string" ? l : l.name ?? ""))
-        .filter(Boolean),
-      commentsCount: i.comments,
-      authorLogin: i.user?.login ?? null,
-      createdAt: i.created_at,
-      updatedAt: i.updated_at,
-      url: i.html_url,
-    }));
-}
-
-export async function fetchRecentMergedPrs(
-  gh: Octokit,
-  owner: string,
-  repo: string,
-  limit = 100,
-): Promise<PrLite[]> {
-  const { data } = await gh.rest.pulls.list({
-    owner,
-    repo,
-    state: "closed",
-    per_page: Math.min(limit, 100),
-    sort: "updated",
-    direction: "desc",
-  });
-  return data.map((p) => ({
-    number: p.number,
-    title: p.title,
-    mergedAt: p.merged_at,
-    closedAt: p.closed_at,
-    createdAt: p.created_at,
-    authorLogin: p.user?.login ?? null,
-    reviewers: (p.requested_reviewers ?? []).map((r) => r?.login ?? ""),
-    labels: (p.labels ?? []).map((l) => l.name ?? ""),
-    additions: 0, // detail call required; keep lite
-    deletions: 0,
-    changedFiles: 0,
-    state: p.merged_at ? "MERGED" : "CLOSED",
-  }));
-}
-
-export async function fetchFileRaw(
-  gh: Octokit,
-  owner: string,
-  repo: string,
-  path: string,
-): Promise<string | null> {
-  try {
-    const { data } = await gh.rest.repos.getContent({ owner, repo, path });
-    if ("content" in data && data.content) {
-      return Buffer.from(data.content, "base64").toString("utf-8").slice(0, 20000);
+function pickDoc(repo: Record<string, unknown>, key: keyof RepoDocs): RepoDoc | null {
+  for (const d of docAliases().filter((x) => x.key === key)) {
+    const blob = repo[d.alias] as GqlBlob;
+    if (blob?.text) {
+      return {
+        path: d.path,
+        text: blob.text.slice(0, DOC_MAX_CHARS),
+        truncated: blob.isTruncated || blob.text.length > DOC_MAX_CHARS,
+      };
     }
-  } catch {
-    return null;
   }
   return null;
 }
 
-export async function fetchDirectoryTree(
+/**
+ * Fetches everything the analysis needs in three GraphQL requests:
+ * repo overview + docs + folders, issue candidates, and recent merged PRs.
+ */
+export async function fetchRepoSnapshot(
   gh: Octokit,
   owner: string,
   repo: string,
-  defaultBranch: string,
-): Promise<DirectoryEntry[]> {
-  try {
-    const { data } = await gh.rest.git.getTree({
-      owner,
-      repo,
-      tree_sha: defaultBranch,
-      recursive: "false",
-    });
-    return (data.tree ?? [])
-      .filter((e) => e.path && (e.type === "tree" || e.type === "blob"))
-      .map((e) => ({
-        path: e.path!,
-        type: e.type === "tree" ? ("dir" as const) : ("file" as const),
-      }))
-      .slice(0, 100);
-  } catch {
-    return [];
+  opts: { perLabel?: number; recent?: number } = {},
+): Promise<RepoSnapshot> {
+  const { repository: r } = await gh.graphql<{ repository: Record<string, unknown> }>(
+    overviewQuery(),
+    { owner, name: repo },
+  );
+  const canonicalOwner = (r.owner as { login: string }).login;
+  const canonicalRepo = r.name as string;
+  const nameWithOwner = `${canonicalOwner}/${canonicalRepo}`;
+
+  const langs = r.languages as { totalSize: number; edges: Array<{ size: number; node: { name: string } }> };
+  const total = langs.totalSize || 1;
+  const languages = langs.edges.map((e) => ({
+    name: e.node.name,
+    bytes: e.size,
+    percent: Math.round((e.size / total) * 1000) / 10,
+  }));
+
+  const labelSet = new Set<string>();
+  for (const k of ["lFirst", "lHelp", "lBeginner", "lEasy", "lStarter", "lGrabs", "lWelcome"]) {
+    for (const l of (r[k] as { nodes: Array<{ name: string }> }).nodes) {
+      if (isBeginnerLabel(l.name)) labelSet.add(l.name);
+    }
+  }
+  const beginnerLabels = [...labelSet].slice(0, 6);
+
+  const directoryTree: DirectoryEntry[] = [];
+  for (const e of (r.root as GqlTree)?.entries ?? []) {
+    directoryTree.push({ path: e.name, type: e.type === "tree" ? "dir" : "file" });
+  }
+  for (const d of MONOREPO_DIRS) {
+    for (const e of (r[`dir_${d}`] as GqlTree)?.entries ?? []) {
+      if (e.type === "tree") directoryTree.push({ path: `${d}/${e.name}`, type: "dir" });
+    }
+  }
+
+  const meta: RepoMeta = {
+    owner: canonicalOwner,
+    repo: canonicalRepo,
+    description: (r.description as string | null) ?? null,
+    stars: r.stargazerCount as number,
+    forks: r.forkCount as number,
+    openIssues: (r.issues as { totalCount: number }).totalCount,
+    openPullRequests: (r.pullRequests as { totalCount: number }).totalCount,
+    defaultBranch: (r.defaultBranchRef as { name: string } | null)?.name ?? "main",
+    topics: (r.repositoryTopics as { nodes: Array<{ topic: { name: string } }> }).nodes.map(
+      (n) => n.topic.name,
+    ),
+    homepageUrl: (r.homepageUrl as string | null) || null,
+    primaryLanguage: (r.primaryLanguage as { name: string } | null)?.name ?? null,
+    isArchived: r.isArchived as boolean,
+  };
+
+  const docs: RepoDocs = {
+    readme: pickDoc(r, "readme"),
+    contributing: pickDoc(r, "contributing"),
+    prTemplate: pickDoc(r, "prTemplate"),
+    aiPolicy: pickDoc(r, "aiPolicy"),
+  };
+
+  const [candidates, { mergedPrs, maintainers }] = await Promise.all([
+    fetchIssueCandidates(gh, canonicalOwner, canonicalRepo, beginnerLabels, opts),
+    fetchMergedPrsAndMaintainers(gh, canonicalOwner, canonicalRepo),
+  ]);
+
+  return {
+    fetchedAt: new Date().toISOString(),
+    meta,
+    languages,
+    beginnerLabels,
+    candidates,
+    mergedPrs,
+    maintainers,
+    directoryTree,
+    docs,
+  };
+
+  async function fetchIssueCandidates(
+    client: Octokit,
+    o: string,
+    n: string,
+    labels: string[],
+    { perLabel = 30, recent = 40 }: { perLabel?: number; recent?: number },
+  ): Promise<IssueLite[]> {
+    const order = "orderBy: { field: UPDATED_AT, direction: DESC }";
+    const labelled = labels
+      .map(
+        (l, i) =>
+          `l${i}: issues(states: OPEN, labels: [${JSON.stringify(l)}], first: ${perLabel}, ${order}) { nodes { ${ISSUE_FIELDS} } }`,
+      )
+      .join("\n");
+    const query = `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ${labelled}
+    recent: issues(states: OPEN, first: ${recent}, ${order}) { nodes { ${ISSUE_FIELDS} } }
+  }
+}`;
+    const { repository } = await client.graphql<{ repository: Record<string, GqlIssueConn> }>(
+      query,
+      { owner: o, name: n },
+    );
+    const seen = new Map<number, IssueLite>();
+    for (const conn of Object.values(repository)) {
+      for (const i of conn.nodes) {
+        if (!seen.has(i.number)) seen.set(i.number, toIssue(i, nameWithOwner));
+      }
+    }
+    return [...seen.values()];
   }
 }
 
-export async function fetchActiveMaintainers(
+async function fetchMergedPrsAndMaintainers(
   gh: Octokit,
   owner: string,
   repo: string,
-): Promise<Maintainer[]> {
-  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  try {
-    const { data } = await gh.rest.pulls.list({
-      owner,
-      repo,
-      state: "closed",
-      per_page: 100,
-      sort: "updated",
-      direction: "desc",
-    });
-    const reviewerCounts = new Map<
-      string,
-      { count: number; avatar: string }
-    >();
-    for (const pr of data) {
-      if (!pr.merged_at || pr.merged_at < since) continue;
-      // Use author as proxy for active maintainer when reviewer data isn't paginated here.
-      const login = pr.user?.login;
-      const avatar = pr.user?.avatar_url ?? "";
-      if (!login) continue;
-      const prev = reviewerCounts.get(login) ?? { count: 0, avatar };
-      reviewerCounts.set(login, { count: prev.count + 1, avatar });
+): Promise<{ mergedPrs: PrLite[]; maintainers: Maintainer[] }> {
+  const query = `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: MERGED, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+      nodes {
+        number title createdAt mergedAt
+        author { login avatarUrl }
+        mergedBy { login avatarUrl }
+        labels(first: 10) { nodes { name } }
+        reviews(first: 10, states: APPROVED) { nodes { author { login avatarUrl } } }
+      }
     }
-    return [...reviewerCounts.entries()]
-      .map(([login, v]) => ({
-        login,
-        avatarUrl: v.avatar,
-        reviewsLast30d: v.count,
-      }))
-      .sort((a, b) => b.reviewsLast30d - a.reviewsLast30d)
-      .slice(0, 10);
-  } catch {
-    return [];
   }
+}`;
+  const { repository } = await gh.graphql<{
+    repository: { pullRequests: { nodes: GqlMergedPr[] } };
+  }>(query, { owner, name: repo });
+  const nodes = repository.pullRequests.nodes;
+
+  const mergedPrs: PrLite[] = nodes.map((p) => ({
+    number: p.number,
+    title: p.title,
+    createdAt: p.createdAt,
+    mergedAt: p.mergedAt,
+    authorLogin: p.author?.login ?? null,
+    authorIsBot: isBotLogin(p.author?.login),
+    labels: p.labels.nodes.map((l) => l.name),
+  }));
+
+  const since = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const counts = new Map<string, Maintainer>();
+  const bump = (actor: GqlActor, field: "mergesLast30d" | "reviewsLast30d") => {
+    if (!actor?.login || isBotLogin(actor.login)) return;
+    const m = counts.get(actor.login) ?? {
+      login: actor.login,
+      avatarUrl: actor.avatarUrl,
+      reviewsLast30d: 0,
+      mergesLast30d: 0,
+    };
+    m[field] = (m[field] ?? 0) + 1;
+    counts.set(actor.login, m);
+  };
+  for (const p of nodes) {
+    if (!p.mergedAt || Date.parse(p.mergedAt) < since) continue;
+    bump(p.mergedBy, "mergesLast30d");
+    const reviewers = new Set<string>();
+    for (const rv of p.reviews.nodes) {
+      if (rv.author && !reviewers.has(rv.author.login)) {
+        reviewers.add(rv.author.login);
+        bump(rv.author, "reviewsLast30d");
+      }
+    }
+  }
+  const maintainers = [...counts.values()]
+    .sort(
+      (a, b) =>
+        (b.mergesLast30d ?? 0) + b.reviewsLast30d - ((a.mergesLast30d ?? 0) + a.reviewsLast30d),
+    )
+    .slice(0, 10);
+
+  return { mergedPrs, maintainers };
+}
+
+/** Canonical owner/name casing as GitHub stores it, or null if the repo is not visible. */
+export async function resolveRepo(
+  gh: Octokit,
+  owner: string,
+  repo: string,
+): Promise<{ owner: string; repo: string } | null> {
+  try {
+    const { data } = await gh.rest.repos.get({ owner, repo });
+    if (data.private) return null;
+    return { owner: data.owner.login, repo: data.name };
+  } catch {
+    return null;
+  }
+}
+
+export function blobUrl(meta: RepoMeta, path: string): string {
+  const clean = path.split("#")[0];
+  return `https://github.com/${meta.owner}/${meta.repo}/blob/${meta.defaultBranch}/${clean}`;
 }
