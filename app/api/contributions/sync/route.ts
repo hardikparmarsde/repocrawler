@@ -31,8 +31,9 @@ export async function POST() {
 
   let synced = 0;
   for (const contrib of open) {
-    const pr = await fetchPrStatus(contrib.owner, contrib.repo, contrib.prNumber, token ?? undefined);
-    if (!pr) continue;
+    const lookup = await fetchPrStatus(contrib.owner, contrib.repo, contrib.prNumber, token ?? undefined);
+    if (!lookup.ok) continue;
+    const { pr } = lookup;
 
     const newStatus = prStatusToContributionStatus(pr);
     if (newStatus === contrib.status) continue;
