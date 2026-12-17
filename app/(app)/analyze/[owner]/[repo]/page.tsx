@@ -3,8 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { env } from "@/lib/env";
-import { llmProvider } from "@/lib/llm";
+import { geminiRpm, llmProvider } from "@/lib/llm";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
@@ -30,9 +29,10 @@ async function retryAnalysis(formData: FormData) {
 function expectedMinutes(): string {
   if (llmProvider() === "anthropic") return "usually under a minute";
   const calls = 17; // up to 15 issues + rules + summary
-  if (env.GEMINI_RPM <= 0) return "usually 1–2 minutes";
-  const minutes = Math.ceil(calls / env.GEMINI_RPM);
-  return `usually about ${minutes} minute${minutes === 1 ? "" : "s"} on Gemini (limited to ${env.GEMINI_RPM} requests per minute)`;
+  const rpm = geminiRpm();
+  if (rpm <= 0) return "usually 1–2 minutes";
+  const minutes = Math.ceil(calls / rpm);
+  return `usually about ${minutes} minute${minutes === 1 ? "" : "s"} on Gemini (limited to ${rpm} requests per minute)`;
 }
 
 export default async function AnalysisPage({ params }: { params: Promise<{ owner: string; repo: string }> }) {
@@ -150,7 +150,9 @@ function formatAge(days: number | undefined): string | null {
 
 function costLabel(s: SynthesisResult): string {
   if (s.freeTier) return "cost: free tier";
-  if (s.provider === "gemini") return "cost: not tracked (Gemini paid tier)";
+  if (s.costTracked === false || (s.provider === "gemini" && s.costTracked === undefined)) {
+    return "cost: not tracked (set GEMINI_INPUT_USD_PER_MTOK and GEMINI_OUTPUT_USD_PER_MTOK)";
+  }
   if (s.provider === undefined) return `cost: $${(s.totalCostCents / 100).toFixed(4)} (older analysis, may be overstated)`;
   return `cost: $${(s.totalCostCents / 100).toFixed(4)}`;
 }

@@ -1,6 +1,6 @@
 import { SCORE_SCHEMA, SYNTHESIS_SCHEMA, RULES_SCHEMA } from "@/lib/gemini";
 import { blobUrl, type IssueLite, type RepoRawData } from "@/lib/github";
-import { generateJson, isFreeTier, llmProvider, parseJsonObject } from "@/lib/llm";
+import { generateJson, isCostTracked, isFreeTier, llmProvider, parseJsonObject } from "@/lib/llm";
 import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
 import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
 import { UNTRUSTED_NOTICE } from "./untrusted";
@@ -141,5 +141,6 @@ export async function synthesizeAll(
     totalTokensOut: resp.tokensOut,
     provider: llmProvider(),
     freeTier: isFreeTier(),
+    costTracked: isCostTracked(),
   };
 }

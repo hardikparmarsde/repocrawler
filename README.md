@@ -88,8 +88,9 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | Variable | Default | Meaning |
 |---|---|---|
 | `DAILY_ANALYSIS_LIMIT` | unset (no limit) | Analyses (re-runs included) per user per 24h |
-| `GEMINI_RPM` | `5` | Gemini requests per minute; `0` disables throttling |
-| `GEMINI_TIER` | `free` | Set to `paid` if your Gemini key is billed (cost then shows as not tracked) |
+| `GEMINI_TIER` | `free` | Set to `paid` when your Gemini key is billed |
+| `GEMINI_RPM` | `5` free / none paid | Gemini requests per minute; `0` disables throttling |
+| `GEMINI_INPUT_USD_PER_MTOK`, `GEMINI_OUTPUT_USD_PER_MTOK` | — | Paid-tier prices from your Google billing page; without them cost shows "not tracked" |
 | `SCORE_CONCURRENCY` | `5` | Issues scored at the same time |
 | `GITHUB_TOKEN` | — | Needed for eval snapshots only; the app uses each user's OAuth token |
 

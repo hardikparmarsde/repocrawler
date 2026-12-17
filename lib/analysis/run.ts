@@ -124,6 +124,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
         totalTokensOut: 0,
         provider: llmProvider(),
         freeTier: isFreeTier(),
+        costTracked: isCostTracked(),
       };
     }
 
