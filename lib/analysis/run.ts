@@ -72,45 +72,44 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     // Phase 2 — fetch all GitHub data in parallel.
     const raw = await fetchAllRepoData(row.owner, row.repo, token);
 
-    // Phase 3 — score issues sequentially with a per-call delay to respect
-    // Gemini free-tier rate limits (5 RPM for gemini-3.8-flash).
-    // 13s between calls = ~4.5 RPM, safely under the limit with buffer for synthesis.
-    const RATE_LIMIT_DELAY_MS = 13_000;
-    const scored: Array<{
-      score: IssueScore;
-      costCents: number;
-      tokensIn: number;
-      tokensOut: number;
-    }> = [];
-    console.log(`[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues sequentially...`);
-    for (let i = 0; i < raw.issues.length; i++) {
-      const issue = raw.issues[i];
+    // Score issues.
+    // - Anthropic (paid): parallel, concurrency 5, no delay.
+    // - Gemini free tier: sequential, 13s between calls (5 RPM cap).
+    const usingGemini = Boolean(process.env.GOOGLE_API_KEY);
+    const GEMINI_DELAY_MS = 13_000;
+
+    type ScoredItem = { score: IssueScore; costCents: number; tokensIn: number; tokensOut: number };
+
+    async function scoreOne(issue: typeof raw.issues[number]): Promise<ScoredItem> {
       const t0 = Date.now();
       try {
-        scored.push(await scoreIssue(raw, issue));
-        console.log(`[runAnalysis]   ✓ scored #${issue.number} in ${Math.round((Date.now() - t0) / 1000)}s (${i + 1}/${raw.issues.length})`);
+        const result = await scoreIssue(raw, issue);
+        console.log(`[runAnalysis]   ✓ scored #${issue.number} in ${Math.round((Date.now() - t0) / 1000)}s`);
+        return result;
       } catch (e) {
         console.log(`[runAnalysis]   ✗ scored #${issue.number} failed: ${e instanceof Error ? e.message.slice(0, 100) : e}`);
-        scored.push({
-          score: {
-            issueNumber: issue.number,
-            difficulty: 3 as const,
-            estimatedHours: 2,
-            skillTags: [],
-            rationale: "scoring failed",
-          },
-          costCents: 0,
-          tokensIn: 0,
-          tokensOut: 0,
-        });
-      }
-      // Delay before next scoring call (skip after the last one).
-      if (i < raw.issues.length - 1) {
-        await new Promise((r) => setTimeout(r, RATE_LIMIT_DELAY_MS));
+        return {
+          score: { issueNumber: issue.number, difficulty: 3 as const, estimatedHours: 2, skillTags: [], rationale: "scoring failed" },
+          costCents: 0, tokensIn: 0, tokensOut: 0,
+        };
       }
     }
-    // Buffer before the synthesis call to let the per-minute window reset.
-    await new Promise((r) => setTimeout(r, RATE_LIMIT_DELAY_MS));
+
+    let scored: ScoredItem[];
+    if (usingGemini) {
+      // Sequential with delay to stay under Gemini free-tier 5 RPM.
+      console.log(`[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues sequentially (Gemini free tier)...`);
+      scored = [];
+      for (let i = 0; i < raw.issues.length; i++) {
+        scored.push(await scoreOne(raw.issues[i]));
+        if (i < raw.issues.length - 1) await new Promise((r) => setTimeout(r, GEMINI_DELAY_MS));
+      }
+      await new Promise((r) => setTimeout(r, GEMINI_DELAY_MS));
+    } else {
+      // Parallel with concurrency cap — fast path for paid Anthropic key.
+      console.log(`[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues in parallel (Anthropic)...`);
+      scored = await limitParallel(raw.issues, 5, scoreOne);
+    }
 
     const scores: IssueScore[] = scored.map((s) => s.score);
     const scorerTokensIn = scored.reduce((a, b) => a + b.tokensIn, 0);
