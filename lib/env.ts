@@ -15,10 +15,14 @@ export const env = createEnv({
     GITHUB_TOKEN: z.string().optional(),
     // Max analyses per user per rolling 24h. Unset or 0 = unlimited.
     DAILY_ANALYSIS_LIMIT: z.coerce.number().int().min(0).optional(),
-    // Gemini requests per minute (free tier is low). 0 = no throttle.
-    GEMINI_RPM: z.coerce.number().min(0).default(5),
-    // "paid" when the Gemini key is billed; cost is then shown as not tracked.
+    // Gemini requests per minute. Default: 5 on the free tier, no throttle on paid.
+    GEMINI_RPM: z.coerce.number().min(0).optional(),
+    // "paid" when the Gemini key is billed.
     GEMINI_TIER: z.enum(["free", "paid"]).default("free"),
+    // Paid-tier prices in USD per 1M tokens, copied from your Google billing page.
+    // Without both, paid-tier cost is shown as "not tracked".
+    GEMINI_INPUT_USD_PER_MTOK: z.coerce.number().min(0).optional(),
+    GEMINI_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).optional(),
     // How many issues are scored at the same time.
     SCORE_CONCURRENCY: z.coerce.number().int().min(1).default(5),
     // Phase 5+

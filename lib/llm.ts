@@ -14,9 +14,20 @@ export function isFreeTier(): boolean {
   return llmProvider() === "gemini" && env.GEMINI_TIER === "free";
 }
 
-/** Cost is known for Anthropic and for the Gemini free tier ($0); not for paid Gemini. */
+function geminiPaidPrices(): { input: number; output: number } | null {
+  const input = env.GEMINI_INPUT_USD_PER_MTOK;
+  const output = env.GEMINI_OUTPUT_USD_PER_MTOK;
+  return input !== undefined && output !== undefined ? { input, output } : null;
+}
+
+/** Cost is known for Anthropic, the Gemini free tier ($0), and paid Gemini when prices are configured. */
 export function isCostTracked(): boolean {
-  return llmProvider() === "anthropic" || isFreeTier();
+  return llmProvider() === "anthropic" || isFreeTier() || geminiPaidPrices() !== null;
+}
+
+/** Effective Gemini requests per minute: GEMINI_RPM, else 5 on free tier and unthrottled on paid. */
+export function geminiRpm(): number {
+  return env.GEMINI_RPM ?? (env.GEMINI_TIER === "free" ? 5 : 0);
 }
 
 export interface LlmJsonResult {
@@ -31,8 +42,9 @@ let nextSlotAt = 0;
 
 /** Spaces request starts so a single instance stays under GEMINI_RPM. */
 async function throttle(): Promise<void> {
-  if (llmProvider() !== "gemini" || env.GEMINI_RPM <= 0) return;
-  const gap = 60_000 / env.GEMINI_RPM;
+  const rpm = geminiRpm();
+  if (llmProvider() !== "gemini" || rpm <= 0) return;
+  const gap = 60_000 / rpm;
   const now = Date.now();
   const slot = Math.max(now, nextSlotAt);
   nextSlotAt = slot + gap;
@@ -64,11 +76,16 @@ export async function generateJson(opts: {
         },
       }),
     );
+    const usage = resp.usageMetadata;
+    const tokensIn = usage?.promptTokenCount ?? 0;
+    // Thinking tokens are billed as output.
+    const tokensOut = (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0);
+    const prices = isFreeTier() ? null : geminiPaidPrices();
     return {
       text: resp.text ?? "",
-      tokensIn: resp.usageMetadata?.promptTokenCount ?? 0,
-      tokensOut: resp.usageMetadata?.candidatesTokenCount ?? 0,
-      costCents: 0,
+      tokensIn,
+      tokensOut,
+      costCents: prices ? ((tokensIn * prices.input + tokensOut * prices.output) / 1_000_000) * 100 : 0,
     };
   }
 

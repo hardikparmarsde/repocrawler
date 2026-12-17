@@ -64,6 +64,8 @@ export interface SynthesisResult {
   provider?: LlmProvider;
   /** True when the provider ran on a free tier, so the real cost is $0. */
   freeTier?: boolean;
+  /** False when the cost could not be computed (paid Gemini without configured prices). */
+  costTracked?: boolean;
 }
 
 export interface FinalAnalysis {
