@@ -1,17 +1,23 @@
 import { db } from "@/db";
 import { repoAnalyses, userSkills, accounts } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, lt, or, isNull, sql } from "drizzle-orm";
+import { env } from "@/lib/env";
+import { isCostTracked, isFreeTier, llmProvider } from "@/lib/llm";
 import { fetchAllRepoData } from "./fetch";
-import { scoreIssue, synthesizeAll } from "./synthesize";
+import { extractRules, scoreIssue, synthesizeAll, type LlmUsage } from "./synthesize";
 import { matchIssues } from "./match";
-import type { FinalAnalysis, IssueScore, UserProfile } from "./types";
+import { computeMergeTimes } from "./merge-time";
+import type { SelectedIssue } from "./select";
+import type { FinalAnalysis, IssueScore, SynthesisResult, UserProfile } from "./types";
 import { PROMPT_VERSION } from "./types";
 
+/** Vercel function limit used by the pages that start analyses (Hobby plan max). */
+export const ANALYSIS_MAX_DURATION_S = 300;
+/** A run older than this can no longer be alive, so it is marked failed. */
+export const STUCK_AFTER_MS = (ANALYSIS_MAX_DURATION_S + 60) * 1000;
+
 export async function loadUserProfile(userId: string): Promise<UserProfile> {
-  const rows = await db
-    .select()
-    .from(userSkills)
-    .where(eq(userSkills.userId, userId));
+  const rows = await db.select().from(userSkills).where(eq(userSkills.userId, userId));
   return {
     skills: rows.map((r) => ({
       skill: r.skill,
@@ -27,19 +33,10 @@ export async function loadUserGithubToken(userId: string): Promise<string | unde
     .from(accounts)
     .where(and(eq(accounts.userId, userId), eq(accounts.provider, "github")))
     .limit(1);
-  const token = row?.accessToken ?? undefined;
-  if (process.env.NODE_ENV !== "production") {
-    const preview = token ? `${token.slice(0, 7)}...${token.slice(-4)}` : "<none>";
-    console.log(`[runAnalysis] GitHub token for user ${userId}: ${preview}`);
-  }
-  return token;
+  return row?.accessToken ?? undefined;
 }
 
-async function limitParallel<T, R>(
-  items: T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
+export async function limitParallel<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const out: R[] = new Array(items.length);
   let idx = 0;
   async function worker() {
@@ -52,86 +49,98 @@ async function limitParallel<T, R>(
   return out;
 }
 
+/** Marks pending/analyzing runs that have outlived the function limit as failed. */
+export async function failStuckAnalyses(userId?: string): Promise<number> {
+  const cutoff = new Date(Date.now() - STUCK_AFTER_MS);
+  const rows = await db
+    .update(repoAnalyses)
+    .set({
+      status: "failed",
+      errorMessage: `Timed out: no result after ${Math.round(STUCK_AFTER_MS / 60000)} minutes. Retry to run it again.`,
+    })
+    .where(
+      and(
+        inArray(repoAnalyses.status, ["pending", "analyzing"]),
+        or(
+          lt(repoAnalyses.startedAt, cutoff),
+          and(isNull(repoAnalyses.startedAt), lt(repoAnalyses.createdAt, cutoff)),
+        ),
+        userId ? eq(repoAnalyses.userId, userId) : sql`true`,
+      ),
+    )
+    .returning({ id: repoAnalyses.id });
+  return rows.length;
+}
+
+type Scored =
+  | ({ ok: true; issue: SelectedIssue; score: IssueScore } & LlmUsage)
+  | { ok: false; issue: SelectedIssue; error: string };
+
 export async function runAnalysis(analysisId: string): Promise<void> {
-  const [row] = await db
-    .select()
-    .from(repoAnalyses)
-    .where(eq(repoAnalyses.id, analysisId))
-    .limit(1);
+  const [row] = await db.select().from(repoAnalyses).where(eq(repoAnalyses.id, analysisId)).limit(1);
   if (!row) throw new Error(`Analysis ${analysisId} not found`);
 
   await db
     .update(repoAnalyses)
-    .set({ status: "analyzing" })
+    .set({ status: "analyzing", startedAt: new Date(), errorMessage: null })
     .where(eq(repoAnalyses.id, analysisId));
 
   try {
-    const token = await loadUserGithubToken(row.userId);
-    const profile = await loadUserProfile(row.userId);
+    const [token, profile] = await Promise.all([loadUserGithubToken(row.userId), loadUserProfile(row.userId)]);
+    const { raw, selection } = await fetchAllRepoData(row.owner, row.repo, token);
 
-    // Phase 2 — fetch all GitHub data in parallel.
-    const raw = await fetchAllRepoData(row.owner, row.repo, token);
+    const { rules, usage: rulesUsage } = await extractRules(raw);
 
-    // Score issues.
-    // - Anthropic (paid): parallel, concurrency 5, no delay.
-    // - Gemini free tier: sequential, 13s between calls (5 RPM cap).
-    const usingGemini = Boolean(process.env.GOOGLE_API_KEY);
-    const GEMINI_DELAY_MS = 13_000;
-
-    type ScoredItem = { score: IssueScore; costCents: number; tokensIn: number; tokensOut: number };
-
-    async function scoreOne(issue: typeof raw.issues[number]): Promise<ScoredItem> {
-      const t0 = Date.now();
+    console.log(
+      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider()}, concurrency ${env.SCORE_CONCURRENCY})`,
+    );
+    const scored = await limitParallel(raw.issues, env.SCORE_CONCURRENCY, async (issue): Promise<Scored> => {
       try {
-        const result = await scoreIssue(raw, issue);
-        console.log(`[runAnalysis]   ✓ scored #${issue.number} in ${Math.round((Date.now() - t0) / 1000)}s`);
-        return result;
+        return { ok: true, issue, ...(await scoreIssue(raw, issue, rules)) };
       } catch (e) {
-        console.log(`[runAnalysis]   ✗ scored #${issue.number} failed: ${e instanceof Error ? e.message.slice(0, 100) : e}`);
-        return {
-          score: { issueNumber: issue.number, difficulty: 3 as const, estimatedHours: 2, skillTags: [], rationale: "scoring failed" },
-          costCents: 0, tokensIn: 0, tokensOut: 0,
-        };
+        const error = e instanceof Error ? e.message.slice(0, 200) : String(e);
+        console.log(`[runAnalysis]   ✗ #${issue.number}: ${error}`);
+        return { ok: false, issue, error };
       }
+    });
+    const ok = scored.filter((s): s is Extract<Scored, { ok: true }> => s.ok);
+    const failedScores = scored
+      .filter((s): s is Extract<Scored, { ok: false }> => !s.ok)
+      .map(({ issue, error }) => ({ issue, error }));
+
+    const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile);
+
+    let synthesis: SynthesisResult;
+    try {
+      synthesis = await synthesizeAll(raw, profile, matched, rules);
+    } catch (e) {
+      synthesis = {
+        summary: `The AI summary could not be generated (${e instanceof Error ? e.message.slice(0, 120) : "unknown error"}). Matched issues below are still valid.`,
+        codebaseMap: [],
+        conventions: { prTitleFormat: "not stated", commitStyle: "not stated", testsRequired: "not stated", localDevCommand: "see README" },
+        myPick: null,
+        totalCostCents: 0,
+        totalTokensIn: 0,
+        totalTokensOut: 0,
+        provider: llmProvider(),
+        freeTier: isFreeTier(),
+      };
     }
 
-    let scored: ScoredItem[];
-    if (usingGemini) {
-      // Sequential with delay to stay under Gemini free-tier 5 RPM.
-      console.log(`[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues sequentially (Gemini free tier)...`);
-      scored = [];
-      for (let i = 0; i < raw.issues.length; i++) {
-        scored.push(await scoreOne(raw.issues[i]));
-        if (i < raw.issues.length - 1) await new Promise((r) => setTimeout(r, GEMINI_DELAY_MS));
-      }
-      await new Promise((r) => setTimeout(r, GEMINI_DELAY_MS));
-    } else {
-      // Parallel with concurrency cap — fast path for paid Anthropic key.
-      console.log(`[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues in parallel (Anthropic)...`);
-      scored = await limitParallel(raw.issues, 5, scoreOne);
-    }
-
-    const scores: IssueScore[] = scored.map((s) => s.score);
-    const scorerTokensIn = scored.reduce((a, b) => a + b.tokensIn, 0);
-    const scorerTokensOut = scored.reduce((a, b) => a + b.tokensOut, 0);
-    const scorerCostCents = scored.reduce((a, b) => a + b.costCents, 0);
-
-    // Phase 3 — synthesize summary / codebase map / conventions / My Pick.
-    const synthesis = await synthesizeAll(raw, profile, scores);
-
-    // Phase 4 — match + rank.
-    const matched = matchIssues(raw.issues, scores, profile);
+    const usages: LlmUsage[] = [rulesUsage, ...ok, synthesisUsage(synthesis)];
+    const totalCostCents = usages.reduce((a, u) => a + u.costCents, 0);
+    const totalTokensIn = usages.reduce((a, u) => a + u.tokensIn, 0);
+    const totalTokensOut = usages.reduce((a, u) => a + u.tokensOut, 0);
 
     const finalResult: FinalAnalysis = {
       raw,
-      synthesis: {
-        ...synthesis,
-        totalCostCents: scorerCostCents + synthesis.totalCostCents,
-        totalTokensIn: scorerTokensIn + synthesis.totalTokensIn,
-        totalTokensOut: scorerTokensOut + synthesis.totalTokensOut,
-      },
+      synthesis: { ...synthesis, totalCostCents, totalTokensIn, totalTokensOut },
       matched,
       version: PROMPT_VERSION,
+      selection,
+      failedScores,
+      rules,
+      mergeTimes: computeMergeTimes(raw.prs),
     };
 
     await db
@@ -141,19 +150,20 @@ export async function runAnalysis(analysisId: string): Promise<void> {
         analyzedAt: new Date(),
         summary: synthesis.summary,
         rawResult: finalResult,
-        tokensIn: finalResult.synthesis.totalTokensIn,
-        tokensOut: finalResult.synthesis.totalTokensOut,
-        costCents: finalResult.synthesis.totalCostCents,
+        tokensIn: totalTokensIn,
+        tokensOut: totalTokensOut,
+        costCents: isCostTracked() ? Math.round(totalCostCents) : null,
       })
       .where(eq(repoAnalyses.id, analysisId));
   } catch (err) {
     await db
       .update(repoAnalyses)
-      .set({
-        status: "failed",
-        errorMessage: err instanceof Error ? err.message : String(err),
-      })
+      .set({ status: "failed", errorMessage: err instanceof Error ? err.message : String(err) })
       .where(eq(repoAnalyses.id, analysisId));
     throw err;
   }
+}
+
+function synthesisUsage(s: SynthesisResult): LlmUsage {
+  return { costCents: s.totalCostCents, tokensIn: s.totalTokensIn, tokensOut: s.totalTokensOut };
 }

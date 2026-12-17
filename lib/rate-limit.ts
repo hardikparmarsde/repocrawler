@@ -1,68 +1,28 @@
 import { db } from "@/db";
-import { repoAnalyses } from "@/db/schema";
+import { analysisRequests } from "@/db/schema";
 import { env } from "@/lib/env";
 import { and, eq, gte, sql } from "drizzle-orm";
+import { computeRateLimitStatus, type RateLimitStatus } from "./rate-limit-core";
+
+export { formatResetTime, type RateLimitStatus } from "./rate-limit-core";
 
 /**
- * Optional per-user rate limit for starting analyses, over a rolling 24h window.
+ * Optional per-user limit on analysis starts (re-runs included) over a rolling 24h window.
  * Controlled by DAILY_ANALYSIS_LIMIT; unset or 0 disables it.
  */
-export interface RateLimitStatus {
-  used: number;
-  limit: number | null;
-  remaining: number | null;
-  resetsAt: Date | null;
-  isLimited: boolean;
-}
-
-export async function getUserRateLimitStatus(
-  userId: string,
-): Promise<RateLimitStatus> {
+export async function getUserRateLimitStatus(userId: string): Promise<RateLimitStatus> {
   const limit = env.DAILY_ANALYSIS_LIMIT || null;
-  if (limit === null) {
-    return { used: 0, limit: null, remaining: null, resetsAt: null, isLimited: false };
-  }
+  if (limit === null) return computeRateLimitStatus(0, null, null);
 
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-
   const rows = await db
     .select({
       count: sql<number>`count(*)::int`,
-      oldestInWindow: sql<Date | null>`min(${repoAnalyses.createdAt})`,
+      oldestInWindow: sql<string | null>`min(${analysisRequests.createdAt})`,
     })
-    .from(repoAnalyses)
-    .where(
-      and(
-        eq(repoAnalyses.userId, userId),
-        gte(repoAnalyses.createdAt, since),
-      ),
-    );
+    .from(analysisRequests)
+    .where(and(eq(analysisRequests.userId, userId), gte(analysisRequests.createdAt, since)));
 
-  const used = rows[0]?.count ?? 0;
-  const oldest = rows[0]?.oldestInWindow ?? null;
-
-  // Reset time = 24h after the oldest analysis in the current window.
-  const resetsAt = oldest
-    ? new Date(new Date(oldest).getTime() + 24 * 60 * 60 * 1000)
-    : null;
-
-  return {
-    used,
-    limit,
-    remaining: Math.max(0, limit - used),
-    resetsAt,
-    isLimited: used >= limit,
-  };
-}
-
-/** Human-friendly "resets in Xh Ym" string. Null if no reset time. */
-export function formatResetTime(resetsAt: Date | null): string | null {
-  if (!resetsAt) return null;
-  const ms = resetsAt.getTime() - Date.now();
-  if (ms <= 0) return "now";
-  const hours = Math.floor(ms / (60 * 60 * 1000));
-  const minutes = Math.floor((ms % (60 * 60 * 1000)) / (60 * 1000));
-  if (hours === 0) return `${minutes}m`;
-  if (minutes === 0) return `${hours}h`;
-  return `${hours}h ${minutes}m`;
+  const oldest = rows[0]?.oldestInWindow ? new Date(rows[0].oldestInWindow) : null;
+  return computeRateLimitStatus(rows[0]?.count ?? 0, oldest, limit);
 }

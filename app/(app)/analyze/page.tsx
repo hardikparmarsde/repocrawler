@@ -3,12 +3,15 @@ import { db } from "@/db";
 import { repoAnalyses } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import Link from "next/link";
 import { Search, Clock, AlertTriangle } from "lucide-react";
 import { parseRepoUrl } from "@/lib/github";
-import { runAnalysis } from "@/lib/analysis/run";
+import { failStuckAnalyses } from "@/lib/analysis/run";
+import { requestAnalysis } from "@/lib/analysis/request";
 import { getUserRateLimitStatus, formatResetTime } from "@/lib/rate-limit";
+
+// The background analysis started by the server action below runs within this limit.
+export const maxDuration = 300;
 
 async function startAnalysis(formData: FormData) {
   "use server";
@@ -16,41 +19,12 @@ async function startAnalysis(formData: FormData) {
   if (!session?.user?.id) throw new Error("Unauthorized");
 
   const parsed = parseRepoUrl(String(formData.get("repoUrl") ?? ""));
-  if (!parsed) {
-    redirect(`/analyze?error=invalid_url`);
-  }
+  if (!parsed) redirect(`/analyze?error=invalid_url`);
 
-  const status = await getUserRateLimitStatus(session.user.id);
-  if (status.isLimited) {
-    redirect(`/analyze?error=rate_limit`);
-  }
-
-  const [row] = await db
-    .insert(repoAnalyses)
-    .values({
-      userId: session.user.id,
-      owner: parsed.owner,
-      repo: parsed.repo,
-      status: "pending",
-    })
-    .onConflictDoUpdate({
-      target: [repoAnalyses.userId, repoAnalyses.owner, repoAnalyses.repo],
-      set: { status: "pending", errorMessage: null },
-    })
-    .returning({ id: repoAnalyses.id });
-
-  // Fire-and-forget: analysis runs AFTER the redirect response is streamed.
-  // Note: on serverless, enforces the function's execution-timeout cap.
-  // For heavy repos, migrate to BullMQ in Phase 5.
-  after(async () => {
-    try {
-      await runAnalysis(row.id);
-    } catch (err) {
-      console.error("Analysis failed", row.id, err);
-    }
-  });
-
-  redirect(`/analyze/${parsed.owner}/${parsed.repo}`);
+  const result = await requestAnalysis(session.user.id, parsed);
+  if (!result.ok && result.error !== "in_progress") redirect(`/analyze?error=${result.error}`);
+  const target = result.ok ? result : parsed;
+  redirect(`/analyze/${target.owner}/${target.repo}`);
 }
 
 export default async function AnalyzePage({
@@ -62,6 +36,7 @@ export default async function AnalyzePage({
   const userId = session!.user!.id!;
   const { error } = await searchParams;
 
+  await failStuckAnalyses(userId);
   const [recent, limitStatus] = await Promise.all([
     db
       .select()
@@ -93,6 +68,14 @@ export default async function AnalyzePage({
               You&rsquo;ve used all {limitStatus.limit} analyses in the last 24 hours.
               {resetIn && ` Resets in ${resetIn}.`}
             </div>
+          </div>
+        </div>
+      )}
+      {error === "not_found" && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-800/60 bg-red-950/30 p-4 text-sm">
+          <AlertTriangle className="h-5 w-5 flex-shrink-0 text-red-400" />
+          <div className="text-red-200/90">
+            We couldn&rsquo;t find that repository on GitHub, or it isn&rsquo;t public.
           </div>
         </div>
       )}
