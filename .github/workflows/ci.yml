@@ -17,6 +17,7 @@ jobs:
           cache: "npm"
       - run: npm ci
       - run: npm run lint
+      - run: npm test
       # `next build` runs type checking internally and generates .next/types/
       # (LayoutProps etc.) that standalone `tsc --noEmit` relies on.
       # Running tsc before build fails because those types don't exist yet.
