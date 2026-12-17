@@ -112,11 +112,28 @@ export const repoAnalyses = pgTable(
     costCents: integer("cost_cents").default(0),
     errorMessage: text("error_message"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
+    /** When the current run was requested; used to detect stuck runs. */
+    startedAt: timestamp("started_at"),
   },
   (t) => [
     index("repo_analyses_user_idx").on(t.userId, t.createdAt),
     unique("repo_analyses_user_repo_unique").on(t.userId, t.owner, t.repo),
   ],
+);
+
+/** One row per analysis start, including re-runs; the daily limit counts these. */
+export const analysisRequests = pgTable(
+  "analysis_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [index("analysis_requests_user_idx").on(t.userId, t.createdAt)],
 );
 
 export const userContributions = pgTable(

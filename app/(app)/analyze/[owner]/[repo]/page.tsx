@@ -1,50 +1,58 @@
 import { auth } from "@/auth";
-import { db } from "@/db";
-import { repoAnalyses } from "@/db/schema";
-import { and, eq } from "drizzle-orm";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users } from "lucide-react";
+import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import type { FinalAnalysis } from "@/lib/analysis/types";
+import { env } from "@/lib/env";
+import { llmProvider } from "@/lib/llm";
+import { failStuckAnalyses } from "@/lib/analysis/run";
+import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
+import { explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
+import { POLICY_LABELS, type RepoRules } from "@/lib/analysis/rules";
+import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
+import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
 
 export const dynamic = "force-dynamic";
+// The retry action starts a background analysis that runs within this limit.
+export const maxDuration = 300;
 
-export default async function AnalysisPage({
-  params,
-}: {
-  params: Promise<{ owner: string; repo: string }>;
-}) {
+async function retryAnalysis(formData: FormData) {
+  "use server";
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Unauthorized");
+  const owner = String(formData.get("owner") ?? "");
+  const repo = String(formData.get("repo") ?? "");
+  const result = await requestAnalysis(session.user.id, { owner, repo });
+  if (!result.ok && result.error !== "in_progress") redirect(`/analyze?error=${result.error}`);
+  redirect(`/analyze/${owner}/${repo}`);
+}
+
+function expectedMinutes(): string {
+  if (llmProvider() === "anthropic") return "usually under a minute";
+  const calls = 17; // up to 15 issues + rules + summary
+  if (env.GEMINI_RPM <= 0) return "usually 1–2 minutes";
+  const minutes = Math.ceil(calls / env.GEMINI_RPM);
+  return `usually about ${minutes} minute${minutes === 1 ? "" : "s"} on Gemini (limited to ${env.GEMINI_RPM} requests per minute)`;
+}
+
+export default async function AnalysisPage({ params }: { params: Promise<{ owner: string; repo: string }> }) {
   const { owner, repo } = await params;
   const session = await auth();
   const userId = session!.user!.id!;
 
-  const [analysis] = await db
-    .select()
-    .from(repoAnalyses)
-    .where(
-      and(
-        eq(repoAnalyses.userId, userId),
-        eq(repoAnalyses.owner, owner),
-        eq(repoAnalyses.repo, repo),
-      ),
-    )
-    .limit(1);
-
+  await failStuckAnalyses(userId);
+  const analysis = await findAnalysis(userId, owner, repo);
   if (!analysis) notFound();
+  if (analysis.owner !== owner || analysis.repo !== repo) redirect(`/analyze/${analysis.owner}/${analysis.repo}`);
 
-  const inProgress =
-    analysis.status === "pending" || analysis.status === "analyzing";
+  const inProgress = analysis.status === "pending" || analysis.status === "analyzing";
+  const providerName = llmProvider() === "gemini" ? "Gemini" : "Claude";
 
   return (
     <div className="max-w-5xl mx-auto p-8">
-      {/* Client-side refresh while pending/analyzing — cleans up on navigation */}
       {inProgress && <AutoRefresh />}
 
-      <Link
-        href="/analyze"
-        className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-white mb-6"
-      >
+      <Link href="/analyze" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-white mb-6">
         <ArrowLeft className="w-4 h-4" />
         Back to analyze
       </Link>
@@ -52,10 +60,10 @@ export default async function AnalysisPage({
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold mono">
-            {owner}/{repo}
+            {analysis.owner}/{analysis.repo}
           </h1>
           <a
-            href={`https://github.com/${owner}/${repo}`}
+            href={`https://github.com/${analysis.owner}/${analysis.repo}`}
             target="_blank"
             rel="noreferrer"
             className="text-sm text-emerald-400 hover:underline inline-flex items-center gap-1"
@@ -63,19 +71,22 @@ export default async function AnalysisPage({
             View on GitHub <ExternalLink className="w-3 h-3" />
           </a>
         </div>
-        <span
-          className={`text-xs px-3 py-1 rounded ${
-            analysis.status === "complete"
-              ? "bg-emerald-900/50 text-emerald-400"
-              : analysis.status === "analyzing"
-                ? "bg-amber-900/50 text-amber-400"
-                : analysis.status === "failed"
-                  ? "bg-red-900/50 text-red-400"
-                  : "bg-zinc-800 text-zinc-400"
-          }`}
-        >
-          {analysis.status}
-        </span>
+        <div className="flex items-center gap-2">
+          {!inProgress && <RetryButton owner={analysis.owner} repo={analysis.repo} label="Re-run" />}
+          <span
+            className={`text-xs px-3 py-1 rounded ${
+              analysis.status === "complete"
+                ? "bg-emerald-900/50 text-emerald-400"
+                : analysis.status === "analyzing"
+                  ? "bg-amber-900/50 text-amber-400"
+                  : analysis.status === "failed"
+                    ? "bg-red-900/50 text-red-400"
+                    : "bg-zinc-800 text-zinc-400"
+            }`}
+          >
+            {analysis.status}
+          </span>
+        </div>
       </div>
 
       {inProgress && (
@@ -84,23 +95,22 @@ export default async function AnalysisPage({
           <h2 className="font-medium mb-2">
             {analysis.status === "pending"
               ? "Analysis queued"
-              : "Analyzing — fetching data from GitHub, scoring issues with Claude, synthesizing results"}
+              : `Analyzing — reading the repo on GitHub, scoring issues with ${providerName}, writing the summary`}
           </h2>
           <p className="text-sm text-zinc-500 max-w-md mx-auto">
-            This takes ~45 seconds for small repos, up to 2 minutes for large ones.
-            Page auto-refreshes every 4 seconds.
+            This takes {expectedMinutes()}. The page refreshes every 4 seconds. If it runs longer than about 6 minutes it is
+            marked as failed and you can retry.
           </p>
         </div>
       )}
 
       {analysis.status === "failed" ? (
-        <div className="border border-red-900/50 rounded-xl p-6 bg-red-950/20">
-          <div className="text-sm text-red-400 font-medium mb-1">
-            Analysis failed
+        <div className="border border-red-900/50 rounded-xl p-6 bg-red-950/20 flex items-start justify-between gap-4">
+          <div>
+            <div className="text-sm text-red-400 font-medium mb-1">Analysis failed</div>
+            <p className="text-sm text-zinc-400">{analysis.errorMessage ?? "Unknown error."}</p>
           </div>
-          <p className="text-sm text-zinc-400">
-            {analysis.errorMessage ?? "Unknown error."}
-          </p>
+          <RetryButton owner={analysis.owner} repo={analysis.repo} label="Retry" primary />
         </div>
       ) : null}
 
@@ -111,20 +121,216 @@ export default async function AnalysisPage({
   );
 }
 
+function RetryButton({ owner, repo, label, primary }: { owner: string; repo: string; label: string; primary?: boolean }) {
+  return (
+    <form action={retryAnalysis}>
+      <input type="hidden" name="owner" value={owner} />
+      <input type="hidden" name="repo" value={repo} />
+      <button
+        type="submit"
+        className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md font-medium ${
+          primary ? "bg-red-600 hover:bg-red-500 text-white" : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+        }`}
+      >
+        <RotateCw className="w-3 h-3" />
+        {label}
+      </button>
+    </form>
+  );
+}
+
+function formatAge(days: number | undefined): string | null {
+  if (days === undefined) return null;
+  if (days < 1) return "today";
+  if (days < 30) return `${days}d ago`;
+  if (days < 365) return `${Math.floor(days / 30)}mo ago`;
+  const years = Math.floor(days / 365);
+  return `${years}y ago`;
+}
+
+function costLabel(s: SynthesisResult): string {
+  if (s.freeTier) return "cost: free tier";
+  if (s.provider === "gemini") return "cost: not tracked (Gemini paid tier)";
+  if (s.provider === undefined) return `cost: $${(s.totalCostCents / 100).toFixed(4)} (older analysis, may be overstated)`;
+  return `cost: $${(s.totalCostCents / 100).toFixed(4)}`;
+}
+
+function PolicyBanner({ rules }: { rules: RepoRules }) {
+  const tone =
+    rules.policy === "maintainers_only"
+      ? "border-red-900/60 bg-red-950/30"
+      : rules.policy === "open"
+        ? "border-emerald-900/50 bg-emerald-950/20"
+        : "border-amber-900/50 bg-amber-950/20";
+  return (
+    <section className={`border rounded-xl p-5 ${tone}`}>
+      <div className="text-xs font-medium text-zinc-400 mb-1">CONTRIBUTION POLICY</div>
+      <h2 className="font-semibold">{POLICY_LABELS[rules.policy]}</h2>
+      {rules.policyEvidence && (
+        <blockquote className="mt-2 border-l-2 border-zinc-600 pl-3 text-sm text-zinc-300 italic">
+          &ldquo;{rules.policyEvidence.quote}&rdquo;{" "}
+          <a href={rules.policyEvidence.source.url} target="_blank" rel="noreferrer" className="not-italic text-xs text-emerald-400 hover:underline">
+            {rules.policyEvidence.source.path} ↗
+          </a>
+        </blockquote>
+      )}
+      {rules.externalGuideUrl && (
+        <p className="mt-2 text-sm text-zinc-300">
+          Rules are on another site:{" "}
+          <a href={rules.externalGuideUrl} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline break-all">
+            {rules.externalGuideUrl}
+          </a>
+          . We didn&rsquo;t read that page, so check it before opening a PR.
+        </p>
+      )}
+      {rules.status === "no_sources" && (
+        <p className="mt-2 text-sm text-zinc-400">
+          No contributing guide, PR template or AI policy was found in the repo. Ask in an issue before starting work.
+        </p>
+      )}
+      {rules.status === "failed" && (
+        <p className="mt-2 text-sm text-zinc-400">We couldn&rsquo;t read the contributing guide this time. Check it yourself:</p>
+      )}
+      {rules.sources.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1 text-xs text-zinc-500">
+          <span>Read from:</span>
+          {rules.sources.map((s) => (
+            <a key={s.path} href={s.url} target="_blank" rel="noreferrer" className="text-zinc-400 hover:text-white hover:underline">
+              {s.path}
+              {s.truncated ? " (only the first 50,000 characters)" : ""}
+            </a>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Checklist({ rules }: { rules: RepoRules }) {
+  if (rules.checklist.length === 0) return null;
+  return (
+    <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+      <h2 className="font-semibold mb-1">✅ Before you open a PR</h2>
+      <p className="text-xs text-zinc-500 mb-3">Each item links to the repo text it comes from.</p>
+      <ul className="space-y-2 text-sm">
+        {rules.checklist.map((c, i) => (
+          <li key={i} className="flex gap-2">
+            <span className="text-zinc-600">☐</span>
+            <div>
+              <div className="text-zinc-200">{c.item}</div>
+              <div className="text-xs text-zinc-500">
+                {c.quote && <span className="italic">&ldquo;{c.quote}&rdquo; </span>}
+                <a href={c.source.url} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+                  {c.source.path} ↗
+                </a>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function IssueRow({ m }: { m: MatchedIssue }) {
+  const issue = m.issue as Partial<SelectedIssue> & MatchedIssue["issue"];
+  const age = formatAge(m.ageDays);
+  return (
+    <a href={issue.url} target="_blank" rel="noreferrer" className="block p-5 hover:bg-zinc-800/30">
+      <div className="flex items-start justify-between mb-2 gap-3">
+        <div className="flex-1 min-w-0">
+          <span className="text-xs mono text-zinc-500 mr-2">#{issue.number}</span>
+          <span className="font-medium text-sm">{issue.title}</span>
+        </div>
+        <span
+          className={`text-xs px-2 py-0.5 rounded shrink-0 ${
+            m.score.difficulty <= 2
+              ? "bg-emerald-900/50 text-emerald-400"
+              : m.score.difficulty === 3
+                ? "bg-amber-900/50 text-amber-400"
+                : "bg-red-900/50 text-red-400"
+          }`}
+        >
+          {m.score.difficulty <= 2 ? "easy" : m.score.difficulty === 3 ? "medium" : "hard"} · {m.score.estimatedHours}h
+        </span>
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {issue.source === "labelled" && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/50 text-emerald-300">labelled beginner-friendly</span>
+        )}
+        {issue.source === "ai-estimated" && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">AI-estimated</span>
+        )}
+        {issue.packageName && (
+          <span
+            className={`text-[10px] px-1.5 py-0.5 rounded mono ${
+              m.packageMismatch ? "bg-red-900/40 text-red-300" : "bg-sky-900/40 text-sky-300"
+            }`}
+            title={m.packageMismatch ? `Needs ${issue.packageFramework}, which isn't in your skills` : undefined}
+          >
+            {issue.packageName}
+            {m.packageMismatch ? ` · needs ${issue.packageFramework}` : ""}
+          </span>
+        )}
+        {issue.thinDescription && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">short description</span>
+        )}
+        {m.stale && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">no activity for 12+ months</span>
+        )}
+        {m.score.skillTags.slice(0, 4).map((t) => (
+          <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300">
+            {t}
+          </span>
+        ))}
+        <span className="text-xs text-zinc-500 ml-auto">
+          match {Math.round(m.matchScore * 100)}% · 💬 {issue.commentsCount}
+          {age ? ` · updated ${age}` : ""}
+        </span>
+      </div>
+    </a>
+  );
+}
+
+function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
+  const parts: Array<[string, MergeTimes["overall"]]> = [
+    ["all PRs", mergeTimes.overall],
+    ["docs", mergeTimes.docs],
+    ["bug fixes", mergeTimes.bugfix],
+    ["features", mergeTimes.feature],
+  ];
+  return (
+    <div>
+      <div className="font-semibold text-zinc-400 mb-1">Median time to merge</div>
+      <div className="text-zinc-300 space-y-0.5">
+        {parts.map(([label, s]) => (
+          <div key={label}>
+            {label}: {formatDuration(s.medianHours)}{" "}
+            <span className="text-zinc-500">({s.sampleSize} PR{s.sampleSize === 1 ? "" : "s"})</span>
+          </div>
+        ))}
+      </div>
+      <div className="text-zinc-500 mt-1">
+        From the last 100 merged PRs, bots excluded. Needs at least {MIN_PRS_FOR_MEDIAN} PRs.
+      </div>
+    </div>
+  );
+}
+
 function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
-  const { raw, synthesis, matched } = result;
+  const { raw, synthesis, matched, rules, selection, failedScores, mergeTimes } = result;
+  const pickBlocked = rules?.policy === "maintainers_only";
   const myPickMatched =
-    synthesis.myPick &&
-    matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
+    !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
+  const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
 
   return (
     <div className="space-y-6">
-      {/* Repo header stats */}
+      {rules && <PolicyBanner rules={rules} />}
+
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-        <p className="text-sm text-zinc-400 mb-3">
-          {raw.meta.description ?? "No description provided."}
-        </p>
-        <div className="flex items-center gap-4 text-xs text-zinc-500">
+        <p className="text-sm text-zinc-400 mb-3">{raw.meta.description ?? "No description provided."}</p>
+        <div className="flex items-center gap-4 text-xs text-zinc-500 flex-wrap">
           <span className="inline-flex items-center gap-1">
             <Star className="w-3 h-3" />
             {raw.meta.stars.toLocaleString()}
@@ -135,21 +341,21 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
           </span>
           <span className="inline-flex items-center gap-1">
             <Users className="w-3 h-3" />
-            {raw.maintainers.length} active maintainers
+            {hasNewMaintainerData
+              ? `${raw.maintainers.length} people merged or approved PRs in the last 30 days`
+              : `${raw.maintainers.length} recent PR authors`}
           </span>
-          <span>· {raw.meta.openIssues.toLocaleString()} open issues</span>
+          <span>
+            · {raw.meta.openIssues.toLocaleString()} open issues
+            {raw.meta.openPullRequests === undefined ? " (includes PRs)" : ""}
+          </span>
+          {raw.meta.openPullRequests !== undefined && <span>· {raw.meta.openPullRequests.toLocaleString()} open PRs</span>}
         </div>
         <div className="flex h-2 rounded-full overflow-hidden mt-4 bg-zinc-800">
           {raw.languages.slice(0, 5).map((l, i) => (
             <div
               key={l.name}
-              className={[
-                "bg-blue-500",
-                "bg-yellow-400",
-                "bg-pink-500",
-                "bg-purple-500",
-                "bg-zinc-600",
-              ][i]}
+              className={["bg-blue-500", "bg-yellow-400", "bg-pink-500", "bg-purple-500", "bg-zinc-600"][i]}
               style={{ width: `${l.percent}%` }}
               title={`${l.name} ${l.percent}%`}
             />
@@ -164,96 +370,69 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
         </div>
       </div>
 
-      {/* AI Summary */}
       <div className="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5">
-        <div className="text-xs text-emerald-400 font-medium mb-2">
-          AI SUMMARY · tailored to your profile
-        </div>
+        <div className="text-xs text-emerald-400 font-medium mb-2">AI SUMMARY · tailored to your profile</div>
         <p className="text-sm leading-relaxed">{synthesis.summary}</p>
         <div className="text-xs text-zinc-500 mt-3 pt-3 border-t border-emerald-900/40 mono">
-          cost: ${(synthesis.totalCostCents / 100).toFixed(4)} · tokens in:{" "}
-          {synthesis.totalTokensIn.toLocaleString()} · out:{" "}
+          {costLabel(synthesis)} · tokens in: {synthesis.totalTokensIn.toLocaleString()} · out:{" "}
           {synthesis.totalTokensOut.toLocaleString()}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {/* Matched Issues */}
+          {rules && <Checklist rules={rules} />}
+
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability
+                Ranked by skill match × approachability. Issues that are assigned, locked or already have an open PR are left
+                out.
               </p>
             </div>
             <div className="divide-y divide-zinc-800">
               {matched.slice(0, 8).map((m) => (
-                <a
-                  key={m.issue.number}
-                  href={m.issue.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block p-5 hover:bg-zinc-800/30"
-                >
-                  <div className="flex items-start justify-between mb-2 gap-3">
-                    <div className="flex-1 min-w-0">
-                      <span className="text-xs mono text-zinc-500 mr-2">
-                        #{m.issue.number}
-                      </span>
-                      <span className="font-medium text-sm">{m.issue.title}</span>
-                    </div>
-                    <span
-                      className={`text-xs px-2 py-0.5 rounded shrink-0 ${
-                        m.score.difficulty <= 2
-                          ? "bg-emerald-900/50 text-emerald-400"
-                          : m.score.difficulty === 3
-                            ? "bg-amber-900/50 text-amber-400"
-                            : "bg-red-900/50 text-red-400"
-                      }`}
-                    >
-                      {m.score.difficulty <= 2
-                        ? "easy"
-                        : m.score.difficulty === 3
-                          ? "medium"
-                          : "hard"}{" "}
-                      · {m.score.estimatedHours}h
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {m.score.skillTags.slice(0, 4).map((t) => (
-                      <span
-                        key={t}
-                        className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                    <span className="text-xs text-zinc-500 ml-auto">
-                      match {Math.round(m.matchScore * 100)}% · 💬{" "}
-                      {m.issue.commentsCount}
-                    </span>
-                  </div>
-                </a>
+                <IssueRow key={m.issue.number} m={m} />
               ))}
               {matched.length === 0 && (
                 <div className="p-8 text-sm text-center text-zinc-500">
-                  No matched issues found — this repo may not have beginner-friendly labels.
+                  No issues to suggest.{" "}
+                  {selection
+                    ? explainEmptySelection(selection)
+                    : "This older analysis only looked at issues labelled “good first issue” or “help wanted”. Re-run it."}
                 </div>
               )}
             </div>
+            {failedScores && failedScores.length > 0 && (
+              <div className="px-5 py-3 border-t border-zinc-800 text-xs text-zinc-500">
+                <div className="font-medium text-red-400 mb-1">
+                  {failedScores.length} issue{failedScores.length === 1 ? "" : "s"} could not be scored and {failedScores.length === 1 ? "is" : "are"} not ranked:
+                </div>
+                <ul className="space-y-0.5">
+                  {failedScores.map((f) => (
+                    <li key={f.issue.number}>
+                      <a href={f.issue.url} target="_blank" rel="noreferrer" className="hover:underline">
+                        #{f.issue.number} {f.issue.title}
+                      </a>{" "}
+                      — {f.error}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </section>
 
-          {/* Codebase Map */}
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
             <h2 className="font-semibold mb-1">🗺️ Codebase Map</h2>
-            <p className="text-xs text-zinc-500 mb-4">AI-generated. Difficulty labels help you pick where to start.</p>
+            <p className="text-xs text-zinc-500 mb-4">
+              Real folders from the repo. The descriptions are AI-written from folder names, the README and the guides, not from
+              reading the code.
+            </p>
             <div className="space-y-1 text-sm">
               {synthesis.codebaseMap.map((e) => (
                 <div key={e.path} className="flex items-start gap-3 p-2 rounded hover:bg-zinc-800/50">
-                  <div className="mono text-xs text-emerald-400 w-40 shrink-0 pt-0.5">
-                    {e.path}
-                  </div>
+                  <div className="mono text-xs text-emerald-400 w-40 shrink-0 pt-0.5">{e.path}/</div>
                   <div className="flex-1 text-xs text-zinc-400">{e.purpose}</div>
                   <span
                     className={`text-[10px] px-1.5 py-0.5 rounded shrink-0 ${
@@ -268,66 +447,18 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
                   </span>
                 </div>
               ))}
+              {synthesis.codebaseMap.length === 0 && <div className="text-xs text-zinc-500">No map available.</div>}
             </div>
           </section>
         </div>
 
         <div className="space-y-6">
-          {/* Maintainers */}
-          <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-            <h2 className="font-semibold mb-1">👥 Active Maintainers</h2>
-            <p className="text-xs text-zinc-500 mb-4">Last 30 days</p>
-            <div className="space-y-2">
-              {raw.maintainers.slice(0, 6).map((m) => (
-                <a
-                  key={m.login}
-                  href={`https://github.com/${m.login}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center gap-3 hover:bg-zinc-800/50 p-1 rounded"
-                >
-                  {m.avatarUrl && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={m.avatarUrl}
-                      alt=""
-                      className="w-8 h-8 rounded-full"
-                    />
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm truncate">{m.login}</div>
-                    <div className="text-xs text-zinc-500">
-                      {m.reviewsLast30d} merged PRs
-                    </div>
-                  </div>
-                </a>
-              ))}
-              {raw.maintainers.length === 0 && (
-                <div className="text-xs text-zinc-500">No recent activity detected.</div>
-              )}
-            </div>
-          </section>
-
-          {/* Conventions */}
-          <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-            <h2 className="font-semibold mb-1">📏 Conventions</h2>
-            <div className="space-y-3 text-xs mt-3">
-              <ConventionRow label="PR title format" value={synthesis.conventions.prTitleFormat} />
-              <ConventionRow label="Commits" value={synthesis.conventions.commitStyle} />
-              <ConventionRow label="Tests" value={synthesis.conventions.testsRequired} />
-              <ConventionRow
-                label="Avg merge time"
-                value={`docs ${synthesis.conventions.avgMergeTime?.docs} · bugfix ${synthesis.conventions.avgMergeTime?.bugfix} · feature ${synthesis.conventions.avgMergeTime?.feature}`}
-              />
-              <ConventionRow
-                label="Local dev"
-                value={synthesis.conventions.localDevCommand}
-                mono
-              />
-            </div>
-          </section>
-
-          {/* My Pick */}
+          {pickBlocked && (
+            <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 text-sm text-zinc-400">
+              <h2 className="font-semibold text-zinc-200 mb-1">No pick for this repo</h2>
+              This project doesn&rsquo;t accept pull requests from outside contributors, so we don&rsquo;t suggest one.
+            </section>
+          )}
           {myPickMatched && (
             <section className="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5">
               <div className="flex items-center gap-2 mb-2">
@@ -335,15 +466,15 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
                 <h2 className="font-semibold">My Pick for You</h2>
               </div>
               <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 mt-2">
-                <div className="text-xs mono text-zinc-500 mb-1">
-                  #{myPickMatched.issue.number}
-                </div>
-                <div className="text-sm font-medium mb-2">
-                  {myPickMatched.issue.title}
-                </div>
-                <div className="text-xs text-zinc-500 mb-3">
-                  {synthesis.myPick?.justification}
-                </div>
+                <div className="text-xs mono text-zinc-500 mb-1">#{myPickMatched.issue.number}</div>
+                <div className="text-sm font-medium mb-2">{myPickMatched.issue.title}</div>
+                <div className="text-xs text-zinc-500 mb-3">{synthesis.myPick?.justification}</div>
+                {rules?.policy === "discuss_first" && (
+                  <div className="text-xs text-amber-300 mb-3">This repo wants you to discuss first — comment on the issue before opening a PR.</div>
+                )}
+                {rules?.policy === "assignment_required" && (
+                  <div className="text-xs text-amber-300 mb-3">Ask a maintainer to assign the issue to you before starting.</div>
+                )}
                 <a
                   href={myPickMatched.issue.url}
                   target="_blank"
@@ -355,29 +486,69 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
               </div>
             </section>
           )}
+
+          <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+            <h2 className="font-semibold mb-1">👥 Active Maintainers</h2>
+            <p className="text-xs text-zinc-500 mb-4">
+              {hasNewMaintainerData
+                ? "People who merged or approved PRs in the last 30 days"
+                : "Older analysis: authors of recently merged PRs. Re-run to see maintainers."}
+            </p>
+            <div className="space-y-2">
+              {raw.maintainers.slice(0, 6).map((m) => (
+                <a
+                  key={m.login}
+                  href={`https://github.com/${m.login}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center gap-3 hover:bg-zinc-800/50 p-1 rounded"
+                >
+                  {m.avatarUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={m.avatarUrl} alt="" className="w-8 h-8 rounded-full" />
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-sm truncate">{m.login}</div>
+                    <div className="text-xs text-zinc-500">
+                      {m.mergesLast30d !== undefined
+                        ? `${m.mergesLast30d} merged · ${m.reviewsLast30d} approved`
+                        : `${m.reviewsLast30d} merged PRs authored`}
+                    </div>
+                  </div>
+                </a>
+              ))}
+              {raw.maintainers.length === 0 && <div className="text-xs text-zinc-500">No recent activity detected.</div>}
+            </div>
+          </section>
+
+          <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+            <h2 className="font-semibold mb-1">📏 Conventions</h2>
+            <div className="space-y-3 text-xs mt-3">
+              <ConventionRow label="PR title format" value={synthesis.conventions.prTitleFormat} />
+              <ConventionRow label="Commits" value={synthesis.conventions.commitStyle} />
+              <ConventionRow label="Tests" value={synthesis.conventions.testsRequired} />
+              {mergeTimes ? (
+                <MergeTimeRow mergeTimes={mergeTimes} />
+              ) : synthesis.conventions.avgMergeTime ? (
+                <ConventionRow
+                  label="Avg merge time (AI guess — re-run for real data)"
+                  value={`docs ${synthesis.conventions.avgMergeTime.docs} · bugfix ${synthesis.conventions.avgMergeTime.bugfix} · feature ${synthesis.conventions.avgMergeTime.feature}`}
+                />
+              ) : null}
+              <ConventionRow label="Local dev" value={synthesis.conventions.localDevCommand} mono />
+            </div>
+          </section>
         </div>
       </div>
     </div>
   );
 }
 
-function ConventionRow({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+function ConventionRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div>
       <div className="font-semibold text-zinc-400 mb-1">{label}</div>
-      <div
-        className={`text-zinc-300 ${mono ? "mono bg-zinc-800 px-2 py-1 rounded" : ""}`}
-      >
-        {value}
-      </div>
+      <div className={`text-zinc-300 ${mono ? "mono bg-zinc-800 px-2 py-1 rounded" : ""}`}>{value}</div>
     </div>
   );
 }
