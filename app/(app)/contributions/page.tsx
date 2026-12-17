@@ -1,11 +1,9 @@
-"use server";
-
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { userContributions, accounts } from "@/db/schema";
 import { and, eq, desc } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { GitPullRequest, RefreshCw, Plus } from "lucide-react";
+import { GitPullRequest, Plus } from "lucide-react";
 import { parsePrUrl, fetchPrStatus, prStatusToContributionStatus } from "@/lib/contributions";
 import { SyncButton } from "@/components/sync-button";
 
@@ -37,7 +35,8 @@ async function trackPr(formData: FormData) {
     .insert(userContributions)
     .values({
       userId,
-      prUrl: raw.split("?")[0],
+      // Rebuilt from parsed parts so user input never becomes the link target.
+      prUrl: `https://github.com/${parsed.owner}/${parsed.repo}/pull/${parsed.number}`,
       prNumber: pr.number,
       owner: parsed.owner,
       repo: parsed.repo,
