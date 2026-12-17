@@ -13,6 +13,8 @@ export const env = createEnv({
     GOOGLE_API_KEY: z.string().optional(),
     // Optional GitHub PAT for scripts/CLI (user OAuth token is used in-app).
     GITHUB_TOKEN: z.string().optional(),
+    // Max analyses per user per rolling 24h. Unset or 0 = unlimited.
+    DAILY_ANALYSIS_LIMIT: z.coerce.number().int().min(0).optional(),
     // Phase 5+
     VOYAGE_API_KEY: z.string().optional(),
     REDIS_URL: z.string().optional(),
