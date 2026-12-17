@@ -1,5 +1,7 @@
 import type { IssueLite, RepoRawData } from "@/lib/github";
 import type { UserProfile } from "./types";
+import type { RepoRules } from "./rules";
+import { asData } from "./untrusted";
 
 export function profileSummary(p: UserProfile): string {
   const langs = p.skills.filter((s) => s.isLanguage).map((s) => `${s.skill} (lv${s.level})`);
@@ -7,42 +9,43 @@ export function profileSummary(p: UserProfile): string {
   return `Languages: ${langs.join(", ") || "none specified"}. Frameworks: ${fw.join(", ") || "none specified"}.`;
 }
 
+/** Folder paths that exist in the repo: top-level dirs plus one level inside packages/ and apps/. */
+export function knownFolders(raw: RepoRawData): string[] {
+  return raw.directoryTree.filter((e) => e.type === "dir").map((e) => e.path);
+}
+
 // Shared repo context — cached across all per-issue scoring calls.
-export function repoContextBlock(raw: RepoRawData): string {
-  const topDirs = raw.directoryTree
-    .filter((e) => e.type === "dir" && !e.path.includes("/"))
-    .map((e) => e.path)
-    .slice(0, 30)
-    .join(", ");
+export function repoContextBlock(raw: RepoRawData, rules: RepoRules | null): string {
+  const folders = knownFolders(raw).slice(0, 80).join(", ");
+  const rulesText = rules?.summary ? rules.summary : "(no contribution rules found)";
   return `
 <repo>
   <name>${raw.meta.owner}/${raw.meta.repo}</name>
-  <description>${raw.meta.description ?? ""}</description>
+  <description>${asData(raw.meta.description ?? "")}</description>
   <stars>${raw.meta.stars}</stars>
   <primary_language>${raw.meta.primaryLanguage ?? "unknown"}</primary_language>
   <languages>${raw.languages.map((l) => `${l.name}:${l.percent}%`).join(", ")}</languages>
-  <top_directories>${topDirs}</top_directories>
-  <contributing_md>
-${(raw.contributing ?? "(no CONTRIBUTING.md found)").slice(0, 3000)}
-  </contributing_md>
+  <folders>${asData(folders)}</folders>
+  <contribution_rules_summary>${asData(rulesText)}</contribution_rules_summary>
   <readme_excerpt>
-${(raw.readme ?? "").slice(0, 2000)}
+${asData((raw.readme ?? "").slice(0, 2000))}
   </readme_excerpt>
 </repo>
 `.trim();
 }
 
-export function scoreIssuePrompt(issue: IssueLite): string {
+export function scoreIssuePrompt(issue: IssueLite & { packageName?: string | null }): string {
   return `
 You are scoring a GitHub issue for difficulty and skill requirements, to help
 match contributors with issues that fit their background.
 
 <issue>
   <number>${issue.number}</number>
-  <title>${issue.title}</title>
-  <labels>${issue.labels.join(", ")}</labels>
+  <title>${asData(issue.title)}</title>
+  <labels>${asData(issue.labels.join(", "))}</labels>
+  <package>${asData(issue.packageName ?? "unknown")}</package>
   <body>
-${issue.body.slice(0, 1500)}
+${asData(issue.body.slice(0, 3000))}
   </body>
   <comments_count>${issue.commentsCount}</comments_count>
 </issue>
@@ -54,6 +57,8 @@ Return STRICT JSON only:
   "skill_tags": ["TypeScript", "React", ...],
   "rationale": "one short sentence"
 }
+skill_tags: languages and frameworks needed. If the issue is about a framework-specific
+package (for example a Svelte or Vue adapter), include that framework.
 Difficulty rubric:
   1 = typo / one-line docs change
   2 = isolated bug fix with existing test
@@ -63,7 +68,11 @@ Difficulty rubric:
 `.trim();
 }
 
-export function synthesizePrompt(raw: RepoRawData, profile: UserProfile): string {
+export function synthesizePrompt(
+  raw: RepoRawData,
+  profile: UserProfile,
+  rankedIssueNumbers: number[],
+): string {
   return `
 You are generating a personalized contributor onboarding guide for an engineer
 exploring an open-source repository.
@@ -74,20 +83,22 @@ Return STRICT JSON only, matching this exact shape:
 {
   "summary": "2-3 sentences specifically for this user, based on their skills. Say where to start, what to avoid, and what makes this repo a good/bad match.",
   "codebase_map": [
-    { "path": "src/", "purpose": "one sentence", "difficulty": "beginner|intermediate|advanced" }
+    { "path": "src", "purpose": "one sentence", "difficulty": "beginner|intermediate|advanced" }
   ],
   "conventions": {
-    "pr_title_format": "e.g. [area] Short description",
-    "commit_style": "squash | merge | rebase | any",
-    "tests_required": "yes for X, optional for Y",
-    "avg_merge_time": { "docs": "2 days", "bugfix": "1 week", "feature": "3+ weeks" },
-    "local_dev_command": "pnpm install && pnpm dev"
+    "pr_title_format": "e.g. [area] Short description, or \\"not stated\\"",
+    "commit_style": "squash | merge | rebase | any | not stated",
+    "tests_required": "what the guides say, or \\"not stated\\"",
+    "local_dev_command": "command from the README/guide, or \\"see README\\""
   },
-  "my_pick_issue_number": <issue_number or null>,
+  "my_pick_issue_number": <one of [${rankedIssueNumbers.join(", ")}] or null>,
   "my_pick_justification": "one sentence why THIS user should start with THIS issue"
 }
 
-Base your judgment on the repo context and the issues already scored.
-Keep the codebase_map to 5-8 most relevant top-level directories.
+codebase_map: 5-8 entries. Every "path" MUST be copied exactly from <folders>; do not
+invent paths. Only describe a folder's purpose from its name, the README and the guides;
+if unsure, say so briefly.
+Conventions: only state what the repo text says; otherwise "not stated".
+my_pick_issue_number must be one of the listed issue numbers, or null if none fits.
 `.trim();
 }

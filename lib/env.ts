@@ -15,6 +15,12 @@ export const env = createEnv({
     GITHUB_TOKEN: z.string().optional(),
     // Max analyses per user per rolling 24h. Unset or 0 = unlimited.
     DAILY_ANALYSIS_LIMIT: z.coerce.number().int().min(0).optional(),
+    // Gemini requests per minute (free tier is low). 0 = no throttle.
+    GEMINI_RPM: z.coerce.number().min(0).default(5),
+    // "paid" when the Gemini key is billed; cost is then shown as not tracked.
+    GEMINI_TIER: z.enum(["free", "paid"]).default("free"),
+    // How many issues are scored at the same time.
+    SCORE_CONCURRENCY: z.coerce.number().int().min(1).default(5),
     // Phase 5+
     VOYAGE_API_KEY: z.string().optional(),
     REDIS_URL: z.string().optional(),

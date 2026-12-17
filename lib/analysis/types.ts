@@ -1,4 +1,7 @@
 import type { IssueLite, RepoRawData } from "@/lib/github";
+import type { SelectedIssue, SelectionReport } from "./select";
+import type { MergeTimes } from "./merge-time";
+import type { RepoRules } from "./rules";
 
 export interface UserProfile {
   skills: Array<{ skill: string; level: 1 | 2 | 3 | 4 | 5; isLanguage: boolean }>;
@@ -10,13 +13,19 @@ export interface IssueScore {
   estimatedHours: number;
   skillTags: string[];
   rationale: string;
+  /** Missing on analyses made before failed scores were tracked. */
+  status?: "ok" | "failed";
+  error?: string;
 }
 
 export interface MatchedIssue {
-  issue: IssueLite;
+  issue: SelectedIssue | IssueLite;
   score: IssueScore;
   matchScore: number; // 0..1
   rank: number;
+  stale?: boolean;
+  ageDays?: number;
+  packageMismatch?: boolean;
 }
 
 export interface CodebaseMapEntry {
@@ -29,13 +38,16 @@ export interface Conventions {
   prTitleFormat: string;
   commitStyle: string;
   testsRequired: string;
-  avgMergeTime: {
+  /** LLM guess on older analyses; newer ones use `mergeTimes` instead. */
+  avgMergeTime?: {
     docs: string;
     bugfix: string;
     feature: string;
   };
   localDevCommand: string;
 }
+
+export type LlmProvider = "gemini" | "anthropic";
 
 export interface SynthesisResult {
   summary: string;
@@ -45,9 +57,13 @@ export interface SynthesisResult {
     issueNumber: number;
     justification: string;
   } | null;
+  /** Fractional cents; rounded only when stored in the integer DB column. */
   totalCostCents: number;
   totalTokensIn: number;
   totalTokensOut: number;
+  provider?: LlmProvider;
+  /** True when the provider ran on a free tier, so the real cost is $0. */
+  freeTier?: boolean;
 }
 
 export interface FinalAnalysis {
@@ -55,6 +71,10 @@ export interface FinalAnalysis {
   synthesis: SynthesisResult;
   matched: MatchedIssue[];
   version: string;
+  selection?: SelectionReport;
+  failedScores?: Array<{ issue: SelectedIssue; error: string }>;
+  rules?: RepoRules;
+  mergeTimes?: MergeTimes;
 }
 
-export const PROMPT_VERSION = "v1-2026-10-01";
+export const PROMPT_VERSION = "v2-2026-12-17";

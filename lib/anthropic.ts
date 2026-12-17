@@ -25,21 +25,26 @@ export const MODELS = {
 // Approximate pricing per 1M tokens (USD) — update as Anthropic prices change.
 // Numbers are illustrative; used for cost reporting, not billing.
 export const PRICING = {
-  "claude-haiku-4-5-20251001": { input: 1.0, output: 5.0, cacheRead: 0.1 },
-  "claude-sonnet-4-6": { input: 3.0, output: 15.0, cacheRead: 0.3 },
+  "claude-haiku-4-5-20251001": { input: 1.0, output: 5.0, cacheRead: 0.1, cacheWrite: 1.25 },
+  "claude-sonnet-4-6": { input: 3.0, output: 15.0, cacheRead: 0.3, cacheWrite: 3.75 },
 } as const;
 
+/** Fractional cents for one call. Sum these and round once, not per call. */
 export function estimateCostCents(
   model: keyof typeof PRICING,
   usage: {
     input_tokens: number;
     output_tokens: number;
     cache_read_input_tokens?: number | null;
+    cache_creation_input_tokens?: number | null;
   },
 ): number {
   const p = PRICING[model];
-  const input = (usage.input_tokens / 1_000_000) * p.input;
-  const output = (usage.output_tokens / 1_000_000) * p.output;
-  const cache = ((usage.cache_read_input_tokens ?? 0) / 1_000_000) * p.cacheRead;
-  return Math.ceil((input + output + cache) * 100);
+  const dollars =
+    (usage.input_tokens * p.input +
+      usage.output_tokens * p.output +
+      (usage.cache_read_input_tokens ?? 0) * p.cacheRead +
+      (usage.cache_creation_input_tokens ?? 0) * p.cacheWrite) /
+    1_000_000;
+  return dollars * 100;
 }

@@ -1,274 +1,145 @@
-import { env } from "@/lib/env";
-import { anthropic, MODELS as ANTHROPIC_MODELS, estimateCostCents } from "@/lib/anthropic";
-import { gemini, GEMINI_MODELS, geminiCostCents, geminiRetry, SCORE_SCHEMA, SYNTHESIS_SCHEMA } from "@/lib/gemini";
-import type { RepoRawData, IssueLite } from "@/lib/github";
-import { repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
-import type {
-  IssueScore,
-  SynthesisResult,
-  UserProfile,
-  CodebaseMapEntry,
-  Conventions,
-} from "./types";
+import { SCORE_SCHEMA, SYNTHESIS_SCHEMA, RULES_SCHEMA } from "@/lib/gemini";
+import { blobUrl, type IssueLite, type RepoRawData } from "@/lib/github";
+import { generateJson, isFreeTier, llmProvider, parseJsonObject } from "@/lib/llm";
+import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
+import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
+import { UNTRUSTED_NOTICE } from "./untrusted";
+import { validateCodebaseMap } from "./codebase-map";
+import type { CodebaseMapEntry, Conventions, IssueScore, MatchedIssue, SynthesisResult, UserProfile } from "./types";
 
-function tryParseJson<T>(text: string, fallback: T): T {
-  const match = text.match(/\{[\s\S]*\}/);
-  if (!match) return fallback;
-  try {
-    return JSON.parse(match[0]) as T;
-  } catch {
-    return fallback;
-  }
+export interface LlmUsage {
+  costCents: number;
+  tokensIn: number;
+  tokensOut: number;
 }
 
-function useGemini(): boolean {
-  // Prefer Gemini if its key is set (free tier). Fall back to Anthropic.
-  return Boolean(env.GOOGLE_API_KEY);
+// ─── Contribution rules ────────────────────────────────────────────────────
+
+export async function extractRules(raw: RepoRawData): Promise<{ rules: RepoRules; usage: LlmUsage }> {
+  const sources = ruleSources(raw.docs, (path) => blobUrl(raw.meta, path));
+  const none: LlmUsage = { costCents: 0, tokensIn: 0, tokensOut: 0 };
+  if (sources.length === 0) return { rules: emptyRules("no_sources", sources), usage: none };
+  try {
+    const resp = await generateJson({
+      role: "synthesizer",
+      system: `You extract contribution rules from a repository's guides. Quote text exactly. ${UNTRUSTED_NOTICE}`,
+      context: "",
+      prompt: rulesPrompt(raw.meta, sources),
+      geminiSchema: RULES_SCHEMA,
+      maxTokens: 1500,
+      temperature: 0,
+    });
+    const rules = verifyRules(parseJsonObject<RawRules>(resp.text), sources, raw.docs);
+    return { rules, usage: resp };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message.slice(0, 200) : String(e);
+    return { rules: emptyRules("failed", sources, msg), usage: none };
+  }
 }
 
 // ─── Issue scoring ─────────────────────────────────────────────────────────
 
+/** Throws when the model fails or returns something unusable; callers record it as a failed score. */
 export async function scoreIssue(
   raw: RepoRawData,
-  issue: IssueLite,
-): Promise<{
-  score: IssueScore;
-  costCents: number;
-  tokensIn: number;
-  tokensOut: number;
-}> {
-  if (useGemini()) return scoreIssueGemini(raw, issue);
-  return scoreIssueAnthropic(raw, issue);
-}
-
-async function scoreIssueAnthropic(raw: RepoRawData, issue: IssueLite) {
-  const client = anthropic();
-  const resp = await client.messages.create({
-    model: ANTHROPIC_MODELS.scorer,
-    max_tokens: 400,
-    system: [
-      {
-        type: "text",
-        text:
-          "You are an expert OSS contributor evaluator. Score GitHub issues precisely by difficulty and required skills. Always return strict JSON.",
-      },
-      {
-        type: "text",
-        text: repoContextBlock(raw),
-        cache_control: { type: "ephemeral" },
-      },
-    ],
-    messages: [{ role: "user", content: scoreIssuePrompt(issue) }],
+  issue: IssueLite & { packageName?: string | null },
+  rules: RepoRules | null,
+): Promise<{ score: IssueScore } & LlmUsage> {
+  const resp = await generateJson({
+    role: "scorer",
+    system: `You are an expert OSS contributor evaluator. Score GitHub issues precisely by difficulty and required skills. ${UNTRUSTED_NOTICE}`,
+    context: repoContextBlock(raw, rules),
+    prompt: scoreIssuePrompt(issue),
+    geminiSchema: SCORE_SCHEMA,
+    maxTokens: 400,
+    temperature: 0.2,
   });
-  const text = resp.content[0]?.type === "text" ? resp.content[0].text : "";
-  const parsed = tryParseJson(text, {
-    difficulty: 3,
-    estimated_hours: 2,
-    skill_tags: [] as string[],
-    rationale: "unknown",
-  });
-  return {
-    score: toIssueScore(issue.number, parsed),
-    costCents: estimateCostCents(ANTHROPIC_MODELS.scorer, resp.usage),
-    tokensIn: resp.usage.input_tokens,
-    tokensOut: resp.usage.output_tokens,
-  };
-}
-
-async function scoreIssueGemini(raw: RepoRawData, issue: IssueLite) {
-  const client = gemini();
-  const resp = await geminiRetry(() =>
-    client.models.generateContent({
-      model: GEMINI_MODELS.scorer,
-      contents: repoContextBlock(raw) + "\n\n" + scoreIssuePrompt(issue),
-      config: {
-        systemInstruction:
-          "You are an expert OSS contributor evaluator. Score GitHub issues precisely by difficulty and required skills.",
-        responseMimeType: "application/json",
-        responseSchema: SCORE_SCHEMA,
-        temperature: 0.2,
-      },
-    }),
-  );
-  const text = resp.text ?? "";
-  const parsed = tryParseJson(text, {
-    difficulty: 3,
-    estimated_hours: 2,
-    skill_tags: [] as string[],
-    rationale: "unknown",
-  });
-  return {
-    score: toIssueScore(issue.number, parsed),
-    costCents: geminiCostCents(),
-    tokensIn: resp.usageMetadata?.promptTokenCount ?? 0,
-    tokensOut: resp.usageMetadata?.candidatesTokenCount ?? 0,
-  };
-}
-
-function toIssueScore(
-  issueNumber: number,
-  parsed: {
+  const parsed = parseJsonObject<{
     difficulty: number;
     estimated_hours: number;
     skill_tags: string[];
     rationale: string;
-  },
+  }>(resp.text);
+  return { score: toIssueScore(issue.number, parsed), ...resp };
+}
+
+export function toIssueScore(
+  issueNumber: number,
+  parsed: { difficulty: number; estimated_hours: number; skill_tags: string[]; rationale: string },
 ): IssueScore {
+  const difficulty = Math.round(Number(parsed.difficulty));
+  if (!Number.isFinite(difficulty)) throw new Error("model returned no difficulty");
+  const hours = Number(parsed.estimated_hours);
   return {
     issueNumber,
-    difficulty: Math.max(1, Math.min(5, Math.round(parsed.difficulty))) as
-      | 1 | 2 | 3 | 4 | 5,
-    estimatedHours: Number(parsed.estimated_hours) || 2,
-    skillTags: Array.isArray(parsed.skill_tags) ? parsed.skill_tags : [],
+    difficulty: Math.max(1, Math.min(5, difficulty)) as IssueScore["difficulty"],
+    estimatedHours: Number.isFinite(hours) && hours > 0 ? hours : 2,
+    skillTags: Array.isArray(parsed.skill_tags) ? parsed.skill_tags.map(String).slice(0, 8) : [],
     rationale: String(parsed.rationale ?? "").slice(0, 240),
+    status: "ok",
   };
 }
 
 // ─── Final synthesis ───────────────────────────────────────────────────────
 
+function normalizeConventions(raw: unknown): Conventions {
+  const c = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const s = (v: unknown, fallback: string) => (v == null || v === "" ? fallback : String(v).slice(0, 200));
+  return {
+    prTitleFormat: s(c.pr_title_format, "not stated"),
+    commitStyle: s(c.commit_style, "not stated"),
+    testsRequired: s(c.tests_required, "not stated"),
+    localDevCommand: s(c.local_dev_command, "see README"),
+  };
+}
+
 export async function synthesizeAll(
   raw: RepoRawData,
   profile: UserProfile,
-  scores: IssueScore[],
+  matched: MatchedIssue[],
+  rules: RepoRules | null,
 ): Promise<SynthesisResult> {
-  if (useGemini()) return synthesizeAllGemini(raw, profile, scores);
-  return synthesizeAllAnthropic(raw, profile, scores);
-}
+  const ranked = matched.slice(0, 8);
+  const scoredContext = ranked
+    .map(
+      (m) =>
+        `  #${m.issue.number} — match ${Math.round(m.matchScore * 100)}%, difficulty ${m.score.difficulty}, ${m.score.estimatedHours}h, tags: ${m.score.skillTags.join(", ")}`,
+    )
+    .join("\n");
 
-// Normalize LLM snake_case keys → camelCase expected by the UI.
-function normalizeConventions(raw: unknown): Conventions {
-  const fallback: Conventions = {
-    prTitleFormat: "unknown",
-    commitStyle: "unknown",
-    testsRequired: "unknown",
-    avgMergeTime: { docs: "?", bugfix: "?", feature: "?" },
-    localDevCommand: "see README",
-  };
-  if (!raw || typeof raw !== "object") return fallback;
-  const c = raw as Record<string, unknown>;
-  const amt = (c.avg_merge_time ?? c.avgMergeTime) as Record<string, unknown> | undefined;
-  return {
-    prTitleFormat: String(c.pr_title_format ?? c.prTitleFormat ?? fallback.prTitleFormat),
-    commitStyle: String(c.commit_style ?? c.commitStyle ?? fallback.commitStyle),
-    testsRequired: String(c.tests_required ?? c.testsRequired ?? fallback.testsRequired),
-    avgMergeTime: {
-      docs: String(amt?.docs ?? fallback.avgMergeTime.docs),
-      bugfix: String(amt?.bugfix ?? fallback.avgMergeTime.bugfix),
-      feature: String(amt?.feature ?? fallback.avgMergeTime.feature),
-    },
-    localDevCommand: String(c.local_dev_command ?? c.localDevCommand ?? fallback.localDevCommand),
-  };
-}
-
-function toSynthesisResult(
-  parsed: {
+  const resp = await generateJson({
+    role: "synthesizer",
+    system: `You are a senior engineer helping a specific contributor get oriented in an open-source project. Be concrete, honest about difficulty, personalize to the user's profile. ${UNTRUSTED_NOTICE}`,
+    context: repoContextBlock(raw, rules),
+    prompt: `${synthesizePrompt(raw, profile, ranked.map((m) => m.issue.number))}\n\n<scored_issues>\n${scoredContext || "  (none)"}\n</scored_issues>`,
+    geminiSchema: SYNTHESIS_SCHEMA,
+    maxTokens: 2000,
+    temperature: 0.3,
+  });
+  const parsed = parseJsonObject<{
     summary?: string;
     codebase_map?: CodebaseMapEntry[];
     conventions?: unknown;
     my_pick_issue_number?: number | null;
     my_pick_justification?: string;
-  },
-  tokens: { input: number; output: number; cost: number },
-): SynthesisResult {
+  }>(resp.text);
+
+  const pickAllowed = rules?.policy !== "maintainers_only";
+  const pick = parsed.my_pick_issue_number;
+  const myPick =
+    pickAllowed && pick != null && ranked.some((m) => m.issue.number === pick)
+      ? { issueNumber: pick, justification: String(parsed.my_pick_justification ?? "").slice(0, 300) }
+      : null;
+
   return {
-    summary: String(parsed.summary ?? "Analysis incomplete."),
-    codebaseMap: (parsed.codebase_map ?? []).slice(0, 10),
+    summary: String(parsed.summary ?? "Analysis incomplete.").slice(0, 1200),
+    codebaseMap: validateCodebaseMap(parsed.codebase_map ?? [], knownFolders(raw)),
     conventions: normalizeConventions(parsed.conventions),
-    myPick:
-      parsed.my_pick_issue_number != null
-        ? {
-            issueNumber: parsed.my_pick_issue_number,
-            justification: parsed.my_pick_justification ?? "",
-          }
-        : null,
-    totalCostCents: tokens.cost,
-    totalTokensIn: tokens.input,
-    totalTokensOut: tokens.output,
+    myPick,
+    totalCostCents: resp.costCents,
+    totalTokensIn: resp.tokensIn,
+    totalTokensOut: resp.tokensOut,
+    provider: llmProvider(),
+    freeTier: isFreeTier(),
   };
-}
-
-async function synthesizeAllAnthropic(
-  raw: RepoRawData,
-  profile: UserProfile,
-  scores: IssueScore[],
-): Promise<SynthesisResult> {
-  const client = anthropic();
-  const scoredContext = scores
-    .map(
-      (s) =>
-        `  #${s.issueNumber} — difficulty ${s.difficulty}, ${s.estimatedHours}h, tags: ${s.skillTags.join(", ")}`,
-    )
-    .join("\n");
-
-  const resp = await client.messages.create({
-    model: ANTHROPIC_MODELS.synthesizer,
-    max_tokens: 2000,
-    system: [
-      {
-        type: "text",
-        text:
-          "You are a senior engineer helping a specific contributor get oriented in an open-source project. Be concrete, honest about difficulty, personalize to the user's profile. Always return strict JSON.",
-      },
-      {
-        type: "text",
-        text: repoContextBlock(raw),
-        cache_control: { type: "ephemeral" },
-      },
-    ],
-    messages: [
-      {
-        role: "user",
-        content:
-          synthesizePrompt(raw, profile) +
-          `\n\n<scored_issues>\n${scoredContext}\n</scored_issues>`,
-      },
-    ],
-  });
-
-  const text = resp.content[0]?.type === "text" ? resp.content[0].text : "";
-  const parsed = tryParseJson<Parameters<typeof toSynthesisResult>[0]>(text, {});
-  return toSynthesisResult(parsed, {
-    input: resp.usage.input_tokens,
-    output: resp.usage.output_tokens,
-    cost: estimateCostCents(ANTHROPIC_MODELS.synthesizer, resp.usage),
-  });
-}
-
-async function synthesizeAllGemini(
-  raw: RepoRawData,
-  profile: UserProfile,
-  scores: IssueScore[],
-): Promise<SynthesisResult> {
-  const client = gemini();
-  const scoredContext = scores
-    .map(
-      (s) =>
-        `  #${s.issueNumber} — difficulty ${s.difficulty}, ${s.estimatedHours}h, tags: ${s.skillTags.join(", ")}`,
-    )
-    .join("\n");
-
-  const resp = await geminiRetry(() =>
-    client.models.generateContent({
-      model: GEMINI_MODELS.synthesizer,
-      contents:
-        repoContextBlock(raw) +
-        "\n\n" +
-        synthesizePrompt(raw, profile) +
-        `\n\n<scored_issues>\n${scoredContext}\n</scored_issues>`,
-      config: {
-        systemInstruction:
-          "You are a senior engineer helping a specific contributor get oriented in an open-source project. Be concrete, honest about difficulty, personalize to the user's profile.",
-        responseMimeType: "application/json",
-        responseSchema: SYNTHESIS_SCHEMA,
-        temperature: 0.3,
-      },
-    }),
-  );
-  const text = resp.text ?? "";
-  const parsed = tryParseJson<Parameters<typeof toSynthesisResult>[0]>(text, {});
-  return toSynthesisResult(parsed, {
-    input: resp.usageMetadata?.promptTokenCount ?? 0,
-    output: resp.usageMetadata?.candidatesTokenCount ?? 0,
-    cost: geminiCostCents(),
-  });
 }
