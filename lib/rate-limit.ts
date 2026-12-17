@@ -1,22 +1,16 @@
 import { db } from "@/db";
 import { repoAnalyses } from "@/db/schema";
+import { env } from "@/lib/env";
 import { and, eq, gte, sql } from "drizzle-orm";
 
 /**
- * Per-user daily rate limit for starting new analyses.
- *
- * Keeps our Gemini free-tier quota safe when the app is public.
- * Not a hard infra limit — just a product-level guardrail.
- *
- * Counts only analyses the user *created* in the last 24 hours
- * (rolling window, not calendar day — feels more fair to users).
+ * Optional per-user rate limit for starting analyses, over a rolling 24h window.
+ * Controlled by DAILY_ANALYSIS_LIMIT; unset or 0 disables it.
  */
-export const DAILY_ANALYSIS_LIMIT = 3;
-
 export interface RateLimitStatus {
   used: number;
-  limit: number;
-  remaining: number;
+  limit: number | null;
+  remaining: number | null;
   resetsAt: Date | null;
   isLimited: boolean;
 }
@@ -24,6 +18,11 @@ export interface RateLimitStatus {
 export async function getUserRateLimitStatus(
   userId: string,
 ): Promise<RateLimitStatus> {
+  const limit = env.DAILY_ANALYSIS_LIMIT || null;
+  if (limit === null) {
+    return { used: 0, limit: null, remaining: null, resetsAt: null, isLimited: false };
+  }
+
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
   const rows = await db
@@ -49,10 +48,10 @@ export async function getUserRateLimitStatus(
 
   return {
     used,
-    limit: DAILY_ANALYSIS_LIMIT,
-    remaining: Math.max(0, DAILY_ANALYSIS_LIMIT - used),
+    limit,
+    remaining: Math.max(0, limit - used),
     resetsAt,
-    isLimited: used >= DAILY_ANALYSIS_LIMIT,
+    isLimited: used >= limit,
   };
 }
 

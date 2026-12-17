@@ -20,7 +20,6 @@ async function startAnalysis(formData: FormData) {
     redirect(`/analyze?error=invalid_url`);
   }
 
-  // Per-user rate limit: 3 new analyses per 24h window.
   const status = await getUserRateLimitStatus(session.user.id);
   if (status.isLimited) {
     redirect(`/analyze?error=rate_limit`);
@@ -133,18 +132,21 @@ export default async function AnalyzePage({
         </p>
       </form>
 
-      {/* Usage counter */}
-      <div className="mb-10 flex items-center justify-center gap-2 text-xs text-zinc-500">
-        <span>
-          {limitStatus.used} of {limitStatus.limit} analyses used in the last 24h
-        </span>
-        {resetIn && limitStatus.used > 0 && (
-          <>
-            <span className="text-zinc-700">·</span>
-            <span>resets in {resetIn}</span>
-          </>
-        )}
-      </div>
+      {limitStatus.limit !== null ? (
+        <div className="mb-10 flex items-center justify-center gap-2 text-xs text-zinc-500">
+          <span>
+            {limitStatus.used} of {limitStatus.limit} analyses used in the last 24h
+          </span>
+          {resetIn && limitStatus.used > 0 && (
+            <>
+              <span className="text-zinc-700">·</span>
+              <span>resets in {resetIn}</span>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="mb-10" />
+      )}
 
       <section>
         <h2 className="text-sm font-semibold text-zinc-400 uppercase tracking-wide mb-3 flex items-center gap-2">
