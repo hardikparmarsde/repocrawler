@@ -20,11 +20,6 @@ export const GEMINI_MODELS = {
   synthesizer: "gemini-3.8-flash", // used for final synthesis
 } as const;
 
-// Rough free-tier pricing (free = 0 cents; we track usage anyway).
-export function geminiCostCents(): number {
-  return 0;
-}
-
 // Retry wrapper for Gemini calls. Handles transient 429/503 by waiting
 // with exponential backoff. Final attempt lets the error through.
 // For 429 RESOURCE_EXHAUSTED we parse Google's retryDelay hint when present.
@@ -98,21 +93,39 @@ export const SYNTHESIS_SCHEMA = {
         pr_title_format: { type: Type.STRING },
         commit_style: { type: Type.STRING },
         tests_required: { type: Type.STRING },
-        avg_merge_time: {
-          type: Type.OBJECT,
-          properties: {
-            docs: { type: Type.STRING },
-            bugfix: { type: Type.STRING },
-            feature: { type: Type.STRING },
-          },
-          required: ["docs", "bugfix", "feature"],
-        },
         local_dev_command: { type: Type.STRING },
       },
-      required: ["pr_title_format", "commit_style", "tests_required", "avg_merge_time", "local_dev_command"],
+      required: ["pr_title_format", "commit_style", "tests_required", "local_dev_command"],
     },
     my_pick_issue_number: { type: Type.INTEGER, nullable: true },
     my_pick_justification: { type: Type.STRING },
   },
   required: ["summary", "codebase_map", "conventions", "my_pick_justification"],
+};
+
+export const RULES_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    policy: {
+      type: Type.STRING,
+      enum: ["open", "discuss_first", "assignment_required", "maintainers_only", "unknown"],
+    },
+    policy_quote: { type: Type.STRING },
+    policy_source: { type: Type.STRING },
+    checklist: {
+      type: Type.ARRAY,
+      items: {
+        type: Type.OBJECT,
+        properties: {
+          item: { type: Type.STRING },
+          quote: { type: Type.STRING },
+          source: { type: Type.STRING },
+        },
+        required: ["item", "quote", "source"],
+      },
+    },
+    external_guide_url: { type: Type.STRING, nullable: true },
+    summary: { type: Type.STRING },
+  },
+  required: ["policy", "policy_quote", "policy_source", "checklist", "summary"],
 };
