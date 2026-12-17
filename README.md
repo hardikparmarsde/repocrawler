@@ -1,23 +1,21 @@
 # RepoCrawler
 
-**Contribute to any open-source project in 10 minutes, not 3 weeks.** Paste a GitHub repo URL; get a personalized contributor onboarding path — matched issues, codebase map, active reviewers, and project conventions, all tailored to your skills.
+**Contribute to any open-source project in 10 minutes, not 3 weeks.** Paste a public GitHub repo URL; get a personalized contributor onboarding path — the repo's contribution policy and PR checklist, matched issues, a map of its real folders, active maintainers, and real merge times, tailored to your skills.
 
 ---
 
-## Status: Phase 1 — Foundation ✅
+## Status: Phase 5 — feature complete, hardening
 
-Phase 1 ships: scaffold, auth, DB, deployable skeleton, repo-submission flow.
+**What an analysis does:**
+1. Reads the repo through three GitHub GraphQL requests: README, contributing guide (root, `.github/` or `docs/`), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues and the last 100 merged PRs.
+2. Picks up to 15 issues: beginner-labelled ones first, then recently updated ones. Skips issues that are locked, assigned, already linked to an open PR, or have no usable description.
+3. Extracts the contribution policy and a "before you open a PR" checklist from the full guides with an LLM. Every quote is checked against the source text; unverifiable claims are dropped.
+4. Scores each issue's difficulty and skills with Gemini (free tier) or Claude, in parallel within `GEMINI_RPM`.
+5. Ranks issues for your skills (skill aliases, age penalty after 12 months, monorepo package/framework check) and writes a summary.
 
-**Working end-to-end:**
-- Next.js 16 (App Router) + React 19 + TypeScript + Tailwind v4
-- NextAuth v5 (Auth.js) with GitHub OAuth
-- Drizzle ORM + Postgres schema for users, skills, analyses, contributions
-- Protected routes via middleware
-- Pages: landing · sign-in · Analyze (submit repo URL) · analysis-detail (stub for Phase 2) · Contributions · Profile (manage skills)
-- Octokit SDK installed (used in Phase 2)
-- GitHub Actions CI (lint + typecheck + build)
+Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
 
-**Milestone:** sign in with GitHub → set your skills → paste a GitHub repo URL → see analysis queued → view the stub analysis page.
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Auth.js (GitHub OAuth, read-only scopes) · Drizzle + Postgres (Neon) · Gemini / Anthropic.
 
 ---
 
@@ -78,6 +76,22 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | `npm run db:push` | Push schema to DB (dev — no migrations) |
 | `npm run db:generate` | Generate SQL migration from schema change |
 | `npm run db:studio` | Browse DB in Drizzle Studio |
+| `npm test` | Unit tests (Node test runner via tsx) |
+| `npm run test:e2e` | Playwright smoke tests |
+| `npm run eval:snapshot` | Freeze open issues + repo data for the 10 gold repos (needs `GITHUB_TOKEN`) |
+| `npm run eval:worksheet` | Write `eval/WORKSHEET.md` for hand-picking expected issues |
+| `npm run eval:run -- --pipeline legacy\|current` | Score the snapshots with the old or current pipeline |
+| `npm run eval:report` | Before/after P@3 and R@10 → `docs/EVAL_REPORT.md` |
+
+### Optional env vars
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DAILY_ANALYSIS_LIMIT` | unset (no limit) | Analyses (re-runs included) per user per 24h |
+| `GEMINI_RPM` | `5` | Gemini requests per minute; `0` disables throttling |
+| `GEMINI_TIER` | `free` | Set to `paid` if your Gemini key is billed (cost then shows as not tracked) |
+| `SCORE_CONCURRENCY` | `5` | Issues scored at the same time |
+| `GITHUB_TOKEN` | — | Needed for eval snapshots only; the app uses each user's OAuth token |
 
 ---
 
@@ -89,7 +103,7 @@ repocrawler/
 │   ├── (app)/              # Auth-required routes
 │   │   ├── layout.tsx      # Sidebar + session guard
 │   │   ├── analyze/        # Submit repo URL + see history
-│   │   │   └── [owner]/[repo]/   # Analysis result (stub Phase 1)
+│   │   │   └── [owner]/[repo]/   # Analysis result
 │   │   ├── contributions/  # PR tracker
 │   │   └── profile/        # Skill profile
 │   ├── (auth)/
@@ -103,13 +117,20 @@ repocrawler/
 │   └── index.ts            # DB client
 ├── lib/
 │   ├── env.ts              # Type-safe env
-│   └── utils.ts            # cn() helper
+│   ├── github.ts           # GraphQL snapshot of a repo
+│   ├── llm.ts              # Gemini/Anthropic JSON calls, throttling, cost
+│   ├── analysis/           # select, rules, match, merge-time, synthesize, run
+│   └── eval/metrics.ts     # P@k / R@k
+├── scripts/eval.ts         # Snapshot eval harness (+ frozen legacy pipeline in scripts/eval/)
+├── eval/                   # snapshots, picks.json, results
+├── tests/unit/             # Unit tests
+├── e2e/                    # Playwright
 ├── auth.config.ts          # Edge-safe NextAuth config
 ├── auth.ts                 # Full NextAuth with Drizzle adapter
-├── middleware.ts           # Route protection
+├── proxy.ts                # Route protection
 ├── drizzle.config.ts
 ├── docker-compose.yml      # Local Postgres + Redis
-└── .github/workflows/ci.yml
+└── .github/workflows/      # ci.yml, eval.yml (nightly)
 ```
 
 ---
@@ -119,15 +140,13 @@ repocrawler/
 | Phase | Weeks | Ships |
 |---|---|---|
 | 1 — Foundation | 1 | ✅ scaffold, auth, DB, repo-submission flow |
-| 2 — Analysis pipeline | 2–3 | Octokit workers, GitHub GraphQL, cache, first-pass heuristic ranking |
-| 3 — AI synthesis | 4–5 | Claude agent pipeline (codebase map, issue scoring, convention extraction) |
-| 4 — Matching + evals | 6 | Match scoring, eval harness, precision@3 benchmarking |
-| 5 — Launch | 7–8 | My Contributions sync, Playwright E2E, Docker, HN launch |
-
-Full plan: `~/Resumes/ai-flagship-project-plan.md`
+| 2 — Analysis pipeline | 2–3 | ✅ GitHub GraphQL fetch, issue selection |
+| 3 — AI synthesis | 4–5 | ✅ issue scoring, contribution rules, codebase map |
+| 4 — Matching + evals | 6 | ✅ match scoring, snapshot eval harness with hand-picked gold issues |
+| 5 — Launch | 7–8 | ✅ contributions sync, Playwright smoke test · ⏳ launch |
 
 ---
 
 ## License
 
-MIT (planned at public release).
+[MIT](LICENSE)
