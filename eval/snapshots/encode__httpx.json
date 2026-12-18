@@ -1,0 +1,2153 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:30:05.477Z",
+    "meta": {
+      "owner": "encode",
+      "repo": "httpx",
+      "description": "A next generation HTTP client for Python. 🦋",
+      "stars": 16029,
+      "forks": 1708,
+      "openIssues": 67,
+      "openPullRequests": 155,
+      "defaultBranch": "master",
+      "topics": [
+        "python",
+        "http",
+        "trio",
+        "asyncio"
+      ],
+      "homepageUrl": "https://www.python-httpx.org/",
+      "primaryLanguage": "Python",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "Python",
+        "bytes": 570031,
+        "percent": 99.5
+      },
+      {
+        "name": "Shell",
+        "bytes": 2821,
+        "percent": 0.5
+      }
+    ],
+    "beginnerLabels": [
+      "good first issue",
+      "help wanted"
+    ],
+    "candidates": [
+      {
+        "number": 3941,
+        "title": "Six docs anchors point at headings that no longer exist",
+        "body": "Six in-page anchors in `docs/` point at headings that no longer exist, so each link opens its page at the top. Verified on `main` today; each target heading is quoted below.\n\n| File | Line | Link | Heading that exists | Suggested fragment |\n| --- | --- | --- | --- | --- |\n| `docs/advanced/clients.md` | 154 | `#client-instances` | none (`## Request instances`, `## Why use a Client?`) | author's call: `#request-instances` or `#usage` |\n| `docs/advanced/clients.md` | 162 | `#merging-of-parameters` | `## Merging of configuration` | `#merging-of-configuration` |\n| `docs/advanced/proxies.md` | 29 | `#routing` | none (`## Proxy mechanisms`, `### FORWARD vs TUNNEL`) | author's call |\n| `docs/compatibility.md` | 200 | `advanced/clients.md#client-instances` | same as row 1 | same as row 1 |\n| `docs/environment_variables.md` | 18 | `advanced/proxies.md#http-proxying` | `## HTTP Proxies` | `#http-proxies` |\n| `docs/third_party_packages.md` | 19 | `advanced/authentication.md#customizing-authentication` | `## Custom authentication schemes` | `#custom-authentication-schemes` |\n\n### Reproduction\n\nA Markdown anchor audit over `docs/` with MkDocs slug rules reports exactly these six fragments. The three with an obvious replacement already follow MkDocs' own `heading-lowercased` slug; the two `clients.md`/`proxies.md` ids that do not exist name sections that were removed or renamed, which is why I left their target open.\n\nHappy to send the PR once you pick the target for `client-instances` and `routing` (or say to drop those links).\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Sergey-Bar",
+        "createdAt": "2026-12-16T02:32:16Z",
+        "updatedAt": "2026-12-16T02:32:16Z",
+        "url": "https://github.com/encode/httpx/issues/3941",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3942,
+          3947
+        ]
+      },
+      {
+        "number": 3905,
+        "title": "CVE-2026-142228: Data Amplification",
+        "body": "Once the CVE was published. It will be interesting the current plan to solve this\n",
+        "labels": [],
+        "commentsCount": 6,
+        "authorLogin": "ThalesArakawa",
+        "createdAt": "2026-12-07T12:00:00Z",
+        "updatedAt": "2026-12-14T21:04:58Z",
+        "url": "https://github.com/encode/httpx/issues/3905",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3933,
+          3935
+        ]
+      },
+      {
+        "number": 3221,
+        "title": "Not support \"no_proxy\" including value of ipv6 prefix style",
+        "body": "Example: `no_proxy=fe11::/16`\r\n\r\nHow to reproduce:\r\n```\r\nno_proxy=fe11::/16 python -c 'import httpx; c = httpx.Client()'\r\n```\r\nit will raise:\r\n```\r\nTraceback (most recent call last):\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_urlparse.py\", line 346, in normalize_port\r\n    port_as_int = int(port)\r\nValueError: invalid literal for int() with base 10: ':'\r\n\r\nDuring handling of the above exception, another exception occurred:\r\n\r\nTraceback (most recent call last):\r\n  File \"<string>\", line 1, in <module>\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_client.py\", line 695, in __init__\r\n    self._mounts: dict[URLPattern, BaseTransport | None] = {\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_client.py\", line 696, in <dictcomp>\r\n    URLPattern(key): None\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_utils.py\", line 370, in __init__\r\n    url = URL(pattern)\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_urls.py\", line 115, in __init__\r\n    self._uri_reference = urlparse(url, **kwargs)\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_urlparse.py\", line 248, in urlparse\r\n    parsed_port: int | None = normalize_port(port, scheme)\r\n  File \"/usr/local/lib/python3.9/dist-packages/httpx/_urlparse.py\", line 348, in normalize_port\r\n    raise InvalidURL(f\"Invalid port: {port!r}\")\r\nhttpx.InvalidURL: Invalid port: ':'\r\n```\r\n\r\nhttpx version: `0.27.0`\r\n",
+        "labels": [],
+        "commentsCount": 14,
+        "authorLogin": "piamo",
+        "createdAt": "2024-06-12T03:43:29Z",
+        "updatedAt": "2026-12-09T14:35:13Z",
+        "url": "https://github.com/encode/httpx/issues/3221",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3741,
+          3916
+        ]
+      },
+      {
+        "number": 3898,
+        "title": "Headers: looking up a bytes key with in/get/__getitem__ raises AttributeError",
+        "body": "## Description\n\n`HeaderTypes` publicly accepts `Mapping[bytes, bytes]` and `Sequence[Tuple[bytes, bytes]]`, and `Headers` normalizes bytes keys on construction — `Headers({b\"X-Foo\": b\"bar\"})` builds fine and `h.keys()` returns `['x-foo']`. But looking a key back up with the *same* bytes type crashes: `__getitem__`, `__delitem__`, `__contains__` and `get()` all call `key.lower().encode(self.encoding)`, which raises `AttributeError` for bytes (`bytes.lower()` returns bytes, which has no `.encode()`).\n\nSo the same type is accepted for construction but rejected for lookup — an internal inconsistency in one API.\n\n## Steps to reproduce\n\n```python\nfrom httpx import Headers\n\nh = Headers({b\"X-Foo\": b\"bar\"})\nprint(\"keys:\", list(h.keys()))          # ['x-foo']\nprint(\"'x-foo' in h:\", \"x-foo\" in h)    # True\nprint(\"b'x-foo' in h:\", b\"x-foo\" in h)  # AttributeError\nprint(\"h.get(b'x-foo'):\", h.get(b\"x-foo\"))  # AttributeError\n```\n\nActual output:\n```\nkeys: ['x-foo']\n'x-foo' in h: True\nb'x-foo' in h raised: AttributeError(\"'bytes' object has no attribute 'encode'\")\nh.get(b'x-foo') raised: AttributeError(\"'bytes' object has no attribute 'encode'\")\n```\n\n## Expected behavior\n\n`b\"x-foo\" in h`, `h[b\"x-foo\"]` and `h.get(b\"x-foo\")` should work just like their `str` counterparts, since bytes keys are explicitly part of the accepted input types and are normalized on construction.\n\n## Suggested fix\n\nUse the existing `_normalize_header_key(key, self.encoding)` helper in `__getitem__` / `__delitem__` / `__contains__` instead of `key.lower().encode(self.encoding)`. That helper already handles both `str` and `bytes`.\n\n## Environment\n\n- httpx 0.29.0 (main @ `e347fb5`)\n- Python 3.13\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "KaelLee335",
+        "createdAt": "2026-12-06T04:50:49Z",
+        "updatedAt": "2026-12-09T12:37:18Z",
+        "url": "https://github.com/encode/httpx/issues/3898",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3900,
+          3920
+        ]
+      },
+      {
+        "number": 3899,
+        "title": "Headers.__eq__ raises TypeError for non-iterable operands instead of returning False",
+        "body": "## Description\n\n`Headers.__eq__` only catches `ValueError` from `Headers(other)`. For non-iterable objects such as `int` or `object()`, iterating raises `TypeError` (`'int' object is not iterable`), which is not caught, so `Headers() == 123` raises instead of returning `False`.\n\nThe data-model convention (and `dict`'s behaviour) is that `==` against an unrelated type returns `False`. As a `MutableMapping[str, str]` subclass, `Headers` should follow that contract.\n\n## Steps to reproduce\n\n```python\nfrom httpx import Headers\n\nh = Headers({\"X-Foo\": \"bar\"})\nfor other in [123, \"plain string\", object(), [(\"a\", \"b\", \"c\")]]:\n    try:\n        print(f\"Headers() == {other!r} ->\", h == other)\n    except Exception as e:\n        print(f\"Headers() == {other!r} raised: {type(e).__name__}: {e}\")\n```\n\nActual output:\n```\nHeaders() == 123 raised: TypeError: 'int' object is not iterable\nHeaders() == 'plain string' -> False\nHeaders() == <object object at 0x...> raised: TypeError: 'object' object is not iterable\nHeaders() == [('a', 'b', 'c')] -> False\n```\n\n## Expected behavior\n\n`Headers() == 123` and `Headers() == object()` should return `False`, matching `dict() == 123`.\n\n## Suggested fix\n\nBroaden the exception handling to `except (ValueError, TypeError): return False`, or guard with an `isinstance(other, (Headers, Mapping, Sequence))` check before comparing.\n\n## Environment\n\n- httpx 0.29.0 (main @ `e347fb5`)\n- Python 3.13\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "KaelLee335",
+        "createdAt": "2026-12-06T04:50:50Z",
+        "updatedAt": "2026-12-06T04:50:50Z",
+        "url": "https://github.com/encode/httpx/issues/3899",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3900,
+          3912,
+          3918,
+          3928,
+          3943,
+          3944
+        ]
+      },
+      {
+        "number": 3355,
+        "title": "Improve docstring structuring for code autocompletion.",
+        "body": "* The `__init__.py` module should include a docstring.\r\n* Should class docstrings be on the class itself or on the class `__init__` method (or both?).\r\n* Review if we've currently got a docstring on all public API, and review consistency & styling throughout.",
+        "labels": [
+          "docs"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "lovelydinosaur",
+        "createdAt": "2024-10-22T09:27:59Z",
+        "updatedAt": "2026-12-04T05:13:43Z",
+        "url": "https://github.com/encode/httpx/issues/3355",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3864,
+          3892
+        ]
+      },
+      {
+        "number": 3597,
+        "title": "ResourceWarning in test_write_timeout due to Unclosed Async Generator",
+        "body": "Hi!\n\nProblem:\n\nThe test_write_timeout is failing with the following ResourceWarning:\n\n`ResourceWarning: Async generator 'httpx._content.ByteStream.__aiter__' was garbage collected before it had been exhausted. Surround its use in 'async with aclosing(...):' to ensure that it gets cleaned up as soon as you're done using it.\n`\n\nAnalysis:\n\nThis warning occurs within httpcore/_async/http11.py -> AsyncHTTP11Connection.handle_async_request. The current implementation uses a try...except WriteError block around the request sending logic. If a WriteError is raised inside _send_request_body, the exception is caught and suppressed. However, the function proceeds without properly closing the request body's async iterator, leading to it being garbage collected later and triggering the ResourceWarning.\n\nProposed Solution:\n\nI recommend addressing this directly in httpcore by ensuring proper cleanup of the request body's async iterator. This can be achieved by wrapping it in an `async with aclosing(...)` block. This guarantees that the stream's aclose() method is called upon exiting the block, whether due to successful completion or an exception. This will directly resolve the ResourceWarning and allow the correct WriteTimeout exception to surface.\n\nI have working code that implements this fix and can share it. (Please note that I was unable to push a PR directly to httpcore)\n\nTemporary Workaround (if immediate fix in httpcore is not feasible):\n\nTo suppress the warning in your local environment, you can add the following in pyproject.toml under filterwarnings:\n\n`\"ignore::pytest.PytestUnraisableExceptionWarning\"`",
+        "labels": [],
+        "commentsCount": 6,
+        "authorLogin": "NurielWainstein",
+        "createdAt": "2025-06-30T13:59:23Z",
+        "updatedAt": "2026-11-26T18:35:19Z",
+        "url": "https://github.com/encode/httpx/issues/3597",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3889
+        ]
+      },
+      {
+        "number": 3712,
+        "title": "MockTransport doesn't set the elapsed property",
+        "body": "This is not a nice solution:\n```\ndef handler(request):\n    resp = httpx.Response(200, json={\"text\": \"Hello, world!\"})\n    resp.elapsed = timedelta(.......\n    return resp\n```\n\nIf you have dispatch code in that handler that can easily get boilerplatey.\n\nI think httpx should do either of these:\n* MockTransport take the duration as an optional argument\n* httpx provide a decorator, so you can wrap your handler in it\n* automatically set a duration of 0 for manually created Response objects - why error out if the data is already there?",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "ionelmc",
+        "createdAt": "2025-11-24T20:53:59Z",
+        "updatedAt": "2026-11-17T19:28:31Z",
+        "url": "https://github.com/encode/httpx/issues/3712",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3742,
+          3757,
+          3843,
+          3846
+        ]
+      },
+      {
+        "number": 3633,
+        "title": "BUG: RuntimeError: deque mutated during iteration",
+        "body": "The starting point for issues should usually be a discussion...\n\nhttps://github.com/encode/httpx/discussions/\n\nPossible bugs may be raised as a \"Potential Issue\" discussion, feature requests may be raised as an \"Ideas\" discussion. We can then determine if the discussion needs to be escalated into an \"Issue\" or not.\n\nThis will help us ensure that the \"Issues\" list properly reflects ongoing or needed work on the project.\n\n---\n\n- [ ] Initially raised as discussion #3279, but no response/action taken\n\n\nException raised by this bug; it's already been discussed at https://github.com/python-hyper/hpack/issues/275 and appears from time to time in a function that is decorated by backoff 2.2.1 (https://pypi.org/project/backoff/):\n\n```\nBacking off get_with_retry(...) for 0.1s (httpx.RemoteProtocolError: <ConnectionTerminated error_code:9, last_stream_id:15, additional_data:None>)\nBacking off get_with_retry(...) for 0.4s (httpx.RemoteProtocolError: <ConnectionTerminated error_code:9, last_stream_id:15, additional_data:None>)\nTraceback (most recent call last):\n  File \"/host/usr/local/bin/watch.py\", line 567, in <module>\n    main()\n  File \"/host/usr/local/bin/watch.py\", line 396, in main\n    for _ in executor.map(download, secs, repeat(c), repeat(ret_periods), repeat(display_price)):\n  File \"/usr/lib/python3.12/concurrent/futures/_base.py\", line 619, in result_iterator\n    yield _result_or_cancel(fs.pop())\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/concurrent/futures/_base.py\", line 317, in _result_or_cancel\n    return fut.result(timeout)\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/concurrent/futures/_base.py\", line 449, in result\n    return self.__get_result()\n           ^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.12/concurrent/futures/_base.py\", line 401, in __get_result\n    raise self._exception\n  File \"/usr/lib/python3.12/concurrent/futures/thread.py\", line 58, in run\n    result = self.fn(*self.args, **self.kwargs)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/host/usr/local/bin/watch.py\", line 145, in download\n    resp = get_with_retry(url, c, timeout=5)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/backoff/_sync.py\", line 105, in retry\n    ret = target(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/backoff/_sync.py\", line 48, in retry\n    ret = target(*args, **kwargs)\n          ^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/host/usr/local/bin/mb_httpx.py\", line 104, in get_with_retry\n    return c.get(\n           ^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 1054, in get\n    return self.request(\n           ^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 827, in request\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 914, in send\n    response = self._send_handling_auth(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 942, in _send_handling_auth\n    response = self._send_handling_redirects(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 979, in _send_handling_redirects\n    response = self._send_single_request(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_client.py\", line 1015, in _send_single_request\n    response = transport.handle_request(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpx/_transports/default.py\", line 233, in handle_request\n    resp = self._pool.handle_request(req)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/dist-packages/httpcore/_sync/connection_pool.p",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "mborsetti",
+        "createdAt": "2025-08-18T19:38:41Z",
+        "updatedAt": "2026-11-11T06:44:22Z",
+        "url": "https://github.com/encode/httpx/issues/3633",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3895
+        ]
+      },
+      {
+        "number": 3422,
+        "title": "timeout not respected with socks5 proxy",
+        "body": "I am also experiencing this issue. The timeout property has no effect on reads with SOCKS5 proxies, while the same functionality works as expected with HTTP proxies.\r\n\r\n### Discussed in https://github.com/encode/httpx/discussions/2951\r\n\r\n<div type='discussions-op-text'>\r\n\r\n<sup>Originally posted by **a14n** November 20, 2023</sup>\r\nWith `httpx[socks]==0.23.3`and the following code an `httpx.ReadTimeout` is raised only with https proxy and not with socks5 proxy. Is it an known issue?\r\n\r\n ```py\r\nasync def main():\r\n    async_client = httpx.AsyncClient(\r\n#        proxies=\"https://my-https-proxy:443\",\r\n        proxies=\"socks5://my-socks5-proxy:3128\",\r\n        follow_redirects=True,\r\n        timeout=1,\r\n    )\r\n    start = time.time_ns()\r\n    try:\r\n        response = await async_client.get(\r\n            \"http://www.protesa.net/\",\r\n            follow_redirects=False,\r\n        )\r\n        print(\"status\", response.status_code)\r\n    except Exception as e:\r\n        print(\"ex\", type(e))\r\n  #      traceback.print_exc()\r\n    finally:\r\n        print(f\"{time.time_ns() - start}ns\")\r\n    await async_client.aclose()\r\n\r\nif __name__ == '__main__':\r\n    asyncio.run(main())\r\n```\r\n\r\nThe output for socks5 proxy is:\r\n\r\n```\r\nex <class 'socksio.exceptions.ProtocolError'>\r\n59288033291ns\r\n```\r\n\r\nThe output for http proxy is:\r\n\r\n```\r\nex <class 'httpx.ReadTimeout'>\r\n1345715709ns\r\n```</div>",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "tcrinky",
+        "createdAt": "2024-11-28T21:13:11Z",
+        "updatedAt": "2026-11-08T03:17:04Z",
+        "url": "https://github.com/encode/httpx/issues/3422",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 302,
+        "title": "Drop certifi, use system trust store by default",
+        "body": "This is an issue that many people have been trying to tackle for Python but hasn't been done yet. I think we're in a pretty good position to try to tackle this in a way that can be available to everyone. \r\n\r\n- Linux/OpenSSL should use the default system CA bundle path compiled into OpenSSL.\r\n- Windows should use SChannel which is capable of fetching updated CA certs if they're not in the trust store.\r\n- macOS should use SecureTransport\r\n\r\nThis should probably be implemented as a separate library, maybe use a stripped-down oscrypto project as a starting point.\r\n\r\nReasons to do this:\r\n- HTTPX will use the same CA certs as the system\r\n- Easier configuration and deployment to corporate settings\r\n- If a system is shipped with outdated OpenSSL (Windows, macOS) we don't care because the system is more likely to be up to date than whatever was shipped with Python. \r\n- Windows and macOS automatically update their certs and CRLs.",
+        "labels": [
+          "tls+pki"
+        ],
+        "commentsCount": 41,
+        "authorLogin": "sethmlarson",
+        "createdAt": "2019-09-01T05:47:20Z",
+        "updatedAt": "2026-10-26T10:11:00Z",
+        "url": "https://github.com/encode/httpx/issues/302",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3409,
+          3510
+        ]
+      },
+      {
+        "number": 3352,
+        "title": "Clean up imports in `__init.py__`",
+        "body": "Let's tidy up the imports in `__init.py__`...\n\n```\n__all__ = [\n    # __version__.py\n    \"__description__\",\n    \"__title__\",\n    \"__version__\",\n\n    # _api.py\n    \"delete\",\n    \"get\",\n    \"head\",\n    \"options\",\n    \"patch\",\n    \"post\",\n    \"put\",\n    \"request\",\n    \"stream\",\n\n    # _auth.py\n    \"Auth\",\n    \"BasicAuth\",\n    \"DigestAuth\",\n    \"NetRCAuth\",\n\n    ...\n]\n```",
+        "labels": [
+          "refactor"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "lovelydinosaur",
+        "createdAt": "2024-10-21T16:25:36Z",
+        "updatedAt": "2026-10-15T19:41:03Z",
+        "url": "https://github.com/encode/httpx/issues/3352",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3396,
+        "title": "Allow multipart requests without attaching files",
+        "body": "Currently, a multipart request can only be sent when the files parameter is non-empty. This restriction limits cases where users might want to send data using multipart mode without attaching any files, which is possible in tools like Postman.\r\n\r\nProposed Change:\r\n\r\nInstead of requiring files to be non-empty, we could determine the need for a multipart request based on whether files is None rather than its emptiness. This would allow users to send multipart requests without attaching files if needed.\r\n\r\nExample Use Case:\r\n\r\n- Sending form data using multipart mode without the need for a file upload.\r\n\r\nAdditional Context:\r\n\r\nThis change has been discussed and approved in the Q&A section with a maintainer. I’d be happy to work on this change.\r\n\r\nI'd like to try to implement this feature, please assign this issue to me.\r\n\r\n---\r\n\r\n- [x] Initially raised as discussion #3395",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "laipz8200",
+        "createdAt": "2024-11-08T03:54:19Z",
+        "updatedAt": "2026-10-10T18:57:45Z",
+        "url": "https://github.com/encode/httpx/issues/3396",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3397,
+          3877
+        ]
+      },
+      {
+        "number": 3145,
+        "title": "Cross reference documentation with mkdocstrings' `objects.inv`",
+        "body": "Discussed in https://github.com/encode/httpx/discussions/3091\r\n\r\nWell I say discussed but in reality it got no response so i'm trying to follow up. Does httpx provide `objects.inv` for documentation cross-reference? `mkdocstrings` generates this automatically unless explicitly disabled and it allows for third party packages relying on httpx to better document their projects and easily refer to httpx's documentation.\r\n\r\nhttps://mkdocstrings.github.io/usage/#cross-references-to-other-projects-inventories\r\n",
+        "labels": [
+          "docs"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "Ravencentric",
+        "createdAt": "2024-03-15T05:39:02Z",
+        "updatedAt": "2026-10-03T22:08:15Z",
+        "url": "https://github.com/encode/httpx/issues/3145",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3628
+        ]
+      },
+      {
+        "number": 3626,
+        "title": "Timeouts are not applied during socks5 initialization",
+        "body": "I encountered a problem when using socks5 proxy.\nSometimes the server would not get a response during socks5 initialization, causing the thread to hang when using httpx.Client.\nBased on this I checked the initialization of socks5 connection. And found that timeouts are not applied during socks5 initialization.\n",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "Brranton",
+        "createdAt": "2025-08-13T01:05:09Z",
+        "updatedAt": "2026-10-03T06:44:35Z",
+        "url": "https://github.com/encode/httpx/issues/3626",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3704,
+        "title": "Asyncio Task Creation Delay in Python 3.12.8 Compared to Python 3.10",
+        "body": "Python Version: 3.12.8\nWhen using asyncio.gather to concurrently execute asynchronous HTTP requests, there is a significant delay in task creation—approximately one second per task—which is unreasonable. The same code runs normally in Python 3.10, with tasks being created and executed concurrently without such delays.\n`import asyncio\nimport time\nimport httpx\n\nasync def test_request(brand_id: int):\n    url = \"https://httpbin.org/delay/1\"\n    async with httpx.AsyncClient() as client:\n        response = await client.get(url)\n        return response.text\n\nasync def test(task_id: int):\n    print(f\"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} task {task_id} start\")\n    response = await test_request(brand_id=task_id)\n    print(f\"{time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())} task {task_id} end\")\n\nasync def batch_test(task_ids: list[int]):\n    print(task_ids)\n    tasks = [asyncio.create_task(test(task_id)) for task_id in task_ids]\n    await asyncio.gather(*tasks)\n\nif __name__ == '__main__':\n    task_ids = [i for i in range(10)]\n    asyncio.run(batch_test(task_ids))`\n\n`[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]\n2025-11-06 17:36:19 task 0 start\n2025-11-06 17:36:20 task 1 start\n2025-11-06 17:36:21 task 2 start\n2025-11-06 17:36:22 task 3 start\n2025-11-06 17:36:22 task 4 start\n2025-11-06 17:36:23 task 5 start\n2025-11-06 17:36:24 task 6 start\n2025-11-06 17:36:24 task 7 start\n2025-11-06 17:36:25 task 8 start\n2025-11-06 17:36:26 task 9 start\n2025-11-06 17:36:24 task 7 start\n2025-11-06 17:36:25 task 8 start\n2025-11-06 17:36:26 task 9 start\n2025-11-06 17:36:25 task 8 start\n2025-11-06 17:36:26 task 9 start\n2025-11-06 17:36:28 task 5 end\n2025-11-06 17:36:28 task 7 end\n2025-11-06 17:36:26 task 9 start\n2025-11-06 17:36:28 task 5 end\n2025-11-06 17:36:28 task 7 end\n2025-11-06 17:36:28 task 5 end\n2025-11-06 17:36:28 task 7 end\n2025-11-06 17:36:28 task 7 end\n2025-11-06 17:36:28 task 0 end\n2025-11-06 17:36:28 task 0 end\n2025-11-06 17:36:28 task 2 end\n2025-11-06 17:36:28 task 4 end\n2025-11-06 17:36:28 task 4 end\n2025-11-06 17:36:28 task 3 end\n2025-11-06 17:36:28 task 1 end\n2025-11-06 17:36:28 task 8 end\n2025-11-06 17:36:28 task 6 end\n2025-11-06 17:36:28 task 9 end`\n\nI don't know why this is happening\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "Godmyhave",
+        "createdAt": "2025-11-06T17:44:31Z",
+        "updatedAt": "2026-09-29T14:55:22Z",
+        "url": "https://github.com/encode/httpx/issues/3704",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3334,
+        "title": "Document `Authentication` header is stripped on redirection",
+        "body": "- [x] Initially raised as discussion #3291\r\n",
+        "labels": [
+          "docs"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "findmyway",
+        "createdAt": "2024-10-08T01:44:02Z",
+        "updatedAt": "2026-09-27T01:22:38Z",
+        "url": "https://github.com/encode/httpx/issues/3334",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3876
+        ]
+      },
+      {
+        "number": 3400,
+        "title": "Mention header name error message for invalid header encodings",
+        "body": "### Discussed in https://github.com/encode/httpx/discussions/3399\r\n\r\n<div type='discussions-op-text'>\r\n\r\n<sup>Originally posted by **RobertCraigie** November 12, 2024</sup>\r\nThis [openai-python user](https://github.com/openai/openai-python/issues/1793) ran into a confusing error when passing a non-ascii header value, would it be possible to mention the header name in the error message?\r\n\r\nMinimal repro\r\n```py\r\nimport httpx\r\n\r\nhttpx.Headers({\"auth\": \"здравейздравейздравейздравей\"})\r\n```\r\n\r\n```\r\nTraceback (most recent call last):\r\n  File \"script.py\", line 3, in <module>\r\n    httpx.Headers({\"auth\": \"здравейздравейздравейздравей\"})\r\n  File \".venv/lib/python3.9/site-packages/httpx/_models.py\", line 74, in __init__\r\n    self._list = [\r\n  File \".venv/lib/python3.9/site-packages/httpx/_models.py\", line 78, in <listcomp>\r\n    normalize_header_value(v, encoding),\r\n  File \".venv/lib/python3.9/site-packages/httpx/_utils.py\", line 53, in normalize_header_value\r\n    return value.encode(encoding or \"ascii\")\r\nUnicodeEncodeError: 'ascii' codec can't encode characters in position 0-27: ordinal not in range(128)\r\n```</div>",
+        "labels": [],
+        "commentsCount": 5,
+        "authorLogin": "RobertCraigie",
+        "createdAt": "2024-11-12T12:40:12Z",
+        "updatedAt": "2026-09-26T07:45:38Z",
+        "url": "https://github.com/encode/httpx/issues/3400",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3767
+        ]
+      },
+      {
+        "number": 3324,
+        "title": "Improve robustness for HTTP/2",
+        "body": "We've got a handful of open issues around HTTP/2 robustness.\r\n\r\nI'm going to collate these into a single issue, to help us keep the issue easily reviewable & improve prioritisation.\r\n\r\n- [ ] #2983\r\n- [ ] #3002\r\n- [ ] #3072 ",
+        "labels": [
+          "http/2"
+        ],
+        "commentsCount": 9,
+        "authorLogin": "lovelydinosaur",
+        "createdAt": "2024-09-27T10:56:03Z",
+        "updatedAt": "2026-09-22T09:43:17Z",
+        "url": "https://github.com/encode/httpx/issues/3324",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3383,
+        "title": "Revisiting custom authentication.",
+        "body": "Let's have a go at simplifying our custom authentication API.\r\n\r\nWe have an existing API using generators and an \"auth_flow\". (Fantastic at the time, tho now the codebase has matured, I *think?* can be simplified.)\r\n\r\nI assume the following base API would be sufficient for almost all authentication use-cases...\r\n\r\n```python\r\nclass Auth:\r\n    def authenticate_request(request: Request) -> Request:\r\n        # Most authentication schemes only need to override this method.\r\n        return request \r\n\r\n    def authenticate_response(response: Response) -> Request | None:\r\n        # Challenge-response authentication schemes may override this method,\r\n        # Allows a second request to optionally be made, once a server challenge is received.\r\n        return None\r\n```\r\n\r\nIt's feasible that there are might(???) be some exceptional cases where this might not be sufficient, but we have a \"Transport API\" that allows completely customising the entire request/response implementation. That'd be adequate for anyone needing to implement an oddball multi-stage authentication scheme.\r\n\r\nModerately involved, tho likely still suitable for a new contributor to deal with.\r\n\r\nChecklist...\r\n\r\n* Update the base `Auth` class as above.\r\n* Update the `BasicAuth`, `DigestAuth` and `NetRCAuth` classes to use the new API.\r\n* Update the auth handling in `_client.py`.\r\n* Update the documentation.\r\n* Update tests as required.\r\n\r\nSimplicity ftw.",
+        "labels": [
+          "api change"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "lovelydinosaur",
+        "createdAt": "2024-10-30T16:35:36Z",
+        "updatedAt": "2026-09-22T08:57:16Z",
+        "url": "https://github.com/encode/httpx/issues/3383",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3781,
+        "title": "ADD PROXY _DICT SUPPORT into this latest HTTPX",
+        "body": "The starting point for issues should usually be a discussion...\n\nhttps://github.com/encode/httpx/discussions\n\nPossible bugs may be raised as a \"Potential Issue\" discussion, feature requests may be raised as an \"Ideas\" discussion. We can then determine if the discussion needs to be escalated into an \"Issue\" or not.\n\nThis will help us ensure that the \"Issues\" list properly reflects ongoing or needed work on the project.\n\n---\n\n- [ ] Initially raised as discussion #...\n\nPlease bring back the proxy_dictionary because its a pain to make this new httpx 0.28.1 without a DOWNGRADE bro.\n\nit doesnt support proxy_dict so i had to convert , its becoming a headache ...\n\n\n\ndef get_httpx_proxy(proxy):\n    if not proxy:\n        return None\n    scheme = proxy[\"type\"]\n    ip = proxy[\"ip\"]\n    port = proxy[\"port\"]\n    auth = proxy[\"auth\"]\n    if auth:\n        user, pwd = auth\n        proxy_url = f\"{scheme}://{user}:{pwd}@{ip}:{port}\"\n    else:\n        proxy_url = f\"{scheme}://{ip}:{port}\"\n    return {\n        \"http://\": proxy_url,\n        \"https://\": proxy_url\n    }\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "yashveerkc",
+        "createdAt": "2026-02-25T23:44:31Z",
+        "updatedAt": "2026-02-25T23:46:53Z",
+        "url": "https://github.com/encode/httpx/issues/3781",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3728,
+        "title": "RuntimeError: Attempted to exit a cancel scope that isn't the current tasks's current cancel scope",
+        "body": "- [x] Initially raised as discussion\n\nHello, I recently testing my project in Python 3.13.9. And I got the error below.\nIt seems like some problem with anyio in Python 3.13. Everything works when downgrade to Python 3.12.\n\n```shell\n2025-11-04T04:21:06.180982Z [DEBUG   ] httpcore.connection: connect_tcp.started host='localhost' port=9997 local_address=None timeout=5.0 socket_options=None func_name=atrace lineno=87 pathname=/Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/httpcore/_trace.py thread=8453398656 process=49194 app_env=dev\n2025-11-04T04:21:06.181586Z [DEBUG   ] httpcore.connection: connect_tcp.started host='localhost' port=9997 local_address=None timeout=5.0 socket_options=None func_name=atrace lineno=87 pathname=/Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/httpcore/_trace.py thread=8453398656 process=49194 app_env=dev\n2025-11-04T04:21:06.182975Z [DEBUG   ] httpcore.connection: connect_tcp.failed exception=RuntimeError(\"Attempted to exit a cancel scope that isn't the current tasks's current cancel scope\") func_name=atrace lineno=87 pathname=/Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/httpcore/_trace.py thread=8453398656 process=49194 app_env=dev\n2025-11-04T04:21:06.183217Z [DEBUG   ] httpcore.connection: connect_tcp.failed exception=RuntimeError(\"Attempted to exit a cancel scope that isn't the current tasks's current cancel scope\") func_name=atrace lineno=87 pathname=/Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/httpcore/_trace.py thread=8453398656 process=49194 app_env=dev\n2025-11-04T04:21:06.183472Z [DEBUG   ] utils.Utils: Failed to execute check_server_status.<locals>._check func_name=async_wrapper lineno=139 pathname=/Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/utils/Utils.py thread=6141276160 process=49194 app_env=dev num_attempt=0\n╭──────────────────────────────────── Traceback (most recent call last) ────────────────────────────────────╮\n│ in async_wrapper:132                                                                                      │\n│                                                                                                           │\n│ /Users/hermeschen/Repo/work/stream-server/.venv/lib/python3.13/site-packages/anyio/_backends/_asyncio.py: │\n│ 781 in __aexit__                                                                                          │\n│                                                                                                           │\n│    778 │   │   │   │   │   # added to self._exceptions so it's ok to break exception                      │\n│    779 │   │   │   │   │   # chaining and avoid adding a \"During handling of above...\"                    │\n│    780 │   │   │   │   │   # for each nesting level.                                                      │\n│ ❱  781 │   │   │   │   │   raise BaseExceptionGroup(                                                      │\n│    782 │   │   │   │   │   │   \"unhandled errors in a TaskGroup\", self._exceptions                        │\n│    783 │   │   │   │   │   ) from None                                                                    │\n│    784 │   │   │   │   elif exc_val:                                                                      │\n│                                                                                                           │\n│ ╭───────────────────────────────── locals ──────────────────────────────────╮                             │\n│ │   exc_type = None                                                         │                             │\n│ │       loop = <uvloop.Loop running=True closed=False debug=False>          │                             │\n│ │       self = <anyio._backends._asyncio.TaskGroup object at 0x10e807610>   │                             │\n│ │ wait_scope = <anyio._backends._asyncio.CancelScope object at 0x10e7ff9b0> │         ",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "hermeschen1116",
+        "createdAt": "2025-12-15T02:33:12Z",
+        "updatedAt": "2026-02-25T09:43:07Z",
+        "url": "https://github.com/encode/httpx/issues/3728",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3734,
+        "title": "The `create_ssl_context()` call can consume a lot of memory",
+        "body": "Based on researching [this bug in Python](https://github.com/python/cpython/issues/142516#issuecomment-3672186460), the `create_ssl_context()` calls can consume a lot of memory (10s or 100s of megabytes).  This problem is made worse by the reference cycles created by `BoundSyncStream` and `BoundAsyncStream` (I expect they are keeping the SSL context alive).\n\nIt would seem prudent to investigate if the default context can be shared between connections (e.g. use a cache?).  The script that shows high memory usage is pretty trivial:\n```python\n# leak_ssl_local.py\n#\n# /// script\n# requires-python = \">=3.13\"\n# dependencies = [\n#   \"httpx\",\n# ]\n# ///\nimport httpx\nimport asyncio\nimport gc\nimport os\nimport sys\n\n\ndef get_rss():\n    with open(f\"/proc/{os.getpid()}/status\") as fp:\n        for line in fp:\n            if line.startswith(\"VmRSS\"):\n                rss = line.split(\":\", 1)[1].rstrip()\n                rss = rss.removesuffix(\" kB\")\n                return int(rss)\n    return None\n\n\n# Can run: python3 -m http.server 8001\nURL = 'http://localhost:8001/'\n\n\nasync def _main() -> None:\n    for i in range(3000):\n        async with httpx.AsyncClient() as client:\n            resp = await client.get(URL)\n            await resp.aclose()\n            await client.aclose()\n            if True:\n                # this breaks the reference cycle\n                resp.stream = None\n\n        rss = get_rss()\n        print(f\"Loop #{i}: {rss:,} kB\")\n\n\nif __name__ == \"__main__\":\n    asyncio.run(_main())\n```\n",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "nascheme",
+        "createdAt": "2025-12-18T22:23:59Z",
+        "updatedAt": "2026-02-25T09:42:57Z",
+        "url": "https://github.com/encode/httpx/issues/3734",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3215,
+        "title": "Improve async performance.",
+        "body": "There seems to be some performance issues in `httpx` (0.27.0) as it has much worse performance than `aiohttp` (3.9.4) with concurrently running requests (in python 3.12). The following benchmark shows how running 20 requests concurrently is over 10x slower with `httpx` compared to `aiohttp`. The benchmark has very basic `httpx` usage for doing multiple GET requests with limited concurrency. The script outputs a figure showing how duration of each GET request has a huge duration variance with `httpx`.\r\n\r\n![Figure_1](https://github.com/encode/httpx/assets/12939780/89346136-0caf-47ce-8d1e-b6444524d367)\r\n\r\n```python\r\n# requirements.txt:\r\n# httpx == 0.27.0\r\n# aiohttp == 3.9.4\r\n# matplotlib == 3.9.0\r\n# \r\n# 1. start server: python bench.py server\r\n# 2. run client test: python bench.py client\r\n\r\nimport asyncio\r\nimport sys\r\nfrom typing import Any, Coroutine, Iterator\r\nimport aiohttp\r\nimport time\r\nimport httpx\r\nfrom aiohttp import web\r\nimport matplotlib.pyplot as plt\r\n\r\n\r\nPORT = 1234\r\nURL = f\"http://localhost:{PORT}/req\"\r\nRESP = \"a\" * 2000\r\nREQUESTS = 100\r\nCONCURRENCY = 20\r\n\r\n\r\ndef run_web_server():\r\n    async def handle(_request):\r\n        return web.Response(text=RESP)\r\n\r\n    app = web.Application()\r\n    app.add_routes([web.get('/req', handle)])\r\n    web.run_app(app, host=\"localhost\", port=PORT)\r\n\r\n\r\ndef duration(start: float) -> int:\r\n    return int((time.monotonic() - start) * 1000)\r\n\r\n\r\nasync def run_requests(axis: plt.Axes):\r\n    async def gather_limited_concurrency(coros: Iterator[Coroutine[Any, Any, Any]]):\r\n        sem = asyncio.Semaphore(CONCURRENCY)\r\n        async def coro_with_sem(coro):\r\n            async with sem:\r\n                return await coro\r\n        return await asyncio.gather(*(coro_with_sem(c) for c in coros))\r\n\r\n    async def httpx_get(session: httpx.AsyncClient, timings: list[int]):\r\n        start = time.monotonic()\r\n        res = await session.request(\"GET\", URL)\r\n        assert len(await res.aread()) == len(RESP)\r\n        assert res.status_code == 200, f\"status_code={res.status_code}\"\r\n        timings.append(duration(start))\r\n\r\n    async def aiohttp_get(session: aiohttp.ClientSession, timings: list[int]):\r\n        start = time.monotonic()\r\n        async with session.request(\"GET\", URL) as res:\r\n            assert len(await res.read()) == len(RESP)\r\n            assert res.status == 200, f\"status={res.status}\"\r\n        timings.append(duration(start))\r\n\r\n    async with httpx.AsyncClient() as session:\r\n        # warmup\r\n        await asyncio.gather(*(httpx_get(session, []) for _ in range(REQUESTS)))\r\n\r\n        timings = []\r\n        start = time.monotonic()\r\n        await gather_limited_concurrency((httpx_get(session, timings) for _ in range(REQUESTS)))\r\n        axis.plot([*range(REQUESTS)], timings, label=f\"httpx (tot={duration(start)}ms)\")\r\n\r\n    async with aiohttp.ClientSession() as session:\r\n        # warmup\r\n        await asyncio.gather(*(aiohttp_get(session, []) for _ in range(REQUESTS)))\r\n\r\n        timings = []\r\n        start = time.monotonic()\r\n        await gather_limited_concurrency((aiohttp_get(session, timings) for _ in range(REQUESTS)))\r\n        axis.plot([*range(REQUESTS)], timings, label=f\"aiohttp (tot={duration(start)}ms)\")\r\n\r\n\r\ndef main(mode: str):\r\n    assert mode in {\"server\", \"client\"}, f\"invalid mode: {mode}\"\r\n\r\n    if mode == \"server\":\r\n        run_web_server()\r\n    else:\r\n        fig, ax = plt.subplots()\r\n        asyncio.run(run_requests(ax))\r\n        plt.legend(loc=\"upper left\")\r\n        ax.set_xlabel(\"# request\")\r\n        ax.set_ylabel(\"[ms]\")\r\n        plt.show()\r\n\r\n    print(\"DONE\", flush=True)\r\n\r\n\r\nif __name__ == \"__main__\":\r\n    assert len(sys.argv) == 2, f\"Usage: {sys.argv[0]} server|client\"\r\n    main(sys.argv[1])\r\n```\r\n\r\nI found the following issue but seems its not related as the workaround doesnt make a difference here https://github.com/encode/httpx/issues/838#issuecomment-1291224189",
+        "labels": [
+          "perf"
+        ],
+        "commentsCount": 70,
+        "authorLogin": "MarkusSintonen",
+        "createdAt": "2024-06-04T09:30:12Z",
+        "updatedAt": "2026-02-25T09:40:21Z",
+        "url": "https://github.com/encode/httpx/issues/3215",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3708,
+        "title": "test suite hangs after upgrading websockets from 13.1 to 15.0.1",
+        "body": "Hi,\n\nAfter upgrading the `python-websockets` from 13.1 to 15.0.1 in Guix, `python-httpx` hangs on its test suite:\n\n```\nstarting phase `check'\nUsing pytest\n============================= test session starts ==============================\nplatform linux -- Python 3.11.14, pytest-8.4.1, pluggy-1.6.0 -- /gnu/store/76vhpdf5vc4rvr1rbcd0p0ycj0npjypb-python-wrapper-3.11.14/bin/python\ncachedir: .pytest_cache\nhypothesis profile 'default'\nrootdir: /tmp/guix-build-python-httpx-0.28.1.drv-0/source\nconfigfile: pyproject.toml\nplugins: hypothesis-6.135.26, asyncio-1.0.0, trio-0.8.0, anyio-4.6.2\nasyncio: mode=Mode.AUTO, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function\ncollecting ... collected 1407 items / 5 deselected / 1402 selected\n[ hung up ]\n```\n",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "apteryks",
+        "createdAt": "2025-11-10T01:27:49Z",
+        "updatedAt": "2026-02-24T15:44:13Z",
+        "url": "https://github.com/encode/httpx/issues/3708",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3565,
+        "title": "Percent encoding `|` in paths",
+        "body": "- [ ] Initially raised as discussion #3479\n\nI got no response, so I'm opening this issue for more visibility. \n\nOS: Windows 11\n`python --version`: `Python 3.12.8`\n`httpx` version: `0.28.1`\n\nI believe the `|` should be percent encoded in paths, which is not currently the case. If I'm understanding [RFC3986](https://datatracker.ietf.org/doc/html/rfc3986.html) correctly, path characters are `pchar`, which can be `unreserved`, `pct-encoded`, `sub-delims`,  `\":\"`, or `\"@\"`. `unreserved` can be composed of `ALPHA`, `DIGIT`,  `\"-\"`,  `\".\"`, `\"_\"`, or `\"~\"`.  `pct-encoded` is the percent encoding sequences. `sub-delims` can be `\"!\"`, `\"$\"`, `\"&\"`, `\"'\"`, `\"(\"`, `\")\"`,  `\"*\"`, `\"+\"`, `\",\"`, `\";\"`, or `\"=\"`. Nowhere in this set is the `|` character present, meaning it has to be percent-encoded.\n\nSimplifying my problem, `httpx` seems to call its internal `urlparse` function to process urls. So, here's an example using that function. This function normally percent-encodes characters as needed, like spaces:\n```python\nhttpx._urlparse.urlparse('http://example.com/ ')\n```\nwill return\n```\nParseResult(scheme='http', userinfo='', host='example.com', port=None, path='/%20', query=None, fragment=None)\n```\nHowever, this does not happen for `|`:\n```python\nhttpx._urlparse.urlparse('http://example.com/|')\n```\nwill return\n```\nParseResult(scheme='http', userinfo='', host='example.com', port=None, path='/|', query=None, fragment=None)\n```\n\nIn Firefox and Google Chrome, `|` is percent-encoded:\n```js\nencodeURI('http://example.com/|') \n```\nwill return\n```\n\"http://example.com/%7C\"\n```\n\nIn the `requests` library, `|` is also percent-encoded:\n```python\nrequests.utils.requote_uri('http://example.com/|')\n```\nwill return\n```\n'http://example.com/%7C'\n```\n\nThe `rfc3986` library also percent encodes `|`:\n```python\nrfc3986.urlparse('http://example.com/|')\n```\nwill return\n```\nParseResult(scheme='http', userinfo=None, host='example.com', port=None, path='/%7C', query=None, fragment=None)\n```\n\nUsing `urllib` itself, `|` also seems to be percent-encoded for path components:\n```python\nurllib.parse.quote('/|')\n```\nwill return\n```python\n'/%7C'\n```\n\nI'm fairly certain that I've interpreted this RFC right, and I think that `|` should be excluded from the [`PATH_SAFE` set here](https://github.com/encode/httpx/blob/10b7295922741b91a15751029e6ad3e8e5efb9f3/httpx/_urlparse.py#L55-L61). Here is its current value: `\"!$%&'()*+,-./0123456789:;=@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\\\]^_abcdefghijklmnopqrstuvwxyz|~\"`.\n\nPotential Fix: https://github.com/nathaniel-daniel/httpx/commit/a2f327ffbfae967e619e674df9c7c396d644e4d7\n",
+        "labels": [],
+        "commentsCount": 5,
+        "authorLogin": "nathaniel-daniel",
+        "createdAt": "2025-05-07T23:19:19Z",
+        "updatedAt": "2026-02-13T19:36:14Z",
+        "url": "https://github.com/encode/httpx/issues/3565",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3906
+        ]
+      },
+      {
+        "number": 2992,
+        "title": "Add option to disable cookie persistence in Client/AsyncClient",
+        "body": "Initially raised as discussion #1533 \r\n\r\nI've been using `httpx`'s `AsyncClient` as a web spider, however I have noticed that cookies are automatically persisted and there's no easy way to disable this.   My workaround has been to subclass python's `http.cookiejar.CookieJar` like so:\r\n\r\n```python\r\nfrom http.cookiejar import CookieJar\r\n\r\nclass NullCookieJar(CookieJar):\r\n    \"\"\"A CookieJar that rejects all cookies.\"\"\"\r\n\r\n    def extract_cookies(self, *_):\r\n        \"\"\"For extracting and saving cookies.  This implementation does nothing\"\"\"\r\n        pass\r\n\r\n    def set_cookie(self, _):\r\n        \"\"\"Normally for setting a cookie.  This implementation does nothing\"\"\"\r\n        pass\r\n```\r\n\r\nWould it be possible to:\r\n1. add an option to disable cookie persistence to `Client`/`AsyncClient` or\r\n2. include this implementation of `NullCookieJar` in `httpx` as a utility class?\r\n\r\nThanks!",
+        "labels": [
+          "enhancement"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "fastily",
+        "createdAt": "2023-12-08T01:05:50Z",
+        "updatedAt": "2026-02-10T08:20:18Z",
+        "url": "https://github.com/encode/httpx/issues/2992",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3065
+        ]
+      },
+      {
+        "number": 3566,
+        "title": "deque mutated / dictionary changed during iteration",
+        "body": "Discussions #3190 #3279\n\nErrors occurred while downloading a lot of small (~2KB) files with 8 threads on both secure and clear text HTTP/2 but not HTTP/1.1.\nThe following statistics of downloading from Azure Storage give some ideas of the rarity of errors.\n```\n1200 of 30597 failed\n\nCount: Exception\n   11: RuntimeError('deque mutated during iteration')\n    2: RuntimeError('dictionary changed size during iteration')\n    1: RuntimeError('dictionary keys changed during iteration')\n\n   25: KeyError\n   34: LocalProtocolError('Invalid input ConnectionInputs.RECV_DATA in state ConnectionState.CLOSED')\n   15: LocalProtocolError('Invalid input ConnectionInputs.RECV_HEADERS in state ConnectionState.CLOSED')\n   15: LocalProtocolError('Invalid input StreamInputs.SEND_HEADERS in state 5')\n    1: LocalProtocolError('StreamIDTooLowError: 19 is lower than 31')\n    1: LocalProtocolError('StreamIDTooLowError: 399 is lower than 409')\n    1: LocalProtocolError('StreamIDTooLowError: 781 is lower than 793')\n    1: LocalProtocolError('StreamIDTooLowError: 95 is lower than 101')\n  248: RemoteProtocolError('<ConnectionTerminated error_code:1>')\n   40: RemoteProtocolError('<ConnectionTerminated error_code:9>')\n  774: RemoteProtocolError('Server disconnected')\n   31: WriteError('EOF occurred in violation of protocol (_ssl.c:2427)')\n```\n## Traceback\n### RuntimeError: deque mutated during iteration\n```\nTraceback (most recent call last):\n  File \"R:\\httpxdltest.py\", line 26, in download\n    with contextlib.closing(client.send(req, stream=True)) as response:\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpx\\_client.py\", line 914, in send\n    response = self._send_handling_auth(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpx\\_client.py\", line 942, in _send_handling_auth\n    response = self._send_handling_redirects(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpx\\_client.py\", line 979, in _send_handling_redirects\n    response = self._send_single_request(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpx\\_client.py\", line 1014, in _send_single_request\n    response = transport.handle_request(request)\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpx\\_transports\\default.py\", line 250, in handle_request\n    resp = self._pool.handle_request(req)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\connection_pool.py\", line 256, in handle_request\n    raise exc from None\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\connection_pool.py\", line 236, in handle_request\n    response = connection.handle_request(\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\connection.py\", line 103, in handle_request\n    return self._connection.handle_request(request)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\http2.py\", line 187, in handle_request\n    raise exc\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\http2.py\", line 144, in handle_request\n    self._send_request_headers(request=request, stream_id=stream_id)\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\httpcore\\_sync\\http2.py\", line 249, in _send_request_headers\n    self._h2_state.send_headers(stream_id, headers, end_stream=end_stream)\n  File \"C:\\Users\\User\\AppData\\Roaming\\Python\\Python312\\site-packages\\h2\\connection.py\", line 806, in send_headers\n    frames.extend(stream.send_headers(\n                  ^^^^^^^^^^^^^^^^^^^",
+        "labels": [
+          "http/2"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "robpats",
+        "createdAt": "2025-05-09T07:02:37Z",
+        "updatedAt": "2026-02-05T05:27:12Z",
+        "url": "https://github.com/encode/httpx/issues/3566",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 717,
+        "title": "Custom JSON library",
+        "body": "Hi!\r\n\r\nIs there a way to use an alternative JSON library to decode the request? Like [orjson](https://github.com/ijl/orjson) for example?\r\n\r\nThanks!",
+        "labels": [
+          "question"
+        ],
+        "commentsCount": 37,
+        "authorLogin": "victoraugustolls",
+        "createdAt": "2020-01-03T19:18:53Z",
+        "updatedAt": "2026-02-05T02:45:46Z",
+        "url": "https://github.com/encode/httpx/issues/717",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 947,
+        "title": "Version 1.0",
+        "body": "*Update: Everything we need to consider ought to now be milestoned... https://github.com/encode/httpx/milestone/1*\r\n\r\n---\r\n\r\n## API Reference\r\n\r\nHere's a high-level API reference...\r\n\r\n### Helper functions\r\n\r\n`request`, `stream`, `get`, `options`, `head`, `post`, `put`, `patch`, `delete`\r\n\r\n### Clients\r\n\r\n`Client`, `AsyncClient`\r\n\r\n### Models\r\n\r\n`Response`, `Request`, `URL`, `QueryParams`, `Headers`, `Cookies`\r\n\r\n### Configuration\r\n\r\n`Limits`, `Proxy`, `Timeout`\r\n\r\n### Authentication\r\n\r\n`Auth`, `BasicAuth`, `DigestAuth`\r\n\r\n\r\n### Transports\r\n\r\n`ASGITransport`, `WSGITransport`\r\n\r\n### Status Codes\r\n\r\n`codes`\r\n\r\n---\r\n\r\n### Exceptions\r\n\r\n* `HTTPError`\r\n    * `RequestError`\r\n        * `TransportError`\r\n            * `TimeoutException`\r\n                * `ConnectTimeout`\r\n                * `ReadTimeout`\r\n                * `WriteTimeout`\r\n                * `PoolTimeout`\r\n            * `NetworkError`\r\n                * `ConnectError`\r\n                * `ReadError`\r\n                * `WriteError`\r\n                * `CloseError`\r\n            * `ProtocolError`\r\n                * `LocalProtocolError`\r\n                * `RemoteProtocolError`\r\n            * `UnsupportedProtocol`\r\n            * `ProxyError`\r\n        * `DecodingError`\r\n        * `TooManyRedirects`\r\n    * `HTTPStatusError`\r\n* `NotRedirectResponse`\r\n* `CookieConflict`\r\n* `StreamError`\r\n    * `StreamConsumed`\r\n    * `ResponseNotRead`\r\n    * `RequestNotRead`\r\n    * `ResponseClosed`\r\n\r\n---\r\n\r\n## Dependencies\r\n\r\n* `httpcore`\r\n    * `h11`\r\n    * `sniffio`\r\n* `rfc3986 `\r\n    * `idna`\r\n* `certifi`\r\n\r\nOptionals: `pip install httpx[http2]`, `pip install httpx[brotli]`",
+        "labels": [
+          "1.0 proposal"
+        ],
+        "commentsCount": 56,
+        "authorLogin": "lovelydinosaur",
+        "createdAt": "2020-05-12T15:31:54Z",
+        "updatedAt": "2026-01-25T10:09:16Z",
+        "url": "https://github.com/encode/httpx/issues/947",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          2858,
+          3052
+        ]
+      },
+      {
+        "number": 3638,
+        "title": "Identify and close single connection in AsyncClient connection pool.",
+        "body": "Hello,\n\nI'm trying to use httpx(in asyncio) for my web scraper program.\n\nIn my use case, for preventing my connection from banning, I usually want to limit the requests on single connection, which means:\n1. Close a connection after N requests.\n2. Close a connection if it's banned, for example, received HTTP code 429 or any invalid response.\n\nI think both of them can be implemented from getting a connection object from a request, mapping it to it's custom state, and call `aclose` on it whenever needed.\n\nBut by reading the document, I cannot find any methods that I can:\n1. Identify each request's underlying connection, so I can count requests on certain connection.\n2. Close this single connection if satisfied any condition above.\n\nSo I currently implement this in \"one connection per async client\" way. I limited the max_connections to 1 for my client, and each time I want to drop a connection, I throw the client away and create a new one.\n\nAs the document says, it's a bad idea to do so. So is there any way I can reuse the clients for my purpose?\n\nAny help would be much appreciated!",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "BlackCloud37",
+        "createdAt": "2025-08-25T06:04:49Z",
+        "updatedAt": "2026-01-17T21:45:32Z",
+        "url": "https://github.com/encode/httpx/issues/3638",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3713,
+        "title": "Getting SSL: WRONG_VERSION_NUMBER randomly. A restart resolves for a couple of days.",
+        "body": "We have an python application using httpx (v0.27.0). The applications uses httpx to open https connecto to AWS api gateway. This has been stable and working for years. Recently we will see a random error on connection: \n\nhttpcore.ConnectError: [SSL: WRONG_VERSION_NUMBER] wrong version number (_ssl.c:1000)\n\nThe error is intermittent. Some requests work and some don't. There is only one instance of this app in ECS so it is not load balancing issue. The strange part if we restart the docker container with this python app the issue gets resolved for a few days and then slowly creeps back.\n\nIt is almost like something is being chached or pooled. However, from documentation we don't see anything that would cause this. We use default httpx client settings.\n\nAny ideas?",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "konstantin-shatalov",
+        "createdAt": "2025-11-25T21:04:14Z",
+        "updatedAt": "2026-01-15T04:53:54Z",
+        "url": "https://github.com/encode/httpx/issues/3713",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3471,
+        "title": "Raising incorrect error when passing array to data",
+        "body": "httpx Version: `0.28.1`\r\n\r\n```python\r\nimport asyncio, httpx\r\n\r\nasync def test():\r\n    sync_client = httpx.Client(base_url=\"https://httpbin.org\")\r\n    async_client = httpx.AsyncClient(base_url=\"https://httpbin.org\")\r\n\r\n    try:\r\n        response = await async_client.request(\"POST\", \"/post\", data=[{\"a\": \"b\"}])\r\n        print(response)\r\n    except Exception as e:\r\n        print(e)\r\n\r\n    try:    \r\n        response = sync_client.request(\"POST\", \"/post\", data=[{\"a\": \"b\"}])\r\n        print(response)\r\n    except Exception as e:\r\n        print(e)\r\n\r\n\r\nasyncio.run(test())\r\n```\r\n```shell\r\nAttempted to send an sync request with an AsyncClient instance.\r\nsequence item 1: expected a bytes-like object, dict found\r\n```\r\n\r\nIn `data`, judging by the code sources, you can only pass **strings**, **dictionaries**, or **bytes** (+= **arrays of bytes**). If you pass any array other than a byte array to data, it will raise an incorrect error: `Attempted to send a sync request with an AsyncClient instance.` (We're using an **asynchronous** client to send an **asynchronous** request, mhm)\r\nHonestly, I'm too lazy to look through the sources and figure out what went wrong, but in general, it should return the same error as it does with a synchronous client - `sequence item 1: expected a bytes-like object, dict found`.\r\n\r\n",
+        "labels": [],
+        "commentsCount": 6,
+        "authorLogin": "AS7RIDENIED",
+        "createdAt": "2025-01-09T13:03:39Z",
+        "updatedAt": "2026-01-01T19:22:24Z",
+        "url": "https://github.com/encode/httpx/issues/3471",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3758
+        ]
+      },
+      {
+        "number": 3072,
+        "title": "HTTP 2.0 Throws KeyError rather than the internal exception thrown in the thread",
+        "body": "The starting point for issues should usually be a discussion...\r\n\r\nhttps://github.com/encode/httpx/discussions\r\n\r\nPossible bugs may be raised as a \"Potential Issue\" discussion, feature requests may be raised as an \"Ideas\" discussion. We can then determine if the discussion needs to be escalated into an \"Issue\" or not.\r\n\r\nThis will help us ensure that the \"Issues\" list properly reflects ongoing or needed work on the project.\r\n\r\n---\r\n\r\n- [ ] Initially raised as discussion #...\r\n\r\nWe are running into a number of HTTP 2.0 protocol errors with a remote supplier.  We have seen two exceptions that are raised internally, but when it makes it to the calling routine, it turns into a KeyError exception.  Here are the exceptions:\r\n\r\nEXCEPTION #1\r\n\r\nException in thread Thread-809:\r\nTraceback (most recent call last):\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/http2.py\", line 148, in handle_request\r\n    status, headers = self._receive_response(\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/http2.py\", line 292, in _receive_response\r\n    event = self._receive_stream_event(request, stream_id)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/http2.py\", line 333, in _receive_stream_event\r\n    self._receive_events(request, stream_id)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/http2.py\", line 361, in _receive_events\r\n    events = self._read_incoming_data(request)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/http2.py\", line 454, in _read_incoming_data\r\n    events: typing.List[h2.events.Event] = self._h2_state.receive_data(data)\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/connection.py\", line 1463, in receive_data\r\n    events.extend(self._receive_frame(frame))\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/connection.py\", line 1487, in _receive_frame\r\n    frames, events = self._frame_dispatch_table[frame.__class__](frame)\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/connection.py\", line 1561, in _receive_headers_frame\r\n    frames, stream_events = stream.receive_headers(\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/stream.py\", line 1041, in receive_headers\r\n    events = self.state_machine.process_input(input_)\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/stream.py\", line 129, in process_input\r\n    return func(self, previous_state)\r\n  File \"/usr/local/lib/python3.8/site-packages/h2/stream.py\", line 338, in recv_on_closed_stream\r\n    raise StreamClosedError(self.stream_id)\r\nh2.exceptions.StreamClosedError: 979\r\n\r\nDuring handling of the above exception, another exception occurred:\r\n\r\nTraceback (most recent call last):\r\ncalling routine goes here...\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 1055, in get\r\n    return self.request(\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 828, in request\r\n    return self.send(request, auth=auth, follow_redirects=follow_redirects)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 915, in send\r\n    response = self._send_handling_auth(\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 943, in _send_handling_auth\r\n    response = self._send_handling_redirects(\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 980, in _send_handling_redirects\r\n    response = self._send_single_request(request)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_client.py\", line 1016, in _send_single_request\r\n    response = transport.handle_request(request)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpx/_transports/default.py\", line 231, in handle_request\r\n    resp = self._pool.handle_request(req)\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/connection_pool.py\", line 268, in handle_request\r\n    raise exc\r\n  File \"/usr/local/lib/python3.8/site-packages/httpcore/_sync/connection_pool.py\", line 251, in handle_request\r\n    response = connection.handle_request(request)\r\n  File \"/usr/loca",
+        "labels": [
+          "http/2"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "rocky4546",
+        "createdAt": "2024-01-25T23:40:48Z",
+        "updatedAt": "2025-12-14T23:02:45Z",
+        "url": "https://github.com/encode/httpx/issues/3072",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 304,
+        "title": "WebSockets support.",
+        "body": "Currently `httpx` is squarely focused on HTTP's traditional request / response paradigm, and there are well-established packages for WebSocket support such as [websockets](https://github.com/aaugustin/websockets). In an HTTP/1.1-only world, this split of responsabilities makes perfect sense as HTTP requests / WebSockets work independently.\r\n\r\nHowever, with HTTP/2 already widely deployed and HTTP/3 standardisation well under way I'm not sure the model holds up:\r\n\r\n- implementations such as `websockets` are usually tied to HTTP/1.1 only, whereas `httpx` has support for HTTP/2 (and hopefully soon HTTP/3)\r\n- we are missing out on the opportunity to multiplex \"regular\" HTTP request with WebSocket connections\r\n\r\nUsing the sans-IO `wsproto` combined with `httpx`'s connection management we could provide WebSocket support spanning HTTP/1.1, HTTP/2 and HTTP/3. What are your thoughts on this?\r\n\r\nOne caveat: providing WebSocket support would only make sense using the `AsyncClient` interface.",
+        "labels": [
+          "enhancement"
+        ],
+        "commentsCount": 44,
+        "authorLogin": "jlaine",
+        "createdAt": "2019-09-02T08:38:44Z",
+        "updatedAt": "2025-12-04T04:27:52Z",
+        "url": "https://github.com/encode/httpx/issues/304",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3686,
+        "title": "test_write_timeout(trio) is failing on python3.14",
+        "body": "To get GitHub Actions to run tests on Python 3.14, we needed to skip one pytest on Trio.\n* #3645\n\n`tests/test_timeouts.py`\n```python\n@pytest.mark.xfail(sys.version_info >= (3, 14), reason=\"Fix trio on Python >= 3.14\")\nasync def test_write_timeout(server):\n```\nPlease try to determine why the write timeout test fails on Trio but not on asyncio, and create a pull request that allows us to remove the xfail.",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "cclauss",
+        "createdAt": "2025-10-08T16:59:54Z",
+        "updatedAt": "2025-10-10T14:07:39Z",
+        "url": "https://github.com/encode/httpx/issues/3686",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3700
+        ]
+      },
+      {
+        "number": 3644,
+        "title": "Fix compatibility with Python 3.14",
+        "body": "I think [`this line from pyproject.toml`](https://github.com/encode/httpx/blob/master/pyproject.toml#L32) should be changed from `\"httpcore==1.*\",` to `\"httpcore>=1.0.8\",` to make sure that it doesn't give problem when import it.\n\nThe import problem has been fixed by [`this commit`](https://github.com/encode/httpcore/pull/1005) in version `1.0.8`.",
+        "labels": [],
+        "commentsCount": 12,
+        "authorLogin": "medaminezghal",
+        "createdAt": "2025-08-30T21:27:13Z",
+        "updatedAt": "2025-10-08T12:09:59Z",
+        "url": "https://github.com/encode/httpx/issues/3644",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3238,
+        "title": "Change default encoding to utf-8 in `normalize_header_key` and `normalize_header_value` functions",
+        "body": "#### Description\r\n\r\nI have encountered decoding errors with some requests that use ASCII encoding. Changing the default encoding to UTF-8 resolves these errors. I propose updating the `normalize_header_key` and `normalize_header_value` functions in `_utils.py` to use UTF-8 as the default encoding.\r\n\r\n#### Steps to Reproduce\r\n\r\n1. Call `normalize_header_key` or `normalize_header_value` with a non-ASCII string and no encoding specified.\r\n2. Observe the decoding failure with ASCII encoding.\r\n3. Change the encoding to UTF-8 and observe that the error is resolved.\r\n\r\n#### Example Code\r\n\r\n```python\r\nheader_key_unicode = \"内容类型\"\r\nnormalized_key_unicode = normalize_header_key(header_key_unicode, lower=True)\r\n# This raises a UnicodeEncodeError with ASCII encoding.\r\n\r\nnormalized_key_unicode_utf8 = normalize_header_key(header_key_unicode, lower=True, encoding=\"utf-8\")\r\nprint(normalized_key_unicode_utf8)  # Works correctly with UTF-8 encoding.\r\n```\r\n#### Proposed Solution\r\nModify the _utils.py file to use UTF-8 as the default encoding:\r\n```python\r\ndef normalize_header_key(\r\n    value: str | bytes,\r\n    lower: bool,\r\n    encoding: str | None = None,\r\n) -> bytes:\r\n    \"\"\"\r\n    Coerce str/bytes into a strictly byte-wise HTTP header key.\r\n    \"\"\"\r\n    if isinstance(value, bytes):\r\n        bytes_value = value\r\n    else:\r\n        bytes_value = value.encode(encoding or \"utf-8\")\r\n\r\n    return bytes_value.lower() if lower else bytes_value\r\n\r\ndef normalize_header_value(value: str | bytes, encoding: str | None = None) -> bytes:\r\n    \"\"\"\r\n    Coerce str/bytes into a strictly byte-wise HTTP header value.\r\n    \"\"\"\r\n    if isinstance(value, bytes):\r\n        return value\r\n    return value.encode(encoding or \"utf-8\")\r\n```\r\n#### Rationale\r\nUsing UTF-8 as the default encoding ensures that the functions can handle a wider range of input values without raising an error. UTF-8 encoding is capable of encoding a larger set of characters compared to ASCII.\r\n",
+        "labels": [],
+        "commentsCount": 13,
+        "authorLogin": "SonderZhong",
+        "createdAt": "2024-07-11T14:41:34Z",
+        "updatedAt": "2025-09-12T00:44:14Z",
+        "url": "https://github.com/encode/httpx/issues/3238",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3660,
+        "title": "Very slow when sending large amounts of data using httpx.Client Post",
+        "body": "test case https://github.com/encode/httpcore/issues/1029",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "xiexianbin",
+        "createdAt": "2025-09-07T13:57:25Z",
+        "updatedAt": "2025-09-07T13:57:25Z",
+        "url": "https://github.com/encode/httpx/issues/3660",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3661,
+          3752
+        ]
+      },
+      {
+        "number": 3621,
+        "title": "When the URL contains request parameters and the `params` parameter is set, the request parameters in the URL will disappear unexpectedly.",
+        "body": "The starting point for issues should usually be a discussion...\n\nhttps://github.com/encode/httpx/discussions\n\nPossible bugs may be raised as a \"Potential Issue\" discussion, feature requests may be raised as an \"Ideas\" discussion. We can then determine if the discussion needs to be escalated into an \"Issue\" or not.\n\nThis will help us ensure that the \"Issues\" list properly reflects ongoing or needed work on the project.\n\n---\n\n- [ ] Initially raised as discussion #...\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "2513502304",
+        "createdAt": "2025-08-05T14:03:34Z",
+        "updatedAt": "2025-08-29T06:43:22Z",
+        "url": "https://github.com/encode/httpx/issues/3621",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          3761
+        ]
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 3872,
+        "title": "Fix Python version in publish.yml",
+        "createdAt": "2026-11-26T15:36:11Z",
+        "mergedAt": "2026-11-26T15:49:12Z",
+        "authorLogin": "cgl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3871,
+        "title": "Release 0.29",
+        "createdAt": "2026-11-26T14:58:00Z",
+        "mergedAt": "2026-11-26T15:11:53Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 482,
+        "title": "Multipart files tweaks",
+        "createdAt": "2019-10-18T19:23:36Z",
+        "mergedAt": "2019-10-20T12:25:01Z",
+        "authorLogin": "yeraydiazdiaz",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3836,
+        "title": "Add Python 3.14 to the test matrix",
+        "createdAt": "2026-11-16T17:27:38Z",
+        "mergedAt": "2026-11-16T19:43:15Z",
+        "authorLogin": "cgl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3832,
+        "title": "Version 1.0",
+        "createdAt": "2026-11-16T12:14:32Z",
+        "mergedAt": "2026-11-16T13:02:14Z",
+        "authorLogin": "cgl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3834,
+        "title": "Update PR template",
+        "createdAt": "2026-11-16T13:57:48Z",
+        "mergedAt": "2026-11-16T14:04:31Z",
+        "authorLogin": "cgl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3831,
+        "title": "Revise contributing guidelines for HTTPX",
+        "createdAt": "2026-11-16T11:58:52Z",
+        "mergedAt": "2026-11-16T13:36:52Z",
+        "authorLogin": "cgl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3442,
+        "title": "Fix `verify=False`, `cert=...` case.",
+        "createdAt": "2024-12-03T14:08:15Z",
+        "mergedAt": "2024-12-04T11:29:09Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "bug"
+        ]
+      },
+      {
+        "number": 1,
+        "title": "Add connections",
+        "createdAt": "2019-04-06T12:19:01Z",
+        "mergedAt": "2019-04-06T12:21:04Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3773,
+        "title": "Adapt test_response_decode_text_using_autodetect for chardet 6.0",
+        "createdAt": "2026-02-22T11:16:23Z",
+        "mergedAt": "2026-02-23T10:40:42Z",
+        "authorLogin": "musicinmybrain",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3730,
+        "title": "3.11+",
+        "createdAt": "2025-12-17T13:02:51Z",
+        "mergedAt": "2025-12-17T13:05:08Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3699,
+        "title": "Expose `FunctionAuth` in `__all__`",
+        "createdAt": "2025-10-28T13:44:50Z",
+        "mergedAt": "2025-12-10T14:58:48Z",
+        "authorLogin": "thejcannon",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3703,
+        "title": "docs/ssl: fix typo",
+        "createdAt": "2025-11-05T10:05:52Z",
+        "mergedAt": "2025-12-10T14:47:31Z",
+        "authorLogin": "xrmx",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3692,
+        "title": "Fixed a syntax error in the file upload example",
+        "createdAt": "2025-10-16T04:48:20Z",
+        "mergedAt": "2025-10-16T09:04:38Z",
+        "authorLogin": "Zproger",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3690,
+        "title": "Add `.wait_ready` to parser for clean server disconnects",
+        "createdAt": "2025-10-13T13:49:47Z",
+        "mergedAt": "2025-10-13T14:00:49Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3677,
+        "title": "Bump actions/setup-python from 5 to 6",
+        "createdAt": "2025-10-01T16:01:35Z",
+        "mergedAt": "2025-10-04T17:38:23Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "github_actions"
+        ]
+      },
+      {
+        "number": 3672,
+        "title": "Server connection handling.",
+        "createdAt": "2025-09-19T11:00:42Z",
+        "mergedAt": "2025-09-19T11:03:13Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3673,
+        "title": "Connection resets",
+        "createdAt": "2025-09-20T17:07:13Z",
+        "mergedAt": "2025-09-20T17:09:09Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3670,
+        "title": "Update FileStream API",
+        "createdAt": "2025-09-18T12:12:01Z",
+        "mergedAt": "2025-09-18T12:15:06Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3668,
+        "title": "Test suite for v1.",
+        "createdAt": "2025-09-16T21:20:23Z",
+        "mergedAt": "2025-09-16T21:30:20Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3667,
+        "title": "Update README",
+        "createdAt": "2025-09-16T21:17:23Z",
+        "mergedAt": "2025-09-16T21:18:01Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3665,
+        "title": "Update dependencies",
+        "createdAt": "2025-09-16T13:19:30Z",
+        "mergedAt": "2025-09-16T13:23:31Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3579,
+        "title": "docs: re-add documentation for SSL_CERT_FILE and SSL_CERT_DIR",
+        "createdAt": "2025-05-22T19:45:24Z",
+        "mergedAt": "2025-09-11T10:59:20Z",
+        "authorLogin": "tobb10001",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3589,
+        "title": "[docs] Remove load_ssl_context & load_verify_locations DEBUG log",
+        "createdAt": "2025-06-24T14:47:46Z",
+        "mergedAt": "2025-09-05T14:30:32Z",
+        "authorLogin": "ftnext",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3649,
+        "title": "Update compatibility.md with documentation of exceptions differences",
+        "createdAt": "2025-09-02T10:23:54Z",
+        "mergedAt": "2025-09-05T14:19:37Z",
+        "authorLogin": "GlenTiki",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3658,
+        "title": "Bump the python-packages group across 1 directory with 10 updates",
+        "createdAt": "2025-09-04T14:27:10Z",
+        "mergedAt": "2025-09-04T14:29:44Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3654,
+        "title": "Upgrade Python type checker mypy",
+        "createdAt": "2025-09-03T11:59:21Z",
+        "mergedAt": "2025-09-04T13:48:49Z",
+        "authorLogin": "cclauss",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3629,
+        "title": "Add `httpx-secure` to third party packages",
+        "createdAt": "2025-08-15T17:28:56Z",
+        "mergedAt": "2025-09-04T08:52:37Z",
+        "authorLogin": "Zaczero",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3651,
+        "title": "Upgrade Python formatter ruff",
+        "createdAt": "2025-09-03T07:55:10Z",
+        "mergedAt": "2025-09-03T11:17:26Z",
+        "authorLogin": "cclauss",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3319,
+        "title": "Introduce new `SSLContext` API & escalate deprecations.",
+        "createdAt": "2024-09-26T14:58:15Z",
+        "mergedAt": "2024-10-28T14:30:08Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3620,
+        "title": "chore: update sponsorship graphic",
+        "createdAt": "2025-08-04T20:16:31Z",
+        "mergedAt": "2025-08-07T13:52:25Z",
+        "authorLogin": "chailandau",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 307,
+        "title": "Added support ssl cert file environment",
+        "createdAt": "2019-09-02T19:54:15Z",
+        "mergedAt": "2019-09-23T15:24:54Z",
+        "authorLogin": "cansarigol",
+        "authorIsBot": false,
+        "labels": [
+          "help wanted"
+        ]
+      },
+      {
+        "number": 3592,
+        "title": "Drop Python 3.8 support",
+        "createdAt": "2025-06-26T15:02:57Z",
+        "mergedAt": "2025-06-27T10:45:12Z",
+        "authorLogin": "agronholm",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3571,
+        "title": "Display proxy protocol scheme on error",
+        "createdAt": "2025-05-13T18:26:00Z",
+        "mergedAt": "2025-06-02T19:29:52Z",
+        "authorLogin": "emmanuel-ferdman",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3419,
+        "title": "Version 0.28.0.",
+        "createdAt": "2024-11-28T13:06:48Z",
+        "mergedAt": "2024-11-28T14:50:04Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 3552,
+        "title": "Add httpx-retries to third party packages docs",
+        "createdAt": "2025-04-20T23:08:22Z",
+        "mergedAt": "2025-05-02T11:24:26Z",
+        "authorLogin": "will-ockmore",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 2252,
+        "title": "Drop `rfc3986` requirement.",
+        "createdAt": "2022-05-31T12:17:24Z",
+        "mergedAt": "2023-01-10T10:36:15Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3512,
+        "title": "Docs: Add `httpx.Proxy` to api.md",
+        "createdAt": "2025-02-24T23:25:43Z",
+        "mergedAt": "2025-03-05T12:52:58Z",
+        "authorLogin": "matusvalo",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 2278,
+        "title": "allow setting an explicit multipart boundary via headers",
+        "createdAt": "2022-06-23T15:58:08Z",
+        "mergedAt": "2022-08-15T15:20:07Z",
+        "authorLogin": "adriangb",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3327,
+        "title": "Add `httpdbg` to third party packages.",
+        "createdAt": "2024-09-27T13:11:05Z",
+        "mergedAt": "2025-02-27T17:43:27Z",
+        "authorLogin": "T-256",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3519,
+        "title": "fix typo",
+        "createdAt": "2025-02-27T15:08:06Z",
+        "mergedAt": "2025-02-27T16:38:39Z",
+        "authorLogin": "karpetrosyan",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3448,
+        "title": "Sharper CHANGELOG entry.",
+        "createdAt": "2024-12-10T09:57:21Z",
+        "mergedAt": "2025-02-14T14:52:54Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 3499,
+        "title": "Bump cryptography from 44.0.0 to 44.0.1",
+        "createdAt": "2025-02-11T19:30:26Z",
+        "mergedAt": "2025-02-12T11:25:06Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3478,
+        "title": "docs: Use `with` to open files in multipart examples",
+        "createdAt": "2025-01-17T10:19:29Z",
+        "mergedAt": "2025-01-17T10:56:46Z",
+        "authorLogin": "bcyran",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3460,
+        "title": "Add support for Python 3.13",
+        "createdAt": "2024-12-20T07:55:18Z",
+        "mergedAt": "2024-12-23T21:50:57Z",
+        "authorLogin": "hugovk",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3371,
+        "title": "Review URL percent escaping sets, from whatwg.",
+        "createdAt": "2024-10-28T14:37:35Z",
+        "mergedAt": "2024-10-28T15:06:10Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "user-experience"
+        ]
+      },
+      {
+        "number": 2911,
+        "title": "Cleanup `response.json()` method.",
+        "createdAt": "2023-10-30T14:34:20Z",
+        "mergedAt": "2023-10-31T10:10:16Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3378,
+        "title": "Cleanup `Request` method parameter.",
+        "createdAt": "2024-10-29T14:02:11Z",
+        "mergedAt": "2024-10-29T15:31:31Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3367,
+        "title": "Ensure JSON representation is compact. #3363",
+        "createdAt": "2024-10-26T16:45:18Z",
+        "mergedAt": "2024-10-28T14:40:22Z",
+        "authorLogin": "BERRADA-Omar",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3445,
+        "title": "Version 0.28.1",
+        "createdAt": "2024-12-04T11:30:36Z",
+        "mergedAt": "2024-12-06T15:35:42Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3440,
+        "title": "Add test for request params behavior changes (#3364)",
+        "createdAt": "2024-12-03T12:10:09Z",
+        "mergedAt": "2024-12-03T16:12:27Z",
+        "authorLogin": "GreyElaina",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3434,
+        "title": "Bump the python-packages group with 11 updates",
+        "createdAt": "2024-12-01T16:20:40Z",
+        "mergedAt": "2024-12-03T07:37:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3426,
+        "title": "Updating deprecated docstring Client() class",
+        "createdAt": "2024-11-29T11:09:09Z",
+        "mergedAt": "2024-11-29T11:15:57Z",
+        "authorLogin": "Danarvelini",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3380,
+        "title": "Fix `extensions` type annotation.",
+        "createdAt": "2024-10-29T16:47:38Z",
+        "mergedAt": "2024-11-28T13:31:17Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3418,
+        "title": "Error on verify as str.",
+        "createdAt": "2024-11-28T11:31:25Z",
+        "mergedAt": "2024-11-28T11:47:00Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3412,
+        "title": "Handle empty zstd responses",
+        "createdAt": "2024-11-22T11:08:38Z",
+        "mergedAt": "2024-11-22T11:42:51Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3389,
+        "title": "Move utility functions from _utils.py to _client.py",
+        "createdAt": "2024-11-01T16:41:12Z",
+        "mergedAt": "2024-11-15T11:42:52Z",
+        "authorLogin": "RafaelWO",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3403,
+        "title": "Avoid private imports in test cases.",
+        "createdAt": "2024-11-15T10:23:44Z",
+        "mergedAt": "2024-11-15T10:26:56Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3401,
+        "title": "Import ssl on demand",
+        "createdAt": "2024-11-13T12:59:08Z",
+        "mergedAt": "2024-11-15T10:17:42Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3394,
+        "title": "Graceful upgrade path for 0.28.",
+        "createdAt": "2024-11-07T13:54:51Z",
+        "mergedAt": "2024-11-12T11:31:42Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3387,
+        "title": "Move remaining utility functions from _utils.py to _models.py ",
+        "createdAt": "2024-11-01T11:03:11Z",
+        "mergedAt": "2024-11-01T19:20:18Z",
+        "authorLogin": "RafaelWO",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3178,
+        "title": "add socks5h proxy support",
+        "createdAt": "2024-04-25T01:53:59Z",
+        "mergedAt": "2024-10-29T14:10:33Z",
+        "authorLogin": "liubin",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3388,
+        "title": "Move utility functions from _utils.py to _multipart.py",
+        "createdAt": "2024-11-01T12:06:14Z",
+        "mergedAt": "2024-11-01T12:54:13Z",
+        "authorLogin": "RafaelWO",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3382,
+        "title": "Move normalize header functions from _utils.py to _models.py",
+        "createdAt": "2024-10-30T11:26:43Z",
+        "mergedAt": "2024-10-30T17:12:21Z",
+        "authorLogin": "AstralScribe",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3377,
+        "title": "made dependencies on certifi and httpcore only load when required",
+        "createdAt": "2024-10-28T19:44:03Z",
+        "mergedAt": "2024-10-29T13:18:39Z",
+        "authorLogin": "joemarshall",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3375,
+        "title": "Cleanup unneccessary test case",
+        "createdAt": "2024-10-28T16:34:36Z",
+        "mergedAt": "2024-10-28T17:38:34Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3376,
+        "title": "Just use default `safe=...` characters for `urlescape`",
+        "createdAt": "2024-10-28T17:34:46Z",
+        "mergedAt": "2024-10-28T17:38:16Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3374,
+        "title": "Update CHANGELOG.md",
+        "createdAt": "2024-10-28T16:21:31Z",
+        "mergedAt": "2024-10-28T16:23:45Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3373,
+        "title": "Review urlescape percent-safe set, and use + behavior for form spaces.",
+        "createdAt": "2024-10-28T16:13:58Z",
+        "mergedAt": "2024-10-28T16:19:59Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3372,
+        "title": "Update CHANGELOG.md",
+        "createdAt": "2024-10-28T14:41:39Z",
+        "mergedAt": "2024-10-28T14:43:24Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3370,
+        "title": "Version 0.28.",
+        "createdAt": "2024-10-28T09:46:20Z",
+        "mergedAt": "2024-10-28T14:13:22Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3366,
+        "title": "Allow deprecated `verify=<...>` and `cert=<...>`.",
+        "createdAt": "2024-10-25T17:00:12Z",
+        "mergedAt": "2024-10-28T13:52:50Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "user-experience"
+        ]
+      },
+      {
+        "number": 3364,
+        "title": "Concise URL instantiation.",
+        "createdAt": "2024-10-25T10:30:56Z",
+        "mergedAt": "2024-10-25T13:27:54Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3361,
+        "title": "Docs minor fix",
+        "createdAt": "2024-10-24T10:48:59Z",
+        "mergedAt": "2024-10-24T10:56:12Z",
+        "authorLogin": "karpetrosyan",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3359,
+        "title": "typo: Reading a response expose response text, not request text",
+        "createdAt": "2024-10-23T19:01:57Z",
+        "mergedAt": "2024-10-23T19:06:46Z",
+        "authorLogin": "Colin-b",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3136,
+        "title": "Warn with `stacklevel=2` to show caller of deprecation",
+        "createdAt": "2024-03-05T12:25:18Z",
+        "mergedAt": "2024-10-17T15:24:05Z",
+        "authorLogin": "hugovk",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3345,
+        "title": "Cleanup `response.elapsed` implementation.",
+        "createdAt": "2024-10-10T15:39:08Z",
+        "mergedAt": "2024-10-17T14:29:26Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 2026,
+        "title": "Dont perform implicit close/warning on `__del__`",
+        "createdAt": "2022-01-12T11:57:20Z",
+        "mergedAt": "2022-01-13T10:37:37Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "bug"
+        ]
+      },
+      {
+        "number": 3343,
+        "title": "Drop `_compat.py` module.",
+        "createdAt": "2024-10-10T13:35:27Z",
+        "mergedAt": "2024-10-12T17:11:58Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 3022,
+        "title": "Add `httpx.SSLContext` configuration.",
+        "createdAt": "2023-12-25T13:18:31Z",
+        "mergedAt": "2024-10-08T10:00:21Z",
+        "authorLogin": "karpetrosyan",
+        "authorIsBot": false,
+        "labels": [
+          "api change",
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3335,
+        "title": "Drop overloaded usage of 'verify' and 'cert'.",
+        "createdAt": "2024-10-08T11:21:05Z",
+        "mergedAt": "2024-10-10T13:17:24Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "api change",
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3329,
+        "title": "Bump the python-packages group with 5 updates",
+        "createdAt": "2024-10-01T16:12:18Z",
+        "mergedAt": "2024-10-01T17:05:20Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3050,
+        "title": "Deprecate `app=...` in favor of explicit `WSGITransport`/`ASGITransport`.",
+        "createdAt": "2024-01-11T12:57:52Z",
+        "mergedAt": "2024-02-02T13:29:41Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3325,
+        "title": "Add `httpx-ws` to third party packages.",
+        "createdAt": "2024-09-27T12:59:51Z",
+        "mergedAt": "2024-09-27T15:41:17Z",
+        "authorLogin": "T-256",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3326,
+        "title": "Add `httpx-socks` to third party packages.",
+        "createdAt": "2024-09-27T13:07:13Z",
+        "mergedAt": "2024-09-27T15:36:34Z",
+        "authorLogin": "T-256",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3323,
+        "title": "Drop `sniffio` requirement.",
+        "createdAt": "2024-09-27T09:22:24Z",
+        "mergedAt": "2024-09-27T09:55:41Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "enhancement",
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3312,
+        "title": "Clarified error when header value is None",
+        "createdAt": "2024-09-23T18:12:25Z",
+        "mergedAt": "2024-09-26T17:01:47Z",
+        "authorLogin": "nomilkinmyhome",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3314,
+        "title": "Remove deprecated 'proxies' parameter.",
+        "createdAt": "2024-09-24T15:01:29Z",
+        "mergedAt": "2024-09-26T11:01:22Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3315,
+        "title": "Remove deprecated 'app' parameter.",
+        "createdAt": "2024-09-24T15:08:27Z",
+        "mergedAt": "2024-09-24T20:52:34Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3317,
+        "title": "Drop unneccessary 'URL.raw' property",
+        "createdAt": "2024-09-24T15:24:40Z",
+        "mergedAt": "2024-09-24T16:53:13Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "1.0 proposal"
+        ]
+      },
+      {
+        "number": 3318,
+        "title": "Enable TestSuite for PRs to version branches.",
+        "createdAt": "2024-09-24T16:08:17Z",
+        "mergedAt": "2024-09-24T16:21:56Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3192,
+        "title": "Revert \"Removed leading $ from cli code blocks\"",
+        "createdAt": "2024-05-05T16:28:58Z",
+        "mergedAt": "2024-09-22T20:16:32Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 3305,
+        "title": "Add speakeasy sponsorship",
+        "createdAt": "2024-09-17T10:21:52Z",
+        "mergedAt": "2024-09-17T10:31:15Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3295,
+        "title": "Bump cryptography from 43.0.0 to 43.0.1",
+        "createdAt": "2024-09-04T00:34:43Z",
+        "mergedAt": "2024-09-04T12:24:25Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3292,
+        "title": "Bump the python-packages group across 1 directory with 8 updates",
+        "createdAt": "2024-09-01T16:39:25Z",
+        "mergedAt": "2024-09-01T17:45:25Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "python"
+        ]
+      },
+      {
+        "number": 3288,
+        "title": "Version 0.27.2.",
+        "createdAt": "2024-08-27T12:39:00Z",
+        "mergedAt": "2024-08-27T12:52:05Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3285,
+        "title": "Update CHANGELOG for 0.27.1 release date.",
+        "createdAt": "2024-08-27T10:46:36Z",
+        "mergedAt": "2024-08-27T11:27:08Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3250,
+        "title": "Improve InvalidURL error message.",
+        "createdAt": "2024-07-25T10:09:52Z",
+        "mergedAt": "2024-07-26T08:36:03Z",
+        "authorLogin": "lovelydinosaur",
+        "authorIsBot": false,
+        "labels": [
+          "user-experience"
+        ]
+      },
+      {
+        "number": 3275,
+        "title": "Version 0.27.1",
+        "createdAt": "2024-08-21T07:49:30Z",
+        "mergedAt": "2024-08-22T15:03:23Z",
+        "authorLogin": "mbeijen",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 3139,
+        "title": "Add support for zstd decoding",
+        "createdAt": "2024-03-10T10:10:49Z",
+        "mergedAt": "2024-03-21T10:17:15Z",
+        "authorLogin": "mbeijen",
+        "authorIsBot": false,
+        "labels": []
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "lovelydinosaur",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/647359?u=e576143c4bc15fc44c9bf42f04ff92f4fdc5955f&v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 2
+      },
+      {
+        "login": "cgl",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/1615150?v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 0
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": "CHANGELOG.md",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE.md",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "docs",
+        "type": "dir"
+      },
+      {
+        "path": "httpx",
+        "type": "dir"
+      },
+      {
+        "path": "mkdocs.yml",
+        "type": "file"
+      },
+      {
+        "path": "pyproject.toml",
+        "type": "file"
+      },
+      {
+        "path": "requirements.txt",
+        "type": "file"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "tests",
+        "type": "dir"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "<p align=\"center\">\n  <a href=\"https://www.python-httpx.org/\"><img width=\"350\" height=\"208\" src=\"https://raw.githubusercontent.com/encode/httpx/master/docs/img/butterfly.png\" alt='HTTPX'></a>\n</p>\n\n<p align=\"center\"><strong>HTTPX</strong> <em>- A next-generation HTTP client for Python.</em></p>\n\n<p align=\"center\">\n<a href=\"https://github.com/encode/httpx/actions\">\n    <img src=\"https://github.com/encode/httpx/workflows/Test%20Suite/badge.svg\" alt=\"Test Suite\">\n</a>\n<a href=\"https://pypi.org/project/httpx/\">\n    <img src=\"https://badge.fury.io/py/httpx.svg\" alt=\"Package version\">\n</a>\n</p>\n\nHTTPX is a fully featured HTTP client library for Python 3. It includes **an integrated command line client**, has support for both **HTTP/1.1 and HTTP/2**, and provides both **sync and async APIs**.\n\n---\n\nInstall HTTPX using pip:\n\n```shell\n$ pip install httpx\n```\n\nNow, let's get started:\n\n```pycon\n>>> import httpx\n>>> r = httpx.get('https://www.example.org/')\n>>> r\n<Response [200 OK]>\n>>> r.status_code\n200\n>>> r.headers['content-type']\n'text/html; charset=UTF-8'\n>>> r.text\n'<!doctype html>\\n<html>\\n<head>\\n<title>Example Domain</title>...'\n```\n\nOr, using the command-line client.\n\n```shell\n$ pip install 'httpx[cli]'  # The command line client is an optional dependency.\n```\n\nWhich now allows us to use HTTPX directly from the command-line...\n\n<p align=\"center\">\n  <img width=\"700\" src=\"docs/img/httpx-help.png\" alt='httpx --help'>\n</p>\n\nSending a request...\n\n<p align=\"center\">\n  <img width=\"700\" src=\"docs/img/httpx-request.png\" alt='httpx http://httpbin.org/json'>\n</p>\n\n## Features\n\nHTTPX builds on the well-established usability of `requests`, and gives you:\n\n* A broadly [requests-compatible API](https://www.python-httpx.org/compatibility/).\n* An integrated command-line client.\n* HTTP/1.1 [and HTTP/2 support](https://www.python-httpx.org/http2/).\n* Standard synchronous interface, but with [async support if you need it](https://www.python-httpx.org/async/).\n* Ability to make requests directly to [WSGI applications](https://www.python-httpx.org/advanced/transports/#wsgi-transport) or [ASGI applications](https://www.python-httpx.org/advanced/transports/#asgi-transport).\n* Strict timeouts everywhere.\n* Fully type annotated.\n* 100% test coverage.\n\nPlus all the standard features of `requests`...\n\n* International Domains and URLs\n* Keep-Alive & Connection Pooling\n* Sessions with Cookie Persistence\n* Browser-style SSL Verification\n* Basic/Digest Authentication\n* Elegant Key/Value Cookies\n* Automatic Decompression\n* Automatic Content Decoding\n* Unicode Response Bodies\n* Multipart File Uploads\n* HTTP(S) Proxy Support\n* Connection Timeouts\n* Streaming Downloads\n* .netrc Support\n* Chunked Requests\n\n## Installation\n\nInstall with pip:\n\n```shell\n$ pip install httpx\n```\n\nOr, to include the optional HTTP/2 support, use:\n\n```shell\n$ pip install httpx[http2]\n```\n\nHTTPX requires Python 3.9+.\n\n## Documentation\n\nProject documentation is available at [https://www.python-httpx.org/](https://www.python-httpx.org/).\n\nFor a run-through of all the basics, head over to the [QuickStart](https://www.python-httpx.org/quickstart/).\n\nFor more advanced topics, see the [Advanced Usage](https://www.python-httpx.org/advanced/) section, the [async support](https://www.python-httpx.org/async/) section, or the [HTTP/2](https://www.python-httpx.org/http2/) section.\n\nThe [Developer Interface](https://www.python-httpx.org/api/) provides a comprehensive API reference.\n\nTo find out about tools that integrate with HTTPX, see [Third Party Packages](https://www.python-httpx.org/third_party_packages/).\n\n## Contribute\n\nIf you want to contribute with HTTPX check out the [Contributing Guide](https://www.python-httpx.org/contributing/) to learn how to start.\n\n## Dependencies\n\nThe HTTPX project relies on these excellent libraries:\n\n* `httpcore` - The underlying transport implementation for `httpx`.\n  * `h11` - HTTP/1.1 support.\n* `certifi` - SSL certificates.\n* `idna` - Internationalized domain name support.\n* `sniffio` - Async library autodetection.\n\nAs well as these optional installs:\n\n* `h2` - HTTP/2 support. *(Optional, with `httpx[http2]`)*\n* `socksio` - SOCKS proxy support. *(Optional, with `httpx[socks]`)*\n* `rich` - Rich terminal support. *(Optional, with `httpx[cli]`)*\n* `click` - Command line client support. *(Optional, with `httpx[cli]`)*\n* `brotli` or `brotlicffi` - Decoding for \"brotli\" compressed responses. *(Optional, with `httpx[brotli]`)*\n* `zstandard` - Decoding for \"zstd\" compressed responses. *(Optional, with `httpx[zstd]`)*\n\nA huge amount of credit is due to `requests` for the API layout that\nmuch of this work follows, as well as to `urllib3` for plenty of design\ninspiration around the lower-level networking details.\n\n---\n\n<p align=\"center\"><i>HTTPX is <a href=\"https://github.com/encode/httpx/blob/master/LICENSE.md\">BSD licensed</a> code.<br/>Designed & crafted with care.</i><br/>&mdash; 🦋 &mdash;</p>\n",
+        "truncated": false
+      },
+      "contributing": {
+        "path": ".github/CONTRIBUTING.md",
+        "text": "# Contributing\n\nThank you for your interest in contributing to HTTPX.\n\nWe’re focusing our development efforts on [hip](https://github.com/encode/hip), the next version of HTTPX. It is designed to address fundamental architectural & security issues.\n\nHTTPX is entering a period of low-level maintenance, and we have limited time for triage and support. We may only be able to consider the most serious bug reports. We’re not planning further feature development for HTTPX, but contributions to hip are welcome.\n\n----\n\n## Reporting Bugs\n\nFound an issue that affects HTTPX? Please start with [a discussion](https://github.com/encode/httpx/discussions). We have limited time for triage, so we may only be able to consider the most serious bug reports. For feature requests or other contributions, please see [hip](https://github.com/encode/hip).\n\nWhen reporting a bug, include as much detail as you can:\n\n- OS platform\n- Python version\n- Installed dependencies and versions (`python -m pip freeze`)\n- A code snippet\n- The error traceback\n\nPlease reduce examples to the simplest case that demonstrates the issue. It can also help to check:\n\n- Does the issue occur with HTTP/1.1, HTTP/2, or both?\n- Does it occur with `Client`, `AsyncClient`, or both?\n- With `AsyncClient`, does it occur with `asyncio`, `trio`, or both?\n\n## Development\n\nTo start developing HTTPX create a **fork** of the\n[HTTPX repository](https://github.com/encode/httpx) on GitHub.\n\nThen clone your fork with the following command replacing `YOUR-USERNAME` with\nyour GitHub username:\n\n```shell\n$ git clone https://github.com/YOUR-USERNAME/httpx\n```\n\nYou can now install the project and its dependencies using:\n\n```shell\n$ cd httpx\n$ scripts/install\n```\n\n## Testing and Linting\n\nWe use custom shell scripts to automate testing, linting,\nand documentation building workflow.\n\nTo run the tests, use:\n\n```shell\n$ scripts/test\n```\n\n!!! warning\n    The test suite spawns testing servers on ports **8000** and **8001**.\n    Make sure these are not in use, so the tests can run properly.\n\nYou can run a single test script like this:\n\n```shell\n$ scripts/test -- tests/test_multipart.py\n```\n\nTo run the code auto-formatting:\n\n```shell\n$ scripts/lint\n```\n\nLastly, to run code checks separately (they are also run as part of `scripts/test`), run:\n\n```shell\n$ scripts/check\n```\n\n## Documenting\n\nDocumentation pages are located under the `docs/` folder.\n\nTo run the documentation site locally (useful for previewing changes), use:\n\n```shell\n$ scripts/docs\n```\n\n## Resolving Build / CI Failures\n\nOnce you've submitted your pull request, the test suite will automatically run, and the results will show up in GitHub.\nIf the test suite fails, you'll want to click through to the \"Details\" link, and try to identify why the test suite failed.\n\n<p align=\"center\" style=\"margin: 0 0 10px\">\n  <img src=\"https://raw.githubusercontent.com/encode/httpx/master/docs/img/gh-actions-fail.png\" alt='Failing PR commit status'>\n</p>\n\nHere are some common ways the test suite can fail:\n\n### Check Job Failed\n\n<p align=\"center\" style=\"margin: 0 0 10px\">\n  <img src=\"https://raw.githubusercontent.com/encode/httpx/master/docs/img/gh-actions-fail-check.png\" alt='Failing GitHub action lint job'>\n</p>\n\nThis job failing means there is either a code formatting issue or type-annotation issue.\nYou can look at the job output to figure out why it's failed or within a shell run:\n\n```shell\n$ scripts/check\n```\n\nIt may be worth it to run `$ scripts/lint` to attempt auto-formatting the code\nand if that job succeeds commit the changes.\n\n### Docs Job Failed\n\nThis job failing means the documentation failed to build. This can happen for\na variety of reasons like invalid markdown or missing configuration within `mkdocs.yml`.\n\n### Python 3.X Job Failed\n\n<p align=\"center\" style=\"margin: 0 0 10px\">\n  <img src=\"https://raw.githubusercontent.com/encode/httpx/master/docs/img/gh-actions-fail-test.png\" alt='Failing GitHub action test job'>\n</p>\n\nThis job failing means the unit tests failed or not all code paths are covered by unit tests.\n\nIf tests are failing you will see this message under the coverage report:\n\n`=== 1 failed, 435 passed, 1 skipped, 1 xfailed in 11.09s ===`\n\nIf tests succeed but coverage doesn't reach our current threshold, you will see this\nmessage under the coverage report:\n\n`FAIL Required test coverage of 100% not reached. Total coverage: 99.00%`\n\n## Releasing\n\n*This section is targeted at HTTPX maintainers.*\n\nBefore releasing a new version, create a pull request that includes:\n\n- **An update to the changelog**:\n    - We follow the format from [keepachangelog](https://keepachangelog.com/en/1.0.0/).\n    - [Compare](https://github.com/encode/httpx/compare/) `master` with the tag of the latest release, and list all entries that are of interest to our users:\n        - Things that **must** go in the changelog: added, changed, deprecated or removed features, and bug fixes.\n        - Things that **should not** go in the changelog: changes to documentation, tests or tooling.\n        - Try sorting entries in descending order of impact / importance.\n        - Keep it concise and to-the-point. 🎯\n- **A version bump**: see `__version__.py`.\n\nFor an example, see [#1006](https://github.com/encode/httpx/pull/1006).\n\nOnce the release PR is merged, create a\n[new release](https://github.com/encode/httpx/releases/new) including:\n\n- Tag version like `0.13.3`.\n- Release title `Version 0.13.3`\n- Description copied from the changelog.\n\nOnce created this release will be automatically uploaded to PyPI.\n\nIf something goes wrong with the PyPI job the release can be published using the\n`scripts/publish` script.\n\n## Development proxy setup\n\nTo test and debug requests via a proxy it's best to run a proxy server locally.\nAny server should do but HTTPCore's test suite uses\n[`mitmproxy`](https://mitmproxy.org/) which is written in Python, it's fully\nfeatured and has excellent UI and tools for introspection of requests.\n\nYou can install `mitmproxy` using `pip install mitmproxy` or [several\nother ways](https://docs.mitmproxy.org/stable/overview-installation/).\n\n`mitmproxy` does require setting up local TLS certificates for HTTPS requests,\nas its main purpose is to allow developers to inspect requests that pass through\nit. We can set them up follows:\n\n1. [`pip install trustme-cli`](https://github.com/sethmlarson/trustme-cli/).\n2. `trustme-cli -i example.org www.example.org`, assuming you want to test\nconnecting to that domain, this will create three files: `server.pem`,\n`server.key` and `client.pem`.\n3. `mitmproxy` requires a PEM file that includes the private key and the\ncertificate so we need to concatenate them:\n`cat server.key server.pem > server.withkey.pem`.\n4. Start the proxy server `mitmproxy --certs server.withkey.pem`, or use the\n[other mitmproxy commands](https://docs.mitmproxy.org/stable/) with different\nUI options.\n\nAt this point the server is ready to start serving requests, you'll need to\nconfigure HTTPX as described in the\n[proxy section](https://www.python-httpx.org/advanced/#http-proxying) and\nthe [SSL certificates section](https://www.python-httpx.org/advanced/#ssl-certificates),\nthis is where our previously generated `client.pem` comes in:\n\n```\nimport httpx\n\nssl_context = httpx.SSLContext()\nssl_context.load_verify_locations(\"/path/to/client.pem\")\n\nwith httpx.Client(proxy=\"http://127.0.0.1:8080/\", ssl_context=ssl_context) as client:\n    response = client.get(\"https://example.org\")\n    print(response.status_code)  # should print 200\n```\n\nNote, however, that HTTPS requests will only succeed to the host specified\nin the SSL/TLS certificate we generated, HTTPS requests to other hosts will\nraise an error like:\n\n```\nssl.SSLCertVerificationError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate\nverify failed: Hostname mismatch, certificate is not valid for\n'duckduckgo.com'. (_ssl.c:1108)\n```\n\nIf you want to make requests to more hosts you'll need to regenerate the\ncertificates and include all the hosts you intend to connect to in the\nseconds step, i.e.\n\n`trustme-cli -i example.org www.example.org duckduckgo.com www.duckduckgo.com`\n",
+        "truncated": false
+      },
+      "prTemplate": {
+        "path": ".github/PULL_REQUEST_TEMPLATE.md",
+        "text": "<!-- HTTPX is in low-level maintenance. Feature work is focused on https://github.com/encode/hip. -->\n\n<!-- Thanks for contributing to HTTPX! 💚\nGiven this is a project maintained by volunteers, please read this template to not waste your time, or ours! 😁 -->\n\n# Summary\n\n<!-- Write a small summary about what is happening here. -->\n\n# Checklist\n\n- [ ] I understand that this PR may be closed in case there was no previous discussion. (This doesn't apply to typos!)\n- [ ] I've added a test for each change that was introduced, and I tried as much as possible to make a single atomic change.\n- [ ] I've updated the documentation accordingly.\n",
+        "truncated": false
+      },
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/CONTRIBUTING.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/FUNDING.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/1-issue.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/test-suite.yml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": "CHANGELOG.md",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE.md",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "docs",
+      "type": "dir"
+    },
+    {
+      "path": "docs/CNAME",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced",
+      "type": "dir"
+    },
+    {
+      "path": "docs/advanced/authentication.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/clients.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/event-hooks.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/extensions.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/proxies.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/resource-limits.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/ssl.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/text-encodings.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/timeouts.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/advanced/transports.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/api.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/async.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/code_of_conduct.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/compatibility.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/contributing.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/css",
+      "type": "dir"
+    },
+    {
+      "path": "docs/css/custom.css",
+      "type": "file"
+    },
+    {
+      "path": "docs/environment_variables.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/exceptions.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/http2.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/img",
+      "type": "dir"
+    },
+    {
+      "path": "docs/img/butterfly.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/gh-actions-fail-check.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/gh-actions-fail-test.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/gh-actions-fail.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/httpx-help.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/httpx-request.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/logo.jpg",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/rich-progress.gif",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/speakeasy.png",
+      "type": "file"
+    },
+    {
+      "path": "docs/img/tqdm-progress.gif",
+      "type": "file"
+    },
+    {
+      "path": "docs/index.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/logging.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/overrides",
+      "type": "dir"
+    },
+    {
+      "path": "docs/overrides/partials",
+      "type": "dir"
+    },
+    {
+      "path": "docs/overrides/partials/nav.html",
+      "type": "file"
+    },
+    {
+      "path": "docs/quickstart.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/third_party_packages.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/troubleshooting.md",
+      "type": "file"
+    },
+    {
+      "path": "httpx",
+      "type": "dir"
+    },
+    {
+      "path": "httpx/__init__.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/__version__.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_api.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_auth.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_client.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_config.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_content.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_decoders.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_exceptions.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_main.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_models.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_multipart.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_status_codes.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports",
+      "type": "dir"
+    },
+    {
+      "path": "httpx/_transports/__init__.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports/asgi.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports/base.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports/default.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports/mock.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_transports/wsgi.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_types.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_urlparse.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_urls.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/_utils.py",
+      "type": "file"
+    },
+    {
+      "path": "httpx/py.typed",
+      "type": "file"
+    },
+    {
+      "path": "mkdocs.yml",
+      "type": "file"
+    },
+    {
+      "path": "pyproject.toml",
+      "type": "file"
+    },
+    {
+      "path": "requirements.txt",
+      "type": "file"
+    },
+    {
+      "path": "scripts",
+      "type": "dir"
+    },
+    {
+      "path": "scripts/build",
+      "type": "file"
+    },
+    {
+      "path": "scripts/check",
+      "type": "file"
+    },
+    {
+      "path": "scripts/clean",
+      "type": "file"
+    },
+    {
+      "path": "scripts/coverage",
+      "type": "file"
+    },
+    {
+      "path": "scripts/docs",
+      "type": "file"
+    },
+    {
+      "path": "scripts/install",
+      "type": "file"
+    },
+    {
+      "path": "scripts/lint",
+      "type": "file"
+    },
+    {
+      "path": "scripts/publish",
+      "type": "file"
+    },
+    {
+      "path": "scripts/sync-version",
+      "type": "file"
+    },
+    {
+      "path": "scripts/test",
+      "type": "file"
+    },
+    {
+      "path": "tests",
+      "type": "dir"
+    },
+    {
+      "path": "tests/__init__.py",
+      "type": "file"
+    },
+    {
+      "path": "tests/client",
+      "type": "dir"
+    }
+  ]
+}

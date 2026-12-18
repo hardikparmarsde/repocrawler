@@ -1,0 +1,2246 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:51.989Z",
+    "meta": {
+      "owner": "remix-run",
+      "repo": "remix",
+      "description": "The fully-stacked web framework",
+      "stars": 33496,
+      "forks": 2806,
+      "openIssues": 34,
+      "openPullRequests": 76,
+      "defaultBranch": "main",
+      "topics": [
+        "remix",
+        "web",
+        "web-application",
+        "web-development"
+      ],
+      "homepageUrl": "https://remix.run",
+      "primaryLanguage": "TypeScript",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 11409487,
+        "percent": 99.9
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 6660,
+        "percent": 0.1
+      },
+      {
+        "name": "Shell",
+        "bytes": 2357,
+        "percent": 0
+      },
+      {
+        "name": "CSS",
+        "bytes": 2262,
+        "percent": 0
+      },
+      {
+        "name": "HTML",
+        "bytes": 1327,
+        "percent": 0
+      },
+      {
+        "name": "Lua",
+        "bytes": 270,
+        "percent": 0
+      }
+    ],
+    "beginnerLabels": [],
+    "candidates": [
+      {
+        "number": 12580,
+        "title": "ContentDisposition parameter names are matched case sensitively",
+        "body": "### Reproduction\nParse a Content-Disposition header with capitalized parameter names, for example attachment with Filename set to a.txt, or form-data with Name and FILENAME parameters, using ContentDisposition.from in packages/headers. The lowercase forms parse correctly.\n\n### Expected\nParameter names match case insensitively, as HTTP parameter names are case insensitive and the content-type, set-cookie and cache-control parsers in the same package already normalize them. Filename, Name and FILENAME star forms all yield their values, so multipart upload field names and preferred filenames are preserved.\n\n### Actual\nFilename yields undefined, and form-data with capitalized Name and FILENAME loses both the field name and the filename, which also affects the multipart parser that reads them through this class.\n\nLowercasing the parameter name in the parse loop, matching content-type.ts, would fix it without touching the disposition type case. Happy to open a PR with that change, tests, and a change file.",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "amazon-yu",
+        "createdAt": "2026-12-17T10:10:41Z",
+        "updatedAt": "2026-12-17T10:10:41Z",
+        "url": "https://github.com/remix-run/remix/issues/12580",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12560,
+        "title": "Avoid passing OTP codes via chat and CLI arguments in publish-placeholder-package",
+        "body": "## Affected documentation\n- [publish-placeholder-package](https://github.com/remix-run/remix/tree/main/.agents/skills/publish-placeholder-package) — SKILL.md (lines 78, 88–92): instructs requesting the user's OTP code and passing it directly on the command line.\n\n## Observed behavior\nThe skill instructs asking the user to provide a one-time password (OTP) in chat and passing that OTP directly as a command-line argument during publishing.\n\n## Why this matters\nThis is a documentation hardening suggestion rather than a live incident report. Passing authentication tokens or OTP codes via chat prompts and CLI arguments can expose short-lived credentials in shell history, process listings, and conversation transcripts.\n\n## Suggested change\nCould the workflow be updated to rely on an interactive prompt or standard protected authentication flow (for example, letting the CLI prompt for the OTP directly in a TTY or browser-based 2FA flow) rather than collecting the OTP in chat and passing it as a CLI argument?",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Dimooyoyo",
+        "createdAt": "2026-12-15T12:59:41Z",
+        "updatedAt": "2026-12-15T12:59:41Z",
+        "url": "https://github.com/remix-run/remix/issues/12560",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12549,
+        "title": "CI: third-party GitHub Actions are referenced by tag rather than commit SHA",
+        "body": "Most workflows reference actions by tag (`actions/checkout@v6`, `pnpm/action-setup@v6`, `oven-sh/setup-bun@v2`, and others; 107 references in total). Tags can be moved after a workflow is reviewed. Pinning to a full commit SHA, with a `# vX.Y.Z` comment, keeps what runs identical to what was reviewed. The gh-aw lock workflows already do this through `actions-lock.json`.\n\nI have a CI-only PR ready that pins them with no behavior change. Would it be welcome?\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "fitzyracing1",
+        "createdAt": "2026-12-11T00:06:37Z",
+        "updatedAt": "2026-12-11T00:06:37Z",
+        "url": "https://github.com/remix-run/remix/issues/12549",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12550
+        ]
+      },
+      {
+        "number": 12542,
+        "title": "A navigation the server answers with a 5xx shows nothing, even when it sent a page",
+        "body": "### Reproduction\n\nhttps://github.com/staylor/remix-failed-navigation-repro (the default app from `npx remix@3.4.0 new`, with its home page replaced by a settings form whose save answers 500 with the form again and an alert, and a link to an action that throws; each has a twin marked `data-rmx-document`)\n\n```sh\nnpm install\nnpm start\n```\n\nOpen http://localhost:44100 in Chrome, then:\n\n1. Click **Stats**.\n2. Open http://localhost:44100 again, type a name in the first form and click **Save**.\n\n### Expected Behavior\n\nThe page the server sent, as the browser shows it for the `data-rmx-document` twins or with JavaScript off: \"Internal Server Error\" for the link, and the settings page with its alert and the typed name for the save.\n\n### Actual Behavior\n\nThe page stays as it was, and nothing tells the visitor that anything failed. Read in Chromium with Playwright:\n\n```\n                        Client navigation                       data-rmx-document, or JavaScript off\nStats (throws, 500)     Settings page stays, address is /stats  Internal Server Error\nSave (500 with a page)  Settings page stays, no alert           Settings page with the alert and the name\n```\n\n`event.finished` rejects with `Failed to resolve frame: 500`, and `navigateerror` and the runtime's `error` event fire, so an app can find out. But by default a save that failed looks like nothing happened, and the visitor may leave thinking it worked. Without JavaScript they'd have seen the alert.\n\n`defaultResolveFrame` rejects any 5xx before reading the body, which #11810 kept on purpose. What's missing is a fallback when that happens to a top-frame navigation. For a GET, the browser can load the address as a document and show whatever the server sends. For a POST, posting again isn't the runtime's call, but the HTML it already has is the page the browser would have shown.\n\nThe address staying on the page that failed is #12133. It was closed when #12240 merged, and #12240 and #12248 both say failed navigations were left for follow-up work. It still happens in 3.4.0, and the code is unchanged on `main`.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-12-10T05:37:30Z",
+        "updatedAt": "2026-12-10T05:37:30Z",
+        "url": "https://github.com/remix-run/remix/issues/12542",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12545
+        ]
+      },
+      {
+        "number": 12541,
+        "title": "Navigation keeps the previous page's values in form fields nobody touched",
+        "body": "### Reproduction\n\nhttps://github.com/staylor/remix-stale-form-values-repro (the default app from `npx remix@3.4.0 new`, with its home page replaced by an edit page for each of two albums, each listing below its form what the server sent for it)\n\n```sh\nnpm install\nnpm start\n```\n\nOpen http://localhost:44100/albums/first/edit in Chrome and click **Edit Second album** without touching the form.\n\n### Expected Behavior\n\nThe form shows the second album, as it does after a document load (the **Edit Second album, as a document load** link) or with JavaScript off.\n\n### Actual Behavior\n\nThe heading and the list below the form change to the second album, but every control keeps the first album's state. Read in Chromium with Playwright after clicking the link:\n\n```\n                Server sent                  Form shows (current / default)\nTitle           Second album                 First album / First album\nLive recording  checked                      unchecked / unchecked\nFormat          CD                           LP / LP\nNotes           Notes on the second album    Notes on the first album / Notes on the first album\n```\n\nSaving that form would write the first album's values onto the second. The controls' defaults stay as they were too, so a reset button wouldn't help. It's the same in 3.3.0, and the code is unchanged on `main`.\n\nThe frame diff keeps a control's live state whenever it differs from the incoming HTML: `shouldPreserveLiveAttribute` in `diff-dom.ts` for `value`, `checked` and `selected`, and the `<textarea>` check in `diffMatchedNode`. That's there to keep what someone typed, which is what its tests do, but it can't tell a typed value from one the previous page's HTML put there, so it keeps both.\n\nA control can tell: it has been edited when it no longer matches its own default (`value` and `defaultValue`, `checked` and `defaultChecked`, each option's `selected` and `defaultSelected`). Keeping only edited controls would still keep typed text, including when a failed save renders the same form again, and let untouched controls take the next page's values. For text inputs, checkboxes and textareas the browser already does this when the default changes; for a select it doesn't, so the check would have to be the diff's.\n\nA `data-rmx-key` per record on each form works around it, but any two pages with the same shape pair their controls by position, so an app has to know to key every one of them.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-12-10T05:37:29Z",
+        "updatedAt": "2026-12-10T05:37:29Z",
+        "url": "https://github.com/remix-run/remix/issues/12541",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12544
+        ]
+      },
+      {
+        "number": 12527,
+        "title": "Frame stream reader removes any `<template id>` from streamed frame HTML",
+        "body": "`renderFrameStream` (`@remix-run/component` 1.4.0, `src/runtime/frame.ts`) treats every `<template id>` in a frame's streamed HTML as nested-frame content, because `COMPLETE_TEMPLATE_WITH_ID_PATTERN` matches any id. An app's own templates get removed and never reach the DOM.\n\nRepro: answer a `<Frame>` with `<p>Before</p><template id=\"form\"><input></template><p>After</p>` as a `ReadableStream`. `template#form` is missing. A full document load keeps it, so a page that clones forms from a template breaks only after client navigation.\n\nA frame template's id is just `f` plus 8 random characters, so nothing reliably marks it today. Three ways to fix it, against `main`:\n\n**1. Mark frame templates with `data-rmx-frame`** (preferred, like `data-rmx-style`):\n\n```diff\n--- a/packages/component/src/runtime/frame.ts\n+++ b/packages/component/src/runtime/frame.ts\n@@ -2374,3 +2374,3 @@\n const COMPLETE_TEMPLATE_WITH_ID_PATTERN =\n-  /<template\\b[^>]*\\bid=(?:\"[^\"]+\"|'[^']+')[^>]*>[\\s\\S]*?<\\/template>/gi\n+  /<template\\b(?=[^>]*\\sdata-rmx-frame\\b)[^>]*\\bid=(?:\"[^\"]+\"|'[^']+')[^>]*>[\\s\\S]*?<\\/template>/gi\n \n--- a/packages/component/src/server/stream.ts\n+++ b/packages/component/src/server/stream.ts\n@@ -2425,3 +2425,3 @@\n           // Stream as a template element (first chunk only)\n-          let templateHtml = `<template id=\"${frameId}\">${escapeTemplateContent(html)}<!--${FRAME_TEMPLATE_END_MARKER}--></template>`\n+          let templateHtml = `<template id=\"${frameId}\" data-rmx-frame>${escapeTemplateContent(html)}<!--${FRAME_TEMPLATE_END_MARKER}--></template>`\n           if (context.signal.aborted) return\n```\n\n**2. Prefix frame ids with `rmx-`:**\n\n```diff\n--- a/packages/component/src/runtime/frame.ts\n+++ b/packages/component/src/runtime/frame.ts\n@@ -2374,3 +2374,3 @@\n const COMPLETE_TEMPLATE_WITH_ID_PATTERN =\n-  /<template\\b[^>]*\\bid=(?:\"[^\"]+\"|'[^']+')[^>]*>[\\s\\S]*?<\\/template>/gi\n+  /<template\\b[^>]*\\bid=(?:\"rmx-[^\"]+\"|'rmx-[^']+')[^>]*>[\\s\\S]*?<\\/template>/gi\n \n--- a/packages/component/src/server/stream.ts\n+++ b/packages/component/src/server/stream.ts\n@@ -811,3 +811,3 @@\n   let props = node.props\n-  let frameId = randomId('f')\n+  let frameId = randomId('rmx-f')\n \n```\n\n**3. Match the end marker the server already writes** (client-only; frame templates escape `</template` in their content):\n\n```diff\n--- a/packages/component/src/runtime/frame.ts\n+++ b/packages/component/src/runtime/frame.ts\n@@ -2374,3 +2374,3 @@\n const COMPLETE_TEMPLATE_WITH_ID_PATTERN =\n-  /<template\\b[^>]*\\bid=(?:\"[^\"]+\"|'[^']+')[^>]*>[\\s\\S]*?<\\/template>/gi\n+  /<template\\b[^>]*\\bid=(?:\"[^\"]+\"|'[^']+')[^>]*>(?:(?!<\\/template>)[\\s\\S])*?<!--rmx:template-end--><\\/template>/gi\n \n```\n\nRelated: the reader holds back the HTML from the last `<template` opening even when that template is complete, delaying the rest of the frame until the stream ends. Holding only from the first unclosed template fixes that with any of the above:\n\n```diff\n--- a/packages/component/src/runtime/frame.ts\n+++ b/packages/component/src/runtime/frame.ts\n@@ -2430,3 +2430,7 @@\n             : tail.length\n-        for (let match of tail.matchAll(/<template/gi)) pending = match.index\n+        for (let match of tail.matchAll(/<template\\b/gi)) {\n+          if (/<\\/template>/i.test(tail.slice(match.index))) continue\n+          pending = Math.min(pending, match.index)\n+          break\n+        }\n         html += tail.slice(0, pending)\n```\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "sergiodxa",
+        "createdAt": "2026-12-09T17:02:21Z",
+        "updatedAt": "2026-12-09T17:16:58Z",
+        "url": "https://github.com/remix-run/remix/issues/12527",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12528
+        ]
+      },
+      {
+        "number": 12512,
+        "title": "remix test: a failing assert.deepEqual doesn't show actual and expected",
+        "body": "## What happens\n\nWhen `assert.deepEqual` from `remix/assert` fails, `remix test` prints only the message:\n\n```ts\nimport * as assert from 'remix/assert'\nimport { describe, it } from 'remix/test'\n\ndescribe('probe', () => {\n  it('shows a diff', () => {\n    assert.deepEqual({ published: false, text: '' }, { published: false, text: undefined })\n  })\n})\n```\n\n```\n▶ probe (1.06ms) [server]\n  ✗ shows a diff (1.06ms)\n    Error: Objects not deeply equal\n          at Object.fn (…/probe.test.ts:5:12:5:12)\n```\n\nThe values are not printed, so a failure that only happens on CI (a race, a slower machine) leaves nothing to go on. `node:test` prints a diff of `actual` and `expected` for the same assertion.\n\n## Why\n\n`remix/assert` throws an `AssertionError` that carries `actual`, `expected` and `operator`. But `packages/test/src/lib/worker-results.ts` turns the error into `{ message, stack }` (`TestResult['error']` in `reporters/results.ts`), so no reporter (spec, dot, tap, files) can show them.\n\n## Expected\n\nThe failure shows `actual` and `expected` (or a diff of them), as `node:test` does, at least in the spec reporter.\n\n## Versions\n\n- `remix` 3.3.0 (`@remix-run/test` 1.2.0, `@remix-run/assert` 1.0.0)\n- Node 26.13.1, macOS; also seen on GitHub Actions `ubuntu-latest`",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "jurajkrivda",
+        "createdAt": "2026-12-05T13:40:29Z",
+        "updatedAt": "2026-12-05T13:40:35Z",
+        "url": "https://github.com/remix-run/remix/issues/12512",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12514
+        ]
+      },
+      {
+        "number": 12476,
+        "title": "href() generates URLs its own route doesn't match when a pattern starts with an optional segment",
+        "body": "### Reproduction\n\nhttps://github.com/jacklrs/remix-optional-first-segment\n\n```sh\nnpm install\nnpm test\n```\n\nCreated with `npx remix@3.3.0 new` (the `next` tag currently points to 3.0.0-rc.5). The reproduction is one added file, `app/optional-first-segment.test.ts`. Each test builds a route, calls `href()`, and requests that URL from a router containing only that route. 5 of the 11 tests fail.\n\nRemix 3.3.0, Node 26.13.1, TypeScript 7.0.2\n\n### Expected Behavior\n\nA route matches the URLs its own `href()` generates. The README shows `api(/v:version)/users` for an optional segment, so I expected `(/:lang)/blog` to match `/blog` and `/en/blog`.\n\nIf a leading optional can't work this way, an error would help, along with a docs example such as `(:lang/)blog`. All pathname examples in the README's optionals section start with static text.\n\n### Actual Behavior\n\n| Definition | Pattern | Generated URLs |\n|---|---|---|\n| `get('api(/v:version)/blog')` | `/api(/v:version)/blog` | `/api/blog` 200, `/api/v2/blog` 200 |\n| `get('(/:lang)/blog')` | `/(/:lang)/blog` | `/blog` **404**, `/en/blog` **404** |\n| `get('(:lang/)blog')` | `/(:lang/)blog` | `/blog` 200, `/en/blog` 200 |\n| `route('(/:lang)', { blog: get('/blog') })` | `/(/:lang)/blog` | `/blog` **404**, `/en/blog` **404** |\n| `route('(:lang/)', { blog: get('blog') })` | `/(:lang)/blog` | `/blog` **404**, `/en/blog` 200 |\n\nNo error is raised. The pattern gets an implicit leading `/`, so `(/:lang)/blog` requires two slashes, while `href()` returns a URL with one.\n\nJoining also strips the slash inside `(:lang/)`. `join.test.ts` asserts that, so it looks deliberate, but it means the form that works on its own doesn't work as a `route()` prefix.\n\nRunning the route-pattern source on `main` (0351741) gives the same patterns and the same matches.",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "jacklrs",
+        "createdAt": "2026-11-30T22:20:28Z",
+        "updatedAt": "2026-12-04T13:13:20Z",
+        "url": "https://github.com/remix-run/remix/issues/12476",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 11878,
+        "title": "Refactor data-schema core around inspectable schema objects",
+        "body": "## Summary\n\nRefactor `@remix-run/data-schema` so built-in schemas are plain objects we can inspect. Put the data that describes each rule on the schema object itself. Validators should read that data from the object instead of hiding it in a closure.\n\nThe schema object should be the one source of truth for validation and for tools that need to inspect a schema. Do not add a second description tree like `schema['~def']` next to the validator.\n\nThis is close to the approach Valibot uses. A schema is still a small object with a `~run` method, but it also has fields for its kind, object entries, array item, union members, wrapper source, and other options.\n\n```text\nschema object\n├── validation method\n└── rule data\n    ├── kind\n    ├── child schemas\n    └── options\n```\n\nThis would let a future `remix/data-schema/json-schema` export walk a data-schema object without making the main data-schema module import the JSON Schema converter. It should also avoid the bundle and memory cost of keeping the same data in both a closure and a separate description object.\n\n## Current and target shape\n\nToday, schema constructors close over their arguments. This works for validation, but other tools cannot see how the schema was built. For example, there is no way to inspect an object schema and find its entries or unknown-key behavior.\n\n```ts\nfunction object(entries, options) {\n  return createBuiltinSchema(function validate(value, context) {\n    // `entries` and `options` are only visible inside this closure.\n  })\n}\n```\n\nThe goal is to store this data on the schema object. The exact property names and types do not need to match this example.\n\n```ts\nfunction object(entries, options) {\n  return createBuiltinSchema({\n    kind: 'object',\n    entries,\n    unknownKeys: options?.unknownKeys ?? 'strip',\n\n    '~run'(value, context) {\n      // Validation reads `this.entries` and `this.unknownKeys`.\n    },\n  })\n}\n```\n\nSchemas will still contain functions because they still need to validate values. The important part is that the data that describes a rule is no longer available only inside a closure.\n\nWe also need to keep the exact order of composed operations. For example, these operations cannot be swapped:\n\n```ts\nnumber()\n  .transform((value) => String(value))\n  .refine((value) => value.length === 2)\n```\n\nThe schema object should describe each stage in order. A simple model might look like this:\n\n```ts\n{\n  kind: 'refine',\n  source: {\n    kind: 'transform',\n    source: { kind: 'number' },\n    transform: value => String(value),\n  },\n  predicate: value => value.length === 2,\n}\n```\n\nThe final shape is up to the implementation, but it must keep the source and order of every `pipe`, `refine`, and `transform` step.\n\n## Requirements\n\n- Keep the current public constructors, chainable methods, `Schema` type, inference helpers, parsing functions, and Standard Schema validation behavior.\n- Keep the current behavior for primitives, objects, arrays, records, tuples, maps, sets, unions, variants, optional and nullable values, defaults, lazy schemas, coercion, and form data.\n- Store each built-in schema's kind, child schemas, and options on the schema object instead of keeping them only in its validator closure.\n- Make `pipe`, `refine`, and `transform` ordered and inspectable without changing their input and output types.\n- Keep checks inspectable through their existing code and values where possible. Custom predicates and transforms may stay as functions, but the schema should make it clear that they cannot be described as plain data.\n- Keep `createSchema(validator)` working for custom schemas. Custom validators may remain opaque, but wrappers around them must keep their validation context and issue paths correct.\n- Keep the mutable path optimization for built-in schemas and the stable path objects passed to custom schemas.\n- Keep `abortEarly`, error maps, locale handling, issue order, issue paths, unknown-key modes, default factories, sparse arrays, and custom iterators ",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "mjackson",
+        "createdAt": "2026-09-15T21:28:00Z",
+        "updatedAt": "2026-12-02T18:53:58Z",
+        "url": "https://github.com/remix-run/remix/issues/11878",
+        "assignees": [
+          "mjackson"
+        ],
+        "locked": false,
+        "linkedOpenPrs": [
+          11747,
+          12106
+        ]
+      },
+      {
+        "number": 12389,
+        "title": "`@remix-run/fetch-router`: a `Middleware` gets `RequestContext<any, []>`, so it can't read what earlier middleware set, or take a handler's context",
+        "body": "### Reproduction\n\nremix 3.2.0 (`@remix-run/fetch-router` 1.0.0, `@remix-run/render-middleware` 1.1.0), TypeScript 7.0.2. `Middleware` is typed the same way on `main` ([b42a817](https://github.com/remix-run/remix/blob/b42a817e3a00ddadee82a3373441f53e41fde081/packages/fetch-router/src/lib/middleware.ts#L76-L79)).\n\n```tsx\nimport type {RemixNode} from 'remix/component'\nimport {render, Renderer} from 'remix/middleware/render'\nimport {createMiddleware, createRouter, type Middleware} from 'remix/router'\n\n// Runs after render(), and wraps the renderer render() installed.\nconst timeRendering: Middleware = (context, next) => {\n  const renderPage = context.get(Renderer)\n  if (!renderPage) throw new Error('Expected render() before timeRendering()')\n  context.set(Renderer, async (node: RemixNode, init?: ResponseInit) => {\n    const started = performance.now()\n    const response = await renderPage(node, init)\n    response.headers.set('Server-Timing', `render;dur=${performance.now() - started}`)\n    return response\n  })\n  return next()\n}\n\n// A middleware that only the not-found page needs.\nconst noStore: Middleware = async (_context, next) => {\n  const response = await next()\n  response.headers.set('Cache-Control', 'no-store')\n  return response\n}\n\nexport const router = createRouter({\n  middleware: createMiddleware(render(), timeRendering),\n  defaultHandler(context) {\n    return noStore(context, async () =>\n      context.render(<p>Not found</p>, {status: 404}),\n    )\n  },\n})\n```\n\n### Expected Behavior\n\nIt type-checks: `timeRendering` runs after `render()`, so `context.get(Renderer)` is the `RenderFunction` that `render()` installed, and `defaultHandler` can hand its context to a middleware.\n\n### Actual Behavior\n\n```\nrepro.tsx(11,39): error TS2345: Argument of type 'RemixNode' is not assignable to parameter of type 'never'.\n  Type 'undefined' is not assignable to type 'never'.\nrepro.tsx(28,20): error TS2345: Argument of type 'RequestContextWithEntries<{}, [{ key: { defaultValue?: AnyRenderer | undefined; }; value: RenderFunction; property: \"render\"; }]>' is not assignable to parameter of type 'RequestContext<any, []>'.\n  The types of 'router[routeBuilderContext]' are incompatible between these types.\n```\n\nA `Middleware` takes `RequestContext<any>`, whose entries default to `[]`. So:\n\n- Inside a middleware, `context.get(Renderer)` falls back to the key's own type, `AnyRenderer` ([`Renderer<never, never>`](https://github.com/remix-run/remix/blob/b42a817e3a00ddadee82a3373441f53e41fde081/packages/render-middleware/src/lib/render.ts#L20-L26)), whatever ran before it. A middleware that wraps the renderer can't call it without a cast.\n- A context that carries entries isn't assignable to `RequestContext<any, []>`, so a handler can't run a middleware on its own context without a cast, though [`runMiddleware()`](https://github.com/remix-run/remix/blob/b42a817e3a00ddadee82a3373441f53e41fde081/packages/fetch-router/src/lib/middleware.ts#L110-L113) takes `RequestContext<any, any>`.\n\nTwo changes would remove both casts:\n\n1. Type a `Middleware`'s argument as `RequestContext<any, any>`, as `runMiddleware()` does.\n2. Let a middleware declare the entries it reads, for example as a second type parameter (`Middleware<transform, reads>`), so `context.get(Renderer)` has the type the `render()` before it installed, and `createMiddleware()` and `createRouter()` can check that an earlier middleware provides it.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "franrios",
+        "createdAt": "2026-11-23T13:53:29Z",
+        "updatedAt": "2026-11-30T20:01:29Z",
+        "url": "https://github.com/remix-run/remix/issues/12389",
+        "assignees": [
+          "brophdawg11"
+        ],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12380,
+        "title": "[Docs]: Document subpath imports as the alternative to tsconfig path aliases",
+        "body": "### Describe what's incorrect/missing in the documentation\n\nThe [node-tsx docs](https://docs.remix.run/api/node-tsx/) and the [CLI and tooling guide](https://docs.remix.run/cli-and-tooling/#using-remix-node-tsx) say the loader doesn't apply TypeScript path aliases, but not what to use instead. Apps with nested actions end up importing `../../../../routes.ts`, and the usual fix, `paths` in `tsconfig.json`, typechecks and then fails at runtime. [Discussion #12079](https://github.com/remix-run/remix/discussions/12079) runs into the same gap in `remix test`'s server tests.\n\nNode.js [subpath imports](https://nodejs.org/api/packages.html#subpath-imports) already work everywhere Remix resolves modules:\n\n```json\n{\n  \"imports\": {\n    \"#app/*\": \"./app/*\"\n  }\n}\n```\n\n```ts\nimport { routes } from '#app/routes.ts'\n```\n\nWith remix 3.3.0, `node --import remix/node-tsx` resolves them, so the server and `remix test` server tests work. The asset server leaves them as written in browser modules and maps them in the import map, and `remix test` browser tests resolve them too.\n\nThe catch is the app template's `tsconfig.json`. With `rewriteRelativeImportExtensions: true`, every subpath import of a `.ts` or `.tsx` file fails the typecheck, even with `noEmit: true`. In an app from `npx remix new`, after adding the `imports` field above and changing `../assets.ts` to `#app/assets.ts`:\n\n```\napp/actions/controller.tsx(3,24): error TS2877: This import uses a '.ts' extension to resolve to an input TypeScript file, but will not be rewritten during emit because it is not a relative path.\n```\n\nRemoving the option fixes it, and since the template sets `noEmit`, nothing else changes.\n\nIt would help to have:\n\n- a short section in the node-tsx README showing subpath imports in place of path aliases, with the `rewriteRelativeImportExtensions` caveat\n- the same point in the CLI and tooling guide's TypeScript setup section, which is still an outline\n\n`#app/*` is the safer key for examples: Node.js 24 only accepts a `#/*` key from 24.14, and the template allows 24.3.\n\nI'll follow up with a PR for the README.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-11-23T03:52:14Z",
+        "updatedAt": "2026-11-23T03:52:14Z",
+        "url": "https://github.com/remix-run/remix/issues/12380",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12381
+        ]
+      },
+      {
+        "number": 12363,
+        "title": "Controlled date and time inputs undo what the user picks or types",
+        "body": "### Reproduction\n\nhttps://github.com/staylor/remix-controlled-date-inputs-repro (the default app from `npx remix@3.3.0 new`, with its home page replaced by three `datetime-local` inputs: controlled with a `change` handler, controlled with an `input` handler, and uncontrolled for comparison)\n\n```sh\nnpm install\nnpm start\n```\n\nOpen http://localhost:44100 in Chrome, then in each input:\n\n1. Click the month and press the up arrow.\n2. Press Backspace to clear the month, then type `09`.\n\nPicking a date from the calendar shows the first problem too. The same happens with `date`, `month`, `time` and `week` inputs.\n\n### Expected Behavior\n\nThe controlled inputs behave like the uncontrolled one: the up arrow moves the date to June, and after Backspace and `09` it reads September 10.\n\n### Actual Behavior\n\nDriven with Playwright's keyboard in Chromium, reading each input's value after each step:\n\n```\nControlled, on change  ArrowUp → 2024-05-10T20:00 | Backspace → \"2024-05-10T20:00\" | 09 → \"2024-05-10T20:00\"\nControlled, on input   ArrowUp → 2024-06-10T20:00 | Backspace → \"\"                 | 09 → \"\"\nUncontrolled           ArrowUp → 2024-06-10T20:00 | Backspace → \"\"                 | 09 → \"2024-09-10T20:00\"\n```\n\n- **With a `change` handler**, every pick and keystroke is undone. These inputs fire `input` before `change` for one interaction. The runtime puts a controlled value back after `input` when nothing re-rendered, so by the time `change` fires the old value is back, and the handler never sees the new one. Checkboxes and selects are already exempt from that restore for this reason.\n- **With an `input` handler**, as the Interactivity guide shows for controlled inputs, clearing one part of the date wipes the whole input. A date input's value is empty until every part is filled in. The handler stores `''`, and the re-render writes `''` to the input even though the input already holds it, which clears the parts still typed.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-11-20T16:03:46Z",
+        "updatedAt": "2026-11-20T16:03:46Z",
+        "url": "https://github.com/remix-run/remix/issues/12363",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12366
+        ]
+      },
+      {
+        "number": 12362,
+        "title": "staticFiles() makes filesystem calls for every page request",
+        "body": "### Reproduction\n\nhttps://github.com/staylor/remix-static-files-fs-calls-repro (the default app from `npx remix@3.3.0 new`, with a script that counts the filesystem calls `staticFiles()` makes)\n\n```sh\nnpm install\nnpm run count\n```\n\n`count-fs-calls.ts` sets up `staticFiles('./public', { index: false })` as `app/router.ts` does, in front of two page routes, and counts its `fs.promises.realpath()` and `stat()` calls for the home page, a post and a file in `public/`.\n\nThe app template and the guides put `staticFiles()` at the front of the router middleware, so it sees every `GET` and `HEAD` request, pages included. Before passing a request that isn't for a file on, it resolves the root and then the requested path. Each call runs on libuv's threadpool, four threads by default and shared with the app's other filesystem, DNS and crypto work, so under load the calls queue and every page waits on them. In a production app they waited up to 23 ms.\n\n### Expected Behavior\n\nA page request costs at most one filesystem call, and `/` none: with `index: false` and no `listFiles`, a directory can't be served.\n\n### Actual Behavior\n\n```\n/ (200): 3 filesystem calls\n  realpath(.../public)\n  realpath(.../public)\n  stat(.../public)\n/posts/hello (200): 2 filesystem calls\n  realpath(.../public)\n  realpath(.../public/posts/hello)\n/favicon.svg (200): 3 filesystem calls\n```\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-11-20T16:03:45Z",
+        "updatedAt": "2026-11-20T16:03:45Z",
+        "url": "https://github.com/remix-run/remix/issues/12362",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12365
+        ]
+      },
+      {
+        "number": 12361,
+        "title": "compression() compresses every response at Brotli quality 11",
+        "body": "### Reproduction\n\nhttps://github.com/staylor/remix-brotli-quality-repro (the default app from `npx remix@3.3.0 new`, with `compression()` in front of the router middleware and a `/list` page of about 100 KB of HTML)\n\n```sh\nnpm install\nnpm start\n```\n\nThen request the page with Brotli and with gzip:\n\n```sh\nfor encoding in br gzip br gzip; do\n  curl -s -o /dev/null -H \"Accept-Encoding: $encoding\" \\\n    -w \"$encoding: %{time_total}s, %{size_download} bytes\\n\" http://localhost:44100/list\ndone\n```\n\n`compressResponse()` passes no quality to `createBrotliCompress()`, so every response is compressed at Node's default, quality 11. That setting is meant for compressing files once ahead of time, and browsers always ask for Brotli, so every HTML page and every JavaScript module served by the asset server pays for it.\n\n### Expected Behavior\n\nCompressing a response with Brotli takes about as long as gzip, as with Express's `compression`, which defaults Brotli to quality 4.\n\n### Actual Behavior\n\nBrotli takes 60–70 ms for the 100 KB page in the reproduction, against 1.5 ms for gzip, on every request:\n\n```\nbr: 0.068911s, 4774 bytes\ngzip: 0.001720s, 12959 bytes\nbr: 0.060073s, 4774 bytes\ngzip: 0.001635s, 12959 bytes\n```\n\nIn a production app, the same setting cost 28–68 ms per page, and 323 ms for a 428 KB listing.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "staylor",
+        "createdAt": "2026-11-20T16:03:44Z",
+        "updatedAt": "2026-11-20T16:03:44Z",
+        "url": "https://github.com/remix-run/remix/issues/12361",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12364
+        ]
+      },
+      {
+        "number": 12324,
+        "title": "component: an undefined or null host prop removes its attribute on every render",
+        "body": "### Reproduction\n\nA host prop passed as `undefined` (or `null`) removes its attribute on **every** render, even when the previous value was also `undefined`. Any attribute browser code sets on that element (a third-party script, `toggleAttribute()`, an animation helper) is wiped by the next unrelated `handle.update()`.\n\nRunnable with `remix test --type browser` (Chromium) on `remix@3.2.0` / `@remix-run/component@1.2.0`:\n\n```tsx\nimport * as assert from 'remix/assert'\nimport type { Handle } from 'remix/component'\nimport { render } from 'remix/component/test'\nimport { describe, it } from 'remix/test'\n\ndescribe('undefined host props', () => {\n  it('keeps an attribute browser code set when the prop stays undefined', async (t) => {\n    let update = () => {}\n    function Box(handle: Handle) {\n      update = () => handle.update()\n      return () => <div id=\"box\" data-x={undefined} />\n    }\n    let { $, act, cleanup } = render(<Box />)\n    t.after(cleanup)\n\n    $('#box')!.setAttribute('data-x', 'set by browser code')\n    await act(() => update())\n\n    assert.equal($('#box')!.getAttribute('data-x'), 'set by browser code') // fails: null\n  })\n})\n```\n\nResults of re-rendering after browser code set `data-x`:\n\n| Rendered | `data-x` after `handle.update()` |\n| --- | --- |\n| `<div data-x={undefined} />` | removed |\n| same, plus `data-rmx-preserve-dom` and `data-rmx-preserve-attrs=\"data-x\"` | removed (those only apply to frame/navigation diffs) |\n| `<div />` (prop omitted) | kept |\n\nThe cause is in `patchHostProps` (`packages/component/src/runtime/core/props.ts`, `main` at b4185ba):\n\n```ts\nfor (let name in curr) {\n  // ...\n  if (name in next && next[name] != null) continue\n\n  let { ns, attr } = normalizeAttributeName(name, isSvg)\n  // ...\n  if (ns) dom.removeAttributeNS(ns, toLocalName(attr))\n  else dom.removeAttribute(attr)\n}\n```\n\nIt never checks whether the previous value was set, so `curr[name] == null && next[name] == null` still removes the attribute.\n\n### Expected Behavior\n\nA prop whose value did not change does not touch the DOM. `undefined` → `undefined` (or `null`) is a no-op, as it is in React, Preact and Solid, and as an omitted prop already is here. The attribute is removed only when the previous render set it, i.e. skip the removal when `curr[name] == null`.\n\n### Actual Behavior\n\nEvery render removes the attribute, so client code that owns an attribute on a component-rendered element loses it on any re-render. Apps work around it by omitting the prop with conditional spreads instead of passing `undefined`, which is easy to get wrong because the natural `attr={cond ? '' : undefined}` pattern is the one that breaks.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-11-18T17:19:23Z",
+        "updatedAt": "2026-11-18T17:19:23Z",
+        "url": "https://github.com/remix-run/remix/issues/12324",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12555
+        ]
+      },
+      {
+        "number": 12304,
+        "title": "Session flash messages can disappear across server-rendered frames",
+        "body": "## Problem\n\nSession flash messages can disappear while rendering nested frames.\n\nInternal frame requests forward credentials and independently run session middleware. With server-side storage, an earlier response can save the session and clear its incoming flashes before another frame loads them.\n\nThis means a message can be available to the outer request but missing from its frame content. Flash availability depends on the internal request sequence.\n\n## Reproduction\n\n1. A form handler calls `session.flash('message', 'Saved!')` and redirects.\n2. The destination renders a blocking frame whose source redirects to another route.\n3. The internal redirect response clears the flash from storage.\n4. The frame handler receives `undefined` for `session.get('message')`.\n\n## Expected behavior\n\nIncoming flashes remain available throughout the outer render, including nested frames, internal redirects, and streamed descendants.\n\nThe next independent browser request should no longer see them. Existing credential forwarding and authentication behavior should remain unchanged.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "brophdawg11",
+        "createdAt": "2026-11-13T21:24:27Z",
+        "updatedAt": "2026-11-14T03:48:33Z",
+        "url": "https://github.com/remix-run/remix/issues/12304",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12305
+        ]
+      },
+      {
+        "number": 12287,
+        "title": "assets: bare specifiers in `export … from` and dynamic `import()` are not rewritten",
+        "body": "### What happens\n\n`createAssetServer` rewrites a bare package specifier in a static `import` declaration to its served URL, but leaves it untouched in a re-export (`export { x } from 'pkg'`, `export * from 'pkg'`) and in a dynamic `import('pkg')`. The browser then fails with `Failed to resolve module specifier \"pkg\"`.\n\nFor re-exports the package is still resolved into the module graph (it shows up in `preloads`), only the specifier in the served code stays bare. For dynamic `import()` the package is not resolved at all.\n\n### Versions\n\n- `remix` 3.2.0, `@remix-run/assets` 1.0.2\n- Node 26.13.0, macOS\n\n### Reproduction\n\n```\nsrc/static.ts    import { waapi } from 'animejs/waapi'; export const a = waapi\nsrc/reexport.ts  export { waapi } from 'animejs/waapi'\nsrc/star.ts      export * from 'animejs/waapi'\nsrc/dynamic.ts   export const load = () => import('animejs/waapi')\n```\n\n```js\nimport { createAssetServer } from 'remix/assets'\n\nlet server = createAssetServer({\n  basePath: '/assets',\n  mounts: { app: 'src', npm: 'node_modules' },\n  rootDir: process.cwd(),\n  allowFiles: ['src/**'],\n  allowPackages: ['animejs'],\n  fingerprint: false,\n  minify: false,\n  watch: false,\n  target: { es: '2022' },\n})\n\nfor (let f of ['static', 'reexport', 'star', 'dynamic']) {\n  let entry = await server.getScriptEntry(`src/${f}.ts`)\n  let res = await server.fetch(new Request(`http://x${entry.href}`))\n  console.log(f, entry.preloads.length, await res.text())\n}\n```\n\nOutput:\n\n```\nstatic    preloads=13  import { waapi } from \"/assets/npm/animejs/dist/modules/waapi/waapi.js\";\nreexport  preloads=14  export { waapi } from \"animejs/waapi\";\nstar      preloads=14  export * from \"animejs/waapi\";\ndynamic   preloads=1   export const load = () => import(\"animejs/waapi\");\n```\n\n### Expected\n\nAll four forms get the same rewrite as the static import, and a dynamic `import()` of a package is resolved, so it can be served without adding it to the entry's preloads.\n\n### Workaround\n\nA wrapper module that uses a static import and exports a function:\n\n```ts\nimport { waapi } from 'animejs/waapi'\nexport const animate: typeof waapi.animate = (targets, params) => waapi.animate(targets, params)\n```\n\nIt is loaded lazily with a dynamic import of the wrapper's own URL from `getScriptEntry`. That means a separate entry per lazy package, just to defer one dependency.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "fff-fm-404",
+        "createdAt": "2026-11-12T16:24:21Z",
+        "updatedAt": "2026-11-12T16:24:21Z",
+        "url": "https://github.com/remix-run/remix/issues/12287",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12283,
+        "title": "`@remix-run/component`: Back restores the wrong scroll position in Safari when the page takes longer than 300 ms to load",
+        "body": "### Reproduction\n\nhttps://github.com/franrios/remix-webkit-traversal-scroll-repro, made with `npx remix@3.2.0 new` (`@remix-run/component` 1.2.0). Its second commit adds the repro: a `/list` of 60 rows whose navigations answer 500 ms late, as a slow server's would, a 3000 px `/detail` page, a one-screen `/short-detail` page, and an e2e test that scrolls the list to 800 px, opens a page and goes Back, in WebKit, Chromium and Firefox.\n\n1. `npm i`\n2. `npx playwright install webkit chromium firefox`\n3. `npm test`\n\nIn Safari: `npm start`, open http://localhost:44100/list, scroll down and click **Open detail**. Scroll the detail page a little and press Back within 300 ms of the scroll stopping, or press Back right after the detail page opens.\n\n### Expected Behavior\n\nThe list comes back at 800 px in every browser.\n\n### Actual Behavior\n\n| Test | WebKit 26.6 | Chromium 153 | Firefox 155 |\n| --- | --- | --- | --- |\n| Scroll the detail page 300 px, then Back | **300** | 800 | 800 |\n| Back right after the detail page opens | **0** | 800 | 800 |\n| Back from the short page, 500 ms after it opens | 800 | 800 | **600** |\n\nThe same steps on a Remix page restore 300 and 0 in Safari 26.6.2 on macOS and in Safari 26.5 in the iOS Simulator too, on 3.2.0 and on `main` (6ceaa9eaa).\n\nWebKit saves the window's position into the current history entry 300 ms after the page last scrolled: every scroll calls [`WebPage::pageDidScroll()`](https://github.com/WebKit/WebKit/blob/0db8b96f61ada8ab249b684ec28d951337b7cd96/Source/WebKit/WebProcess/WebPage/WebPage.cpp#L4166-L4172), and [`pageStoppedScrolling()`](https://github.com/WebKit/WebKit/blob/0db8b96f61ada8ab249b684ec28d951337b7cd96/Source/WebKit/WebProcess/WebPage/WebPage.cpp#L4178-L4183) then writes the position into whichever item is current. Only [`didCommitLoad()`](https://github.com/WebKit/WebKit/blob/0db8b96f61ada8ab249b684ec28d951337b7cd96/Source/WebKit/WebProcess/WebPage/WebPage.cpp#L8856-L8857) cancels the timer, and a same-document navigation never commits a load. An intercepted traversal makes its destination current right away, while Remix's handler only calls `event.scroll()` once the frame reload has committed. When that takes longer than 300 ms, the timer writes the detail page's position into the list's entry, and `event.scroll()` restores it. Going back right after a navigation restores 0, because that navigation's scroll reset, and `resyncWebKitScrollAfterNavigation()`'s scroll to 1 and back to 0, arm the timer too. A page without Remix, whose `navigate` handler waits 400 ms before `event.scroll()`, restores 300 and 0 in Safari and WebKit, and 800 in Chromium and Firefox.\n\nFirefox restores a traversal's position about a frame after it commits, clamped to the page still on screen, and doesn't restore again when `event.scroll()` runs. So a destination taller than the page being left comes back at that page's bottom whenever it takes longer than a frame to load.\n\nBoth are browser bugs, but a fix in Remix reaches the Safari and Firefox versions already in use: remember the window's position for each entry when the visitor leaves it, and return there after `event.scroll()` unless the visitor has scrolled since. I'll open a PR with it.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "franrios",
+        "createdAt": "2026-11-12T01:53:11Z",
+        "updatedAt": "2026-11-12T01:53:35Z",
+        "url": "https://github.com/remix-run/remix/issues/12283",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12236,
+        "title": "`@remix-run/headers`: `ContentSecurityPolicy` re-derives directive names on every build",
+        "body": "### Reproduction\n\nhttps://github.com/cr101/remix-headers-csp-init-perf\n\n```sh\ngit clone https://github.com/cr101/remix-headers-csp-init-perf\ncd remix-headers-csp-init-perf\nnpm install\nnpm start\n```\n\nThe script uses `@remix-run/headers` 1.1.0 to time building a typical 17-directive policy with `new ContentSecurityPolicy(init).toString()`. It then times the constructor's camelCase-to-hyphen key conversion on its own and prints that conversion's share of the build.\n\n### Expected Behavior\n\nBuilding a policy from an initializer object shouldn't spend time re-deriving directive names that never change. `csp()` rebuilds its policy on every HTML request because the nonce changes, so constant work in the constructor is paid on every request. A known key such as `scriptSrc` always converts to `script-src`.\n\n### Actual Behavior\n\nFor each initializer key, the constructor runs `` name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`) `` ([`packages/headers/src/lib/content-security-policy.ts`](https://github.com/remix-run/remix/blob/092c4d60d978b9be751ea3a3138dd26ad99b1e5e/packages/headers/src/lib/content-security-policy.ts#L80)). On Node 26 that conversion alone takes about 2 µs per build, 27-30% of the time for a 17-directive policy:\n\n```\nnew ContentSecurityPolicy(init).toString(): 7.32 µs\nkey conversion alone (17 keys):         2.01 µs (27% of the build)\n```\n\nLooking up known keys in a fixed table instead brings the whole build down to about 4.3 µs, with byte-identical output.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "cr101",
+        "createdAt": "2026-11-09T05:54:35Z",
+        "updatedAt": "2026-11-09T05:54:54Z",
+        "url": "https://github.com/remix-run/remix/issues/12236",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12235
+        ]
+      },
+      {
+        "number": 12157,
+        "title": "component-hmr: context.get(Provider) returns undefined after a hot update of the provider's own module",
+        "body": "### Reproduction\n\nA fresh `npx remix@3.1.0 new` app (remix 3.1.0, @remix-run/component-hmr 1.0.0, Node 24), with one module holding a context provider and its consumer:\n\n```tsx\n// app/ui/picker.tsx\nimport type { Handle, RemixNode } from 'remix/component'\n\nexport function Picker(handle: Handle<{ children?: RemixNode }, { id: string }>) {\n  return () => {\n    handle.context.set({ id: handle.id })\n    return <div>{handle.props.children}</div>\n  }\n}\n\nexport function PickerTrigger(handle: Handle) {\n  return () => {\n    let picker = handle.context.get(Picker) as { id: string } | undefined\n    return <button type=\"button\" data-picker-id={picker?.id ?? 'missing'}>Pick</button>\n  }\n}\n```\n\n```tsx\n// app/actions/repro-page.tsx, rendered by the home action\nimport { Picker, PickerTrigger } from '../ui/picker.tsx'\nimport { Document } from './document.tsx'\n\nexport function ReproPage() {\n  return () => (\n    <Document>\n      <Picker>\n        <PickerTrigger />\n      </Picker>\n    </Document>\n  )\n}\n```\n\n```sh\nPORT=44100 npm run hmr\ncurl -s localhost:44100/ | grep -o 'data-picker-id=\"[^\"]*\"'   # data-picker-id=\"s923b43a0-3\"\ntouch app/ui/picker.tsx                                          # \"hmr update app/ui/picker.tsx\"\ncurl -s localhost:44100/ | grep -o 'data-picker-id=\"[^\"]*\"'   # data-picker-id=\"missing\"\n```\n\nSaving `app/actions/repro-page.tsx` afterwards (\"hmr update app/actions/repro-page.tsx\") still renders `missing`; only a server restart recovers.\n\n### Expected Behavior\n\nAfter a hot update of `app/ui/picker.tsx`, `PickerTrigger` still finds its `Picker` ancestor through `handle.context.get(Picker)`, as it does before the update.\n\n### Actual Behavior\n\n`handle.context.get(Picker)` returns `undefined` on every request after the update, until the server restarts.\n\nThe cause, as far as I can read it: `transformComponentsForServer` turns `export function Picker` into a wrapper that delegates to the registered implementation. The update re-evaluates `picker.tsx`, so the module gets a new `Picker` wrapper, and the new `PickerTrigger` implementation passes that new wrapper to `context.get`. The tree still holds the `Picker` wrapper from the first evaluation, and the provider lookup compares by identity (`current.type === providerType`), so it never matches. Any identity check inside the module, such as `node.type === Picker`, breaks the same way. The README's \"Stable Components\" suggests a component's identity should survive updates, including references from inside its own module.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "dgmcanh",
+        "createdAt": "2026-11-02T12:13:15Z",
+        "updatedAt": "2026-11-02T12:13:15Z",
+        "url": "https://github.com/remix-run/remix/issues/12157",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12250
+        ]
+      },
+      {
+        "number": 12141,
+        "title": "[Docs]: Middleware scoping, frames and crawlers, prefetch caching, and routes in client entries",
+        "body": "### Describe what's incorrect/missing in the documentation\n\nWe got this feedback from an internal team porting an app to Remix 3.1. These came up in their code review and aren't covered in the docs or guides yet.\n\n- [ ] **Scoping middleware to pages.** Router middleware runs for every request, including `/assets/*`. Middleware that does per-request work (signing a token, setting `Cache-Control: no-store`) runs for every module a page loads. The docs should show how to scope it to pages. Related: #12124.\n\n  ```ts\n  // Runs for every asset request too\n  let router = createRouter({ middleware: [apiClient()] })\n  ```\n\n- [ ] **Frames and crawlers.** A non-blocking `Frame`'s content arrives at the end of the stream and only the browser runtime swaps it in. Crawlers that don't run scripts index the fallback, so a page's main content shouldn't sit behind a `Frame` fallback.\n\n- [ ] **Prefetching needs cacheable documents.** `data-rmx-prefetch=\"intent\"` only speeds up the click if the prefetched document can be reused. With `Cache-Control: private` or `max-age=0`, the click fetches again, and prefetching makes it slower (two requests per click). A short `private, max-age=30` made clicks noticeably faster.\n\n  ```tsx\n  <a href=\"/products/1\" data-rmx-prefetch=\"intent\">\n    Product\n  </a>\n  ```\n\n- [ ] **Importing routes in client entries.** Importing `routes.ts` in a client entry pulls the route map and route-pattern modules into the browser bundle (about 20 KB in their case). Pass the hrefs in as props instead.\n\n  ```tsx\n  // Server\n  <SignOut href={routes.auth.logout.href()} />\n  ```\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:45Z",
+        "updatedAt": "2026-10-30T15:24:45Z",
+        "url": "https://github.com/remix-run/remix/issues/12141",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12140,
+        "title": "Considering: client navigation when a link redirects to another origin",
+        "body": "This is something we're considering, and it needs a decision.\n\n### Context\n\n```tsx\n<a href=\"/login\">Sign in</a>\n```\n\n```\nGET /login\n302 Location: https://accounts.example.com/authorize?...\n```\n\nThe default frame resolver fetches with `mode: 'same-origin'`, so following a redirect to another origin rejects, and the navigation fails instead of leaving the site.\n\nAn internal team added `data-rmx-document` to their sign-in link to work around this.\n\n### What we're considering\n\n- When a navigation's fetch is redirected to another origin, fall back to a document navigation.\n- Keep the current behavior, and document that links which can redirect off-site need `data-rmx-document`.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:44Z",
+        "updatedAt": "2026-10-30T15:24:44Z",
+        "url": "https://github.com/remix-run/remix/issues/12140",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12139,
+        "title": "Considering: handling cancelled sign-ins in `finishExternalAuth()`",
+        "body": "This is something we're considering, and it needs a decision.\n\n### Context\n\nWhen a visitor cancels at the provider, the callback gets `?error=access_denied`, and `finishExternalAuth()` throws a plain `Error`:\n\n```ts\n// GET /auth/callback?error=access_denied&state=...\nawait finishExternalAuth(provider, context) // throws Error('access_denied')\n```\n\nThe app can't tell a cancelled sign-in from a failure without matching on the message.\n\nAn internal team also skipped `remix/auth` for its OAuth flow because `finishExternalAuth()` keeps the transaction in `session()`, and their app doesn't use sessions.\n\n### What we're considering\n\n- A typed error, or a result, for provider errors like `access_denied`.\n- Whether the OAuth transaction should be storable without `session()`, for example in its own cookie.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:43Z",
+        "updatedAt": "2026-10-30T15:24:43Z",
+        "url": "https://github.com/remix-run/remix/issues/12139",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12138,
+        "title": "Considering: deterministic client entry IDs in server renders",
+        "body": "This is something we're considering, and it needs a decision.\n\n### Context\n\nEach server render gives client entries random IDs, so the same page renders different HTML every time:\n\n```tsx\nlet a = await renderToString(<Page />)\nlet b = await renderToString(<Page />)\na === b // false when <Page> contains a clientEntry\n```\n\nAn internal team has a test that every guest gets the same document, and it has to strip these IDs before comparing. Content-based ETags and HTML snapshot tests run into the same thing.\n\n### What we're considering\n\nDeterministic IDs within a render. They still have to be unique across frames streamed into the same document, which is probably why they're random today.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:42Z",
+        "updatedAt": "2026-10-30T15:24:42Z",
+        "url": "https://github.com/remix-run/remix/issues/12138",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12137,
+        "title": "Considering: `logger()` default format logs query strings",
+        "body": "This is something we're considering, and it needs a decision.\n\n### Context\n\n`logger()`'s default format uses `%path`, which includes the query string:\n\n```ts\nlogger() // '[%date] %method %path %status %contentLength'\n```\n\nSo an OAuth callback is logged with its code:\n\n```\n[...] GET /auth/callback?code=abc123&state=xyz 302 0\n```\n\nWe got this from an internal team, who switched to `%pathname`.\n\n### What we're considering\n\n- Make `%pathname` the default.\n- Keep the default, and call out the risk in the logger docs.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:40Z",
+        "updatedAt": "2026-10-30T15:24:40Z",
+        "url": "https://github.com/remix-run/remix/issues/12137",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12136,
+        "title": "Considering: HTTPS for `createTestServer()` so WebKit e2e tests work with `upgrade-insecure-requests`",
+        "body": "This is something we're considering, and it needs a decision.\n\n### Context\n\nAn internal team's app sends this CSP:\n\n```\nContent-Security-Policy: default-src 'self'; upgrade-insecure-requests\n```\n\nWebKit applies `upgrade-insecure-requests` to `http://127.0.0.1` and `http://localhost`, so every asset served by `createTestServer()` is requested over https and fails to load. Playwright's `bypassCSP` doesn't prevent it. Chromium and Firefox aren't affected.\n\nAs a result, `remix test` end-to-end tests can't run in WebKit for apps that use this directive. They ran WebKit for browser tests only.\n\n### What we're considering\n\n- An https option for `createTestServer()`.\n- A note in the testing guide, for example dropping `upgrade-insecure-requests` in the test environment.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:39Z",
+        "updatedAt": "2026-10-30T15:24:39Z",
+        "url": "https://github.com/remix-run/remix/issues/12136",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12135,
+        "title": "`remix test` runs `beforeAll` and `afterAll` once per `describe` instead of once per scope",
+        "body": "### Reproduction\n\n```ts\nimport { afterAll, beforeAll, describe, it } from 'remix/test'\n\nlet log: string[] = []\n\nbeforeAll(() => log.push('top beforeAll'))\nafterAll(() => log.push('top afterAll'))\n\ndescribe('a', () => {\n  beforeAll(() => log.push('a beforeAll'))\n  it('one', () => log.push('a/one'))\n\n  describe('nested', () => {\n    it('two', () => log.push('a/nested/two'))\n  })\n})\n\ndescribe('b', () => {\n  it('three', () => log.push('b/three'))\n})\n```\n\n### Expected Behavior\n\nEach `beforeAll` and `afterAll` runs once for its scope, as in `node:test` and Vitest:\n\n```\ntop beforeAll\na beforeAll\na/one\na/nested/two\nb/three\ntop afterAll\n```\n\n### Actual Behavior\n\n```\ntop beforeAll\na beforeAll\na/one\ntop afterAll\ntop beforeAll\na beforeAll\na/nested/two\ntop afterAll\ntop beforeAll\nb/three\ntop afterAll\n```\n\nSuites are flattened, and `copyLifecycleHooks()` copies the parent's `beforeAll`/`afterAll` into every suite. A top-level `afterAll(() => server.close())` closes the server after the first `describe`.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:38Z",
+        "updatedAt": "2026-10-30T15:24:38Z",
+        "url": "https://github.com/remix-run/remix/issues/12135",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12156
+        ]
+      },
+      {
+        "number": 12134,
+        "title": "Stopping a navigation mid-stream leaves client entries with stale props",
+        "body": "### Reproduction\n\n1. A page renders a `clientEntry` with props from the server.\n2. Navigate to another page whose response streams the document's HTML and then stays open.\n3. Call `window.stop()` after Remix applies the new HTML, but before it gives client entries their new props.\n\nWe got this from an internal team that has a repro test (it holds the response stream open after the document's HTML, then calls `window.stop()`). We'll add it here.\n\n### Expected Behavior\n\nEither client entries get the new props for the HTML that was applied, or the navigation rolls back.\n\n### Actual Behavior\n\nThe DOM shows the new page while each client entry keeps its old props. It doesn't re-render, because its virtual DOM still matches what it last rendered. Neither the app nor the client entry can tell this happened.\n\n*Generated by an AI agent on behalf of Brooks Lybrand. Model: Claude Opus 5.5; reasoning: unknown.*\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-30T15:24:37Z",
+        "updatedAt": "2026-10-30T15:24:37Z",
+        "url": "https://github.com/remix-run/remix/issues/12134",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12093,
+        "title": "@remix-run/headers does not contain Fetch Metadata Request Headers",
+        "body": "The headers package does not contain the [four Fetch Metadata headers](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Fetch_metadata). \n\nI searched open issues and open discussions for \"sec-fetch\" and didn't see anything. ",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Arlen22",
+        "createdAt": "2026-10-26T22:49:11Z",
+        "updatedAt": "2026-10-26T22:50:17Z",
+        "url": "https://github.com/remix-run/remix/issues/12093",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12221
+        ]
+      },
+      {
+        "number": 12087,
+        "title": "Remix Guide: (15) Production",
+        "body": "",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-26T19:41:53Z",
+        "updatedAt": "2026-10-26T19:43:06Z",
+        "url": "https://github.com/remix-run/remix/issues/12087",
+        "assignees": [
+          "brookslybrand"
+        ],
+        "locked": false,
+        "linkedOpenPrs": [
+          12094
+        ]
+      },
+      {
+        "number": 12091,
+        "title": "Remix Guide: (10) Auth, Sessions, and Security",
+        "body": "",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-26T19:42:30Z",
+        "updatedAt": "2026-10-26T19:42:30Z",
+        "url": "https://github.com/remix-run/remix/issues/12091",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12089,
+        "title": "Remix Guide: (12) Errors and Cancellation",
+        "body": "",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-26T19:42:02Z",
+        "updatedAt": "2026-10-26T19:42:02Z",
+        "url": "https://github.com/remix-run/remix/issues/12089",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 12088,
+        "title": "Remix Guide: (14) CLI and Tooling",
+        "body": "",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "brookslybrand",
+        "createdAt": "2026-10-26T19:41:58Z",
+        "updatedAt": "2026-10-26T19:41:58Z",
+        "url": "https://github.com/remix-run/remix/issues/12088",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 11974,
+        "title": "assets: compiled .ts/.tsx modules keep their source extension in URLs, so static hosts serve them with a non-JavaScript MIME type",
+        "body": "`remix/assets` serves compiled browser modules at URLs that keep their source extension (`/assets/app/actions/public/entry.ts`, `.../prompt-button.tsx`). The asset server itself sends the right `Content-Type`, so this works while it's serving. But as soon as those files are served by anything that infers MIME types from the extension (static hosts like GitHub Pages or S3, a CDN, nginx, `python -m http.server`), they get the type registered for that extension, not JavaScript: `.ts` is registered as `video/mp2t` (MPEG transport stream), and `.tsx` typically falls back to `application/octet-stream`. Browsers enforce strict MIME checking for module scripts, so the modules are refused and nothing hydrates.\n\n### Reproduction\n\nStarting from a fresh app (`remix@3.0.0`, Node 24.16):\n\n```sh\nnpx remix@latest new ts-mime-repro\ncd ts-mime-repro\nnpm i\n```\n\nAdd `export.ts`, which writes the home page and the assets it references to `dist/`:\n\n```ts\nimport * as fs from 'node:fs/promises'\nimport * as path from 'node:path'\n\nimport { router } from './app/router.ts'\n\nlet html = await (await router.fetch('http://localhost/')).text()\nawait write('index.html', html)\n\nlet urls = new Set(html.match(/\\/assets\\/[^\"]+\\.(?:js|ts|tsx)(?=\")/g))\nfor (let url of urls) {\n  await write(decodeURIComponent(url).slice(1), await (await router.fetch(`http://localhost${url}`)).text())\n}\n\nconsole.log(`Wrote index.html and ${urls.size} assets to dist/`)\n\nasync function write(file: string, content: string) {\n  await fs.mkdir(path.dirname(`dist/${file}`), { recursive: true })\n  await fs.writeFile(`dist/${file}`, content)\n}\n```\n\nThen export and serve it with any static file server:\n\n```sh\nNODE_ENV=production node --import remix/node-tsx export.ts\npython3 -m http.server 8000 -d dist\n```\n\n```\n$ curl -sI localhost:8000/assets/app/actions/public/entry.ts | grep -i content-type\nContent-type: video/mp2t\n$ curl -sI localhost:8000/assets/app/actions/public/prompt-button.tsx | grep -i content-type\nContent-type: application/octet-stream\n```\n\nOpen http://localhost:8000.\n\n### Expected Behavior\n\nThe page hydrates, the same as it does when the asset server serves it.\n\nCompiled script assets are JavaScript, so I'd expect them to be served at `.js` URLs (e.g. `/assets/app/actions/public/entry.js`, or `entry.@<hash>.js` with fingerprinting), so they work on any host without special MIME configuration.\n\n### Actual Behavior\n\nBoth modules are refused (Chrome 152):\n\n```\nFailed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"video/mp2t\". Strict MIME type checking is enforced for module scripts per HTML spec.\nFailed to load module script: Expected a JavaScript-or-Wasm module script but the server responded with a MIME type of \"application/octet-stream\". Strict MIME type checking is enforced for module scripts per HTML spec.\n```\n\n#### Why this is awkward to work around in the app\n\nRenaming the files on export (e.g. `entry.ts` → `entry.ts.js`) means rewriting every reference to them, and those references live in more than one place:\n\n- In the HTML: the entry `<script src>`, `<link rel=\"modulepreload\">` hrefs, import map values, and client entry `moduleUrl`s in the hydration data.\n- Inside compiled modules, without fingerprinting: relative imports between app modules are left as authored. A module that imports `./calculator-state.ts` compiles to `from\"./calculator-state.ts\"`, while npm imports *are* rewritten to absolute `/assets/npm/....js` URLs.\n\nWith `fingerprint: true` the second case goes away, since imports resolve through the import map, so only the HTML needs rewriting. But that only works because of how fingerprinting happens to resolve imports. Without it, an export script has to rewrite the import specifiers in minified output. This workaround is running in production for https://mjackson.me today: [scripts/build.ts](https://github.com/mjackson/mjackson.me/blob/main/scripts/build.ts).\n\n#### Possible fix\n\n- Serve compiled `.",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "mjackson",
+        "createdAt": "2026-10-07T05:53:14Z",
+        "updatedAt": "2026-10-07T05:53:14Z",
+        "url": "https://github.com/remix-run/remix/issues/11974",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 12578,
+        "title": "Tighten guides, promote warnings, and update Node server examples to serve()",
+        "createdAt": "2026-12-16T22:28:52Z",
+        "mergedAt": "2026-12-16T22:34:56Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12576,
+        "title": "Use constant-time comparison for OAuth state in finishExternalAuth()",
+        "createdAt": "2026-12-16T19:37:37Z",
+        "mergedAt": "2026-12-16T21:43:38Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12575,
+        "title": "Validate keys in Memcache client before writing commands",
+        "createdAt": "2026-12-16T19:37:32Z",
+        "mergedAt": "2026-12-16T21:30:34Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12482,
+        "title": "Add button mixin",
+        "createdAt": "2026-12-02T06:23:08Z",
+        "mergedAt": "2026-12-04T05:32:50Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12505,
+        "title": "Clean up record-store view transitions and docs styles/build performance",
+        "createdAt": "2026-12-04T21:01:10Z",
+        "mergedAt": "2026-12-04T21:08:06Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12509,
+        "title": "Fix guide correctness issues and resolve scriptEntry per request",
+        "createdAt": "2026-12-04T23:16:10Z",
+        "mergedAt": "2026-12-04T23:31:31Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12507,
+        "title": "fs: fix file descriptor leaks in openLazyFile() streams",
+        "createdAt": "2026-12-04T22:22:54Z",
+        "mergedAt": "2026-12-04T23:51:37Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12508,
+        "title": "fix(data-table): brand operator-created predicates to prevent predicate spoofing",
+        "createdAt": "2026-12-04T22:35:45Z",
+        "mergedAt": "2026-12-05T03:06:16Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12517,
+        "title": "fix(assets): rewrite all occurrences of repeated CSS url() placeholders",
+        "createdAt": "2026-12-07T06:10:43Z",
+        "mergedAt": "2026-12-07T23:28:03Z",
+        "authorLogin": "willnie9",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12278,
+        "title": "Add tooltip primitive to @remix-run/ui",
+        "createdAt": "2026-11-11T20:11:36Z",
+        "mergedAt": "2026-12-08T04:39:22Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12521,
+        "title": "html-template: optimize escaping and interpolation performance",
+        "createdAt": "2026-12-08T20:11:05Z",
+        "mergedAt": "2026-12-08T21:58:34Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12522,
+        "title": "Improve component browser rendering and mixin performance",
+        "createdAt": "2026-12-08T22:07:34Z",
+        "mergedAt": "2026-12-09T02:30:02Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12518,
+        "title": "Export the ContextKey type from fetch-router",
+        "createdAt": "2026-12-07T15:31:19Z",
+        "mergedAt": "2026-12-09T15:49:31Z",
+        "authorLogin": "imssurya",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12526,
+        "title": "Reduce component client bundle size after #12522",
+        "createdAt": "2026-12-09T16:44:51Z",
+        "mergedAt": "2026-12-09T21:34:44Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12532,
+        "title": "perf(component): optimize mixin runtime and harden lifecycle edge cases",
+        "createdAt": "2026-12-10T02:18:32Z",
+        "mergedAt": "2026-12-10T02:46:35Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12529,
+        "title": "Add pure-TS formal verification model checker and initial package models",
+        "createdAt": "2026-12-10T01:50:33Z",
+        "mergedAt": "2026-12-10T02:51:54Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12530,
+        "title": "Fix frame reload disposal, re-entrancy, and pre-abort edge cases",
+        "createdAt": "2026-12-10T02:11:53Z",
+        "mergedAt": "2026-12-10T03:06:21Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12531,
+        "title": "Cancel abandoned downstream response body when middleware throws",
+        "createdAt": "2026-12-10T02:17:49Z",
+        "mergedAt": "2026-12-10T03:06:55Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12533,
+        "title": "Delete original session ID when destroyed after regenerateId(false)",
+        "createdAt": "2026-12-10T02:20:06Z",
+        "mergedAt": "2026-12-10T03:07:18Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12534,
+        "title": "Serialize concurrent sibling savepoints in Database.transaction()",
+        "createdAt": "2026-12-10T02:23:27Z",
+        "mergedAt": "2026-12-10T03:07:43Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12537,
+        "title": "Optimize custom mixin lifecycle dispatch and direct HTML string attributes",
+        "createdAt": "2026-12-10T03:51:27Z",
+        "mergedAt": "2026-12-10T04:14:30Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12539,
+        "title": "Add formal server lifecycle models and fix node-fetch-server edge cases",
+        "createdAt": "2026-12-10T04:54:42Z",
+        "mergedAt": "2026-12-10T05:21:12Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12540,
+        "title": "perf(component): batch mixin commit ops, monomorphic lifecycle events, and coalesced updates",
+        "createdAt": "2026-12-10T05:20:25Z",
+        "mergedAt": "2026-12-10T05:42:01Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12456,
+        "title": "Create foreignObject in the SVG namespace",
+        "createdAt": "2026-11-26T08:27:43Z",
+        "mergedAt": "2026-12-10T16:08:02Z",
+        "authorLogin": "kuboon",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12548,
+        "title": "Bound and share css() rule cache across browser and server renders",
+        "createdAt": "2026-12-10T15:56:27Z",
+        "mergedAt": "2026-12-10T16:37:54Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 11973,
+        "title": "Fix asset file matcher treating the root directory name as glob syntax",
+        "createdAt": "2026-10-06T14:30:39Z",
+        "mergedAt": "2026-12-10T21:32:28Z",
+        "authorLogin": "Kshot3000",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12551,
+        "title": "Add preferStablePlacement option to @remix-run/ui anchor",
+        "createdAt": "2026-12-11T03:35:12Z",
+        "mergedAt": "2026-12-11T03:47:31Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12552,
+        "title": "fix(component): handle prefetch intent mutation, named-frame lifecycle, and visited nested frames",
+        "createdAt": "2026-12-11T15:43:01Z",
+        "mergedAt": "2026-12-11T16:56:21Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12553,
+        "title": "perf(component): reduce slot and listener allocations when mounting mixins",
+        "createdAt": "2026-12-11T23:47:55Z",
+        "mergedAt": "2026-12-12T00:12:17Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12546,
+        "title": "fix(component): avoid retaining unmounted components in cached abort errors",
+        "createdAt": "2026-12-10T14:17:00Z",
+        "mergedAt": "2026-12-12T00:36:09Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12524,
+        "title": "Add autocomplete primitive to @remix-run/ui",
+        "createdAt": "2026-12-09T04:53:21Z",
+        "mergedAt": "2026-12-14T04:30:06Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12535,
+        "title": "Document the single shared rmx cascade layer in the rendering guide",
+        "createdAt": "2026-12-10T02:25:54Z",
+        "mergedAt": "2026-12-14T18:43:29Z",
+        "authorLogin": "brevitywithorion",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12374,
+        "title": "Clarify how streamed Frames appear without JavaScript",
+        "createdAt": "2026-11-21T01:12:17Z",
+        "mergedAt": "2026-12-14T19:43:28Z",
+        "authorLogin": "wozhenbang2004",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12375,
+        "title": "Fix queued UserCard requests across rerenders",
+        "createdAt": "2026-11-21T01:12:23Z",
+        "mergedAt": "2026-12-14T19:43:33Z",
+        "authorLogin": "wozhenbang2004",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12559,
+        "title": "Fix node-hmr restart hang on graceful child shutdown",
+        "createdAt": "2026-12-15T04:50:29Z",
+        "mergedAt": "2026-12-15T04:59:34Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12561,
+        "title": "Fix 406 supported encodings message in compressResponse()",
+        "createdAt": "2026-12-15T17:11:37Z",
+        "mergedAt": "2026-12-15T17:17:36Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12562,
+        "title": "Fix stateful RegExp origin matching in csrf-middleware",
+        "createdAt": "2026-12-15T17:56:36Z",
+        "mergedAt": "2026-12-15T18:46:00Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12563,
+        "title": "fix(static-middleware): allow files starting with .. inside root",
+        "createdAt": "2026-12-15T17:56:53Z",
+        "mergedAt": "2026-12-15T18:46:06Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12557,
+        "title": "Stop prefetching script elements that frame navigation never loads",
+        "createdAt": "2026-12-14T19:38:59Z",
+        "mergedAt": "2026-12-15T19:43:22Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12564,
+        "title": "fix(assert): handle Error constructor in toThrow and primitives in toHaveProperty",
+        "createdAt": "2026-12-15T18:39:11Z",
+        "mergedAt": "2026-12-15T20:08:11Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12566,
+        "title": "Harden and trim package test suites and update write-tests skill",
+        "createdAt": "2026-12-15T18:44:04Z",
+        "mergedAt": "2026-12-15T21:23:58Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12568,
+        "title": "Harden and trim demo, docs, and scripts test suites",
+        "createdAt": "2026-12-15T21:21:19Z",
+        "mergedAt": "2026-12-15T21:40:02Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12519,
+        "title": "Add album previews and a now-playing player to the record-store demo",
+        "createdAt": "2026-12-07T21:08:02Z",
+        "mergedAt": "2026-12-15T22:04:38Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12569,
+        "title": "Improve component HMR detection of non-component PascalCase exports",
+        "createdAt": "2026-12-15T21:56:21Z",
+        "mergedAt": "2026-12-15T23:01:17Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12543,
+        "title": "Serve node-hmr browser HMR events via fetch handler and support publicUrl",
+        "createdAt": "2026-12-10T05:43:07Z",
+        "mergedAt": "2026-12-15T23:54:27Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12571,
+        "title": "Fix node-hmr missing recovery edits in subdirectories after a load crash",
+        "createdAt": "2026-12-16T00:01:41Z",
+        "mergedAt": "2026-12-16T00:36:52Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12572,
+        "title": "Check process.connected in node-hmr reportModuleLoadFailed",
+        "createdAt": "2026-12-16T00:51:48Z",
+        "mergedAt": "2026-12-16T01:06:16Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12573,
+        "title": "Fix component-hmr test timeouts on macOS WebKit CI",
+        "createdAt": "2026-12-16T06:09:37Z",
+        "mergedAt": "2026-12-16T06:17:32Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12502,
+        "title": "Add bun-hmr package",
+        "createdAt": "2026-12-04T05:33:21Z",
+        "mergedAt": "2026-12-16T07:29:07Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12567,
+        "title": "feat(component): add toMixin protocol for mixable objects",
+        "createdAt": "2026-12-15T19:39:44Z",
+        "mergedAt": "2026-12-16T17:49:37Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12574,
+        "title": "Complete and consolidate 3.5.0 release notes",
+        "createdAt": "2026-12-16T17:38:56Z",
+        "mergedAt": "2026-12-16T17:59:49Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12503,
+        "title": "Release v3.5.0",
+        "createdAt": "2026-12-04T05:33:46Z",
+        "mergedAt": "2026-12-16T19:55:15Z",
+        "authorLogin": "remix-run-bot",
+        "authorIsBot": true,
+        "labels": []
+      },
+      {
+        "number": 12570,
+        "title": "Support arrow-function components in @remix-run/component-hmr",
+        "createdAt": "2026-12-15T23:57:41Z",
+        "mergedAt": "2026-12-16T00:19:19Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12565,
+        "title": "Fix CommonJS TypeScript files with type-only imports/exports in node-tsx",
+        "createdAt": "2026-12-15T18:41:25Z",
+        "mergedAt": "2026-12-15T20:08:16Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12558,
+        "title": "Use serve() in HMR proxy servers",
+        "createdAt": "2026-12-15T02:12:35Z",
+        "mergedAt": "2026-12-15T05:31:28Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 11985,
+        "title": "Handle empty slices as empty content",
+        "createdAt": "2026-10-12T22:22:04Z",
+        "mergedAt": "2026-12-10T17:33:32Z",
+        "authorLogin": "mtso",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12536,
+        "title": "Add formal navigation model and fix navigation interception edge cases",
+        "createdAt": "2026-12-10T03:48:53Z",
+        "mergedAt": "2026-12-10T04:35:02Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12510,
+        "title": "Add FastResponse and direct body reads to node-fetch-server",
+        "createdAt": "2026-12-05T03:15:05Z",
+        "mergedAt": "2026-12-08T20:02:57Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12342,
+        "title": "Include stacked PRs in post-release comments and roadmap archiving",
+        "createdAt": "2026-11-19T05:15:53Z",
+        "mergedAt": "2026-11-19T05:25:07Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12343,
+        "title": "Remove the Remix 3 heading from the README",
+        "createdAt": "2026-11-19T05:27:01Z",
+        "mergedAt": "2026-11-19T05:36:57Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12345,
+        "title": "Remove the flaky browser HMR state test",
+        "createdAt": "2026-11-19T06:40:14Z",
+        "mergedAt": "2026-11-19T06:47:47Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12349,
+        "title": "Limit PR preview builds to package changes",
+        "createdAt": "2026-11-19T17:41:50Z",
+        "mergedAt": "2026-11-19T17:55:24Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12348,
+        "title": "Keep an empty string child in place after hydration",
+        "createdAt": "2026-11-19T16:05:28Z",
+        "mergedAt": "2026-11-19T19:23:48Z",
+        "authorLogin": "staylor",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12352,
+        "title": "Fix the styling card's button hover and the cookie README",
+        "createdAt": "2026-11-19T19:03:06Z",
+        "mergedAt": "2026-11-19T19:45:49Z",
+        "authorLogin": "staylor",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12355,
+        "title": "Serve the docs home page and API overview as markdown",
+        "createdAt": "2026-11-19T19:53:27Z",
+        "mergedAt": "2026-11-19T19:57:41Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12356,
+        "title": "Skip stale PR preview cleanup test on Windows",
+        "createdAt": "2026-11-19T21:11:32Z",
+        "mergedAt": "2026-11-19T21:23:19Z",
+        "authorLogin": "brookslybrand",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12295,
+        "title": "Add best-effort traversal scroll restoration for WebKit and Firefox",
+        "createdAt": "2026-11-12T22:17:59Z",
+        "mergedAt": "2026-11-20T18:32:31Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12369,
+        "title": "Make asset file change tests deterministic",
+        "createdAt": "2026-11-20T18:27:47Z",
+        "mergedAt": "2026-11-20T18:35:03Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12350,
+        "title": "Prevent and recover from WebKit history quota failures",
+        "createdAt": "2026-11-19T18:10:06Z",
+        "mergedAt": "2026-11-20T19:42:01Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12370,
+        "title": "Document browser support and add compatibility fallbacks",
+        "createdAt": "2026-11-20T20:52:49Z",
+        "mergedAt": "2026-11-20T21:13:03Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12373,
+        "title": "Preserve accepted schema output keys",
+        "createdAt": "2026-11-20T21:47:22Z",
+        "mergedAt": "2026-11-20T21:55:52Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12371,
+        "title": "Expand shared browser CI coverage",
+        "createdAt": "2026-11-20T21:00:32Z",
+        "mergedAt": "2026-11-20T22:14:58Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12378,
+        "title": "Test component HMR behavior instead of transform output",
+        "createdAt": "2026-11-23T00:21:39Z",
+        "mergedAt": "2026-11-23T00:30:48Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12392,
+        "title": "Enable shared browser coverage for component HMR",
+        "createdAt": "2026-11-23T15:11:51Z",
+        "mergedAt": "2026-11-23T16:35:39Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12391,
+        "title": "Enable Firefox CI coverage for component tests",
+        "createdAt": "2026-11-23T15:03:56Z",
+        "mergedAt": "2026-11-23T16:55:53Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12390,
+        "title": "Speed up browser test runs",
+        "createdAt": "2026-11-23T14:35:27Z",
+        "mergedAt": "2026-11-23T17:02:54Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12393,
+        "title": "Allow more time for component HMR test fixtures to start",
+        "createdAt": "2026-11-23T17:28:24Z",
+        "mergedAt": "2026-11-23T17:44:29Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12394,
+        "title": "Start HMR hydration timeout after the reloaded page loads",
+        "createdAt": "2026-11-23T18:17:10Z",
+        "mergedAt": "2026-11-23T18:23:13Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12395,
+        "title": "Prevent the docs shell test from navigating its iframe",
+        "createdAt": "2026-11-23T19:14:31Z",
+        "mergedAt": "2026-11-23T19:17:39Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12384,
+        "title": "Send the page being left as the referrer of a navigation request",
+        "createdAt": "2026-11-23T04:09:06Z",
+        "mergedAt": "2026-11-23T20:39:41Z",
+        "authorLogin": "benjaminsehl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12385,
+        "title": "Keep boolean attributes given an empty string present in the browser",
+        "createdAt": "2026-11-23T04:09:09Z",
+        "mergedAt": "2026-11-23T21:03:28Z",
+        "authorLogin": "benjaminsehl",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12344,
+        "title": "Add Portal component",
+        "createdAt": "2026-11-19T06:17:29Z",
+        "mergedAt": "2026-11-23T22:07:58Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12399,
+        "title": "Improve source map coverage for component HMR transforms",
+        "createdAt": "2026-11-24T00:39:35Z",
+        "mergedAt": "2026-11-24T00:47:23Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12398,
+        "title": "Reduce the component client runtime footprint",
+        "createdAt": "2026-11-24T00:09:15Z",
+        "mergedAt": "2026-11-24T01:02:12Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12402,
+        "title": "Account for injected HMR setup code in asset source maps",
+        "createdAt": "2026-11-24T03:04:16Z",
+        "mergedAt": "2026-11-24T03:13:34Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12396,
+        "title": "Fix fixed-position anchor surfaces inside positioned ancestors",
+        "createdAt": "2026-11-23T22:32:49Z",
+        "mergedAt": "2026-11-24T04:19:54Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12403,
+        "title": "Find frames and client entries in one hydration pass",
+        "createdAt": "2026-11-24T05:01:41Z",
+        "mergedAt": "2026-11-24T05:07:33Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12405,
+        "title": "Load CSS rules with the css mixin and preserve edits to uncontrolled inputs",
+        "createdAt": "2026-11-24T05:11:09Z",
+        "mergedAt": "2026-11-24T05:22:34Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12404,
+        "title": "Improve component HMR support for JavaScript binding semantics",
+        "createdAt": "2026-11-24T05:06:47Z",
+        "mergedAt": "2026-11-24T05:28:14Z",
+        "authorLogin": "markdalgleish",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12407,
+        "title": "Make frame updates smaller and speed up reordered client entries",
+        "createdAt": "2026-11-24T05:38:24Z",
+        "mergedAt": "2026-11-24T05:53:31Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12408,
+        "title": "Keep the frame renderer out of standalone navigation helpers",
+        "createdAt": "2026-11-24T06:11:12Z",
+        "mergedAt": "2026-11-24T06:22:42Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12409,
+        "title": "Skip repeated searches for missing child types",
+        "createdAt": "2026-11-24T06:15:35Z",
+        "mergedAt": "2026-11-24T06:23:44Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12410,
+        "title": "Skip empty hydration work and keep data for slower frames",
+        "createdAt": "2026-11-24T06:39:04Z",
+        "mergedAt": "2026-11-24T06:57:24Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12411,
+        "title": "Apply frame import maps without copying installed entries",
+        "createdAt": "2026-11-24T06:44:05Z",
+        "mergedAt": "2026-11-24T06:59:57Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12413,
+        "title": "Share mounting and updates in the component renderer",
+        "createdAt": "2026-11-24T07:18:16Z",
+        "mergedAt": "2026-11-24T07:39:58Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12388,
+        "title": "fix(component): prefer native formdata snapshot in frame form navigation",
+        "createdAt": "2026-11-23T12:11:38Z",
+        "mergedAt": "2026-11-24T15:48:06Z",
+        "authorLogin": "willnie9",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12415,
+        "title": "Fix combobox keyboard handling during IME composition",
+        "createdAt": "2026-11-24T15:51:38Z",
+        "mergedAt": "2026-11-24T16:17:22Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12346,
+        "title": "Expand the bookstore catalog and improve image loading and cart flows",
+        "createdAt": "2026-11-19T15:47:25Z",
+        "mergedAt": "2026-11-24T16:25:26Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12417,
+        "title": "Load the portal renderer with Portal",
+        "createdAt": "2026-11-24T16:02:54Z",
+        "mergedAt": "2026-11-24T16:41:39Z",
+        "authorLogin": "mjackson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12422,
+        "title": "Fix MIME detection for unknown extensions",
+        "createdAt": "2026-11-24T17:52:18Z",
+        "mergedAt": "2026-11-24T17:58:58Z",
+        "authorLogin": "brophdawg11",
+        "authorIsBot": false,
+        "labels": []
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "brophdawg11",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/1609022?v=4",
+        "reviewsLast30d": 8,
+        "mergesLast30d": 28
+      },
+      {
+        "login": "mjackson",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/92839?u=2727b5ab382f6b2f3be84a257c2dcdc50243d78f&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 32
+      },
+      {
+        "login": "markdalgleish",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/696693?u=e1e15b2629838f78c6aa17acc618a3ebc667e26a&v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 20
+      },
+      {
+        "login": "brookslybrand",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/12396812?u=6d920f59e04b92858363b5d291a173ed248306bd&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 20
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".agents",
+        "type": "dir"
+      },
+      {
+        "path": ".codex",
+        "type": "dir"
+      },
+      {
+        "path": ".env.example",
+        "type": "file"
+      },
+      {
+        "path": ".gitattributes",
+        "type": "file"
+      },
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".nvmrc",
+        "type": "file"
+      },
+      {
+        "path": ".oxlintrc.json",
+        "type": "file"
+      },
+      {
+        "path": ".vscode",
+        "type": "dir"
+      },
+      {
+        "path": "AGENTS.md",
+        "type": "file"
+      },
+      {
+        "path": "CLAUDE.md",
+        "type": "file"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE",
+        "type": "file"
+      },
+      {
+        "path": "MAINTAINING.md",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "SECURITY.md",
+        "type": "file"
+      },
+      {
+        "path": "cspell.yml",
+        "type": "file"
+      },
+      {
+        "path": "decisions",
+        "type": "dir"
+      },
+      {
+        "path": "demos",
+        "type": "dir"
+      },
+      {
+        "path": "docs",
+        "type": "dir"
+      },
+      {
+        "path": "oxfmt.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "package.json",
+        "type": "file"
+      },
+      {
+        "path": "packages",
+        "type": "dir"
+      },
+      {
+        "path": "patches",
+        "type": "dir"
+      },
+      {
+        "path": "playwright.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "type": "file"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "template",
+        "type": "dir"
+      },
+      {
+        "path": "packages/assert",
+        "type": "dir"
+      },
+      {
+        "path": "packages/assets",
+        "type": "dir"
+      },
+      {
+        "path": "packages/async-context-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/auth-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/auth",
+        "type": "dir"
+      },
+      {
+        "path": "packages/bun-hmr",
+        "type": "dir"
+      },
+      {
+        "path": "packages/cli",
+        "type": "dir"
+      },
+      {
+        "path": "packages/component-hmr",
+        "type": "dir"
+      },
+      {
+        "path": "packages/component",
+        "type": "dir"
+      },
+      {
+        "path": "packages/compression-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/cookie",
+        "type": "dir"
+      },
+      {
+        "path": "packages/cop-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/cors-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/csp-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/csrf-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/data-schema",
+        "type": "dir"
+      },
+      {
+        "path": "packages/data-table-mysql",
+        "type": "dir"
+      },
+      {
+        "path": "packages/data-table-postgres",
+        "type": "dir"
+      },
+      {
+        "path": "packages/data-table-sqlite",
+        "type": "dir"
+      },
+      {
+        "path": "packages/data-table",
+        "type": "dir"
+      },
+      {
+        "path": "packages/fetch-proxy",
+        "type": "dir"
+      },
+      {
+        "path": "packages/fetch-router",
+        "type": "dir"
+      },
+      {
+        "path": "packages/file-storage-s3",
+        "type": "dir"
+      },
+      {
+        "path": "packages/file-storage",
+        "type": "dir"
+      },
+      {
+        "path": "packages/form-data-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/form-data-parser",
+        "type": "dir"
+      },
+      {
+        "path": "packages/fs",
+        "type": "dir"
+      },
+      {
+        "path": "packages/headers",
+        "type": "dir"
+      },
+      {
+        "path": "packages/html-template",
+        "type": "dir"
+      },
+      {
+        "path": "packages/lazy-file",
+        "type": "dir"
+      },
+      {
+        "path": "packages/logger-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/method-override-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/mime",
+        "type": "dir"
+      },
+      {
+        "path": "packages/multipart-parser",
+        "type": "dir"
+      },
+      {
+        "path": "packages/multiple-import-maps-polyfill",
+        "type": "dir"
+      },
+      {
+        "path": "packages/node-fetch-server",
+        "type": "dir"
+      },
+      {
+        "path": "packages/node-hmr",
+        "type": "dir"
+      },
+      {
+        "path": "packages/node-tsx",
+        "type": "dir"
+      },
+      {
+        "path": "packages/remix",
+        "type": "dir"
+      },
+      {
+        "path": "packages/render-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/response",
+        "type": "dir"
+      },
+      {
+        "path": "packages/route-pattern",
+        "type": "dir"
+      },
+      {
+        "path": "packages/session-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/session-storage-memcache",
+        "type": "dir"
+      },
+      {
+        "path": "packages/session-storage-redis",
+        "type": "dir"
+      },
+      {
+        "path": "packages/session",
+        "type": "dir"
+      },
+      {
+        "path": "packages/spa",
+        "type": "dir"
+      },
+      {
+        "path": "packages/static-middleware",
+        "type": "dir"
+      },
+      {
+        "path": "packages/tar-parser",
+        "type": "dir"
+      },
+      {
+        "path": "packages/terminal",
+        "type": "dir"
+      },
+      {
+        "path": "packages/test",
+        "type": "dir"
+      },
+      {
+        "path": "packages/ui",
+        "type": "dir"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "<br />\n<br />\n\n<p align=\"center\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\".github/assets/remix-wordmark-racing-darkmode.svg\">\n    <img alt=\"Remix\" src=\".github/assets/remix-wordmark-racing-lightmode.svg\" width=\"400\">\n  </picture>\n</p>\n\n<br />\n<br />\n\nRemix is a full-stack TypeScript framework for building web applications. It comes with everything you need to build fast, safe, modern web applications. We use it to build many of our production applications at Shopify.\n\n## Get started\n\nWith Node.js 24.3 or later, create an app and start the development server.\n\n```sh\nnpx remix new my-remix-app\ncd my-remix-app\nnpm i\nnpm run dev\n```\n\nTo add Remix to an existing project, install the package.\n\n```sh\nnpm i remix\n```\n\nFollow the [Getting Started tutorial](https://docs.remix.run/start-here/) to build a page with an editable form. Explore the [record store demo](https://github.com/remix-run/remix/tree/main/demos/record-store) to see how sign-in, a shopping cart, and checkout fit together.\n\n### Install from `main`\n\nTo try a new feature or test a fix before the next release, install the latest build from `main` in your project.\n\n```sh\npnpm add \"$(curl -fsSL https://github.com/remix-run/previews/releases/latest/download/remix.url)\"\n```\n\nThis pins your project to a specific commit. Run the command again when you want a newer build. You can find the source commit and tarballs for individual packages in the [latest preview release](https://github.com/remix-run/previews/releases/latest).\n\nIf pnpm blocks tarball dependencies, set `blockExoticSubdeps: false` in your project's `pnpm-workspace.yaml`.\n\n## Design principles\n\n1. **Model-First Development.** We design Remix for developers who build with coding agents and use models in their apps. New apps include the [Remix skill for coding agents](https://github.com/remix-run/remix/blob/main/.agents/skills/remix/SKILL.md), and `node_modules/remix/INDEX.md` points to the guides and API docs for your installed version.\n2. **Build on Web APIs.** The router accepts a standard `Request` and returns a `Response`. The generated app connects it to Node.js through a server adapter. You can test the same routes by passing requests directly to the router.\n3. **Religiously Runtime.** Routes and middleware run directly from source. You can test them without bundling your app or generating types.\n4. **Avoid Dependencies.** A new Remix app has one runtime dependency, `remix`. Where Remix uses third-party code, it wraps that code behind its own APIs.\n5. **Demand Composition.** Each package does one job. You can use the router in an existing Fetch handler or add the session package to an app that already has a router.\n6. **Distribute Cohesively.** Import what you need from a single package, such as `remix/router` for routing or `remix/component` for UI.\n\nFor the ideas behind these principles, read [Wake up, Remix!](https://remix.run/blog/wake-up-remix).\n\n## Packages\n\n- [assert](packages/assert): Node assert-compatible utilities for any JavaScript environment\n- [assets](packages/assets): Fetch-based server for compiling browser JS/TS and CSS assets on demand\n- [async-context-middleware](packages/async-context-middleware): Middleware for storing request context in AsyncLocalStorage\n- [auth](packages/auth): Browser login, OAuth, and OIDC helpers for Remix\n- [auth-middleware](packages/auth-middleware): Pluggable authentication middleware for Remix\n- [bun-hmr](packages/bun-hmr): Run Bun applications with hot module reloading\n- [cli](packages/cli): Command-line interface for Remix\n- [component](packages/component): Component runtime with server rendering and browser hydration\n- [component-hmr](packages/component-hmr): Hot module replacement runtime and transforms for Remix components\n- [compression-middleware](packages/compression-middleware): Middleware for compressing HTTP responses\n- [cookie](packages/cookie): A toolkit for working with cookies in JavaScript\n- [cop-middleware](packages/cop-middleware): Middleware for tokenless cross-origin protection in Fetch API servers\n- [cors-middleware](packages/cors-middleware): Middleware for handling CORS in Fetch API servers\n- [csrf-middleware](packages/csrf-middleware): Middleware for CSRF protection in Fetch API servers\n- [data-schema](packages/data-schema): Tiny, standards-aligned schema validation\n- [data-table](packages/data-table): A typed, relational query toolkit for JavaScript\n- [data-table-mysql](packages/data-table-mysql): MySQL database implementation for remix/data-table\n- [data-table-postgres](packages/data-table-postgres): PostgreSQL database implementation for remix/data-table\n- [data-table-sqlite](packages/data-table-sqlite): SQLite database implementation for remix/data-table\n- [fetch-proxy](packages/fetch-proxy): An HTTP proxy for the web Fetch API\n- [fetch-router](packages/fetch-router): A minimal, composable router for the web Fetch API\n- [file-storage](packages/file-storage): Key/value storage for JavaScript File objects\n- [file-storage-s3](packages/file-storage-s3): S3 backend for remix/file-storage\n- [form-data-middleware](packages/form-data-middleware): Middleware for parsing FormData from request bodies\n- [form-data-parser](packages/form-data-parser): A request.formData() wrapper with streaming file upload handling\n- [fs](packages/fs): Filesystem utilities using the Web File API\n- [headers](packages/headers): A toolkit for working with HTTP headers in JavaScript\n- [html-template](packages/html-template): HTML template tag with auto-escaping for JavaScript\n- [lazy-file](packages/lazy-file): Lazy, streaming files for JavaScript\n- [logger-middleware](packages/logger-middleware): Middleware for logging HTTP requests and responses\n- [method-override-middleware](packages/method-override-middleware): Middleware for overriding HTTP request methods from form data\n- [mime](packages/mime): Utilities for working with MIME types\n- [multipart-parser](packages/multipart-parser): A fast, efficient parser for multipart streams in any JavaScript environment\n- [node-fetch-server](packages/node-fetch-server): Build servers for Node.js using the web fetch API\n- [node-hmr](packages/node-hmr): Run Node.js applications with hot module reloading\n- [node-tsx](packages/node-tsx): Run Node.js with TypeScript and JSX syntax support\n- [remix](packages/remix): The Remix web framework\n- [response](packages/response): Response helpers for the web Fetch API\n- [route-pattern](packages/route-pattern): Match and generate URLs with strong typing\n- [session](packages/session): Session management for JavaScript\n- [session-middleware](packages/session-middleware): Middleware for managing sessions with cookie-based storage\n- [session-storage-memcache](packages/session-storage-memcache): Memcache session storage for remix/session\n- [session-storage-redis](packages/session-storage-redis): Redis session storage for remix/session\n- [static-middleware](packages/static-middleware): Middleware for serving static files from the filesystem\n- [tar-parser](packages/tar-parser): A fast, efficient parser for tar streams in any JavaScript environment\n- [terminal](packages/terminal): Terminal output utilities for JavaScript libraries and CLIs\n- [test](packages/test): A test framework for JavaScript and TypeScript projects\n- [ui](packages/ui): Headless, accessible UI primitives and animation utilities for Remix components\n\n## Contributing\n\nSee the [contributing guide](https://github.com/remix-run/remix/blob/main/CONTRIBUTING.md) to report a bug, propose a feature, or submit a pull request. To test a pull request, use the preview install command posted on the PR.\n\n## License\n\nSee [LICENSE](https://github.com/remix-run/remix/blob/main/LICENSE)\n",
+        "truncated": false
+      },
+      "contributing": {
+        "path": "CONTRIBUTING.md",
+        "text": "# Contributing to Remix\n\nThanks for contributing to Remix! There are many valuable ways to help, including reporting\nbugs, improving documentation, proposing features, and submitting code.\n\nThis guide explains where each kind of contribution belongs and how to validate code changes\nlocally. Repository maintainers should also read [MAINTAINING.md](./MAINTAINING.md) for release\nand publishing procedures.\n\n## Reporting Bugs\n\n[GitHub Issues](https://github.com/remix-run/remix/issues) are reserved for demonstrable,\nreproducible bugs in Remix. Feature Requests/troubleshooting/Q&A/etc. should use\n[GitHub Discussions](https://github.com/remix-run/remix/discussions).\n\nBefore opening an issue, make sure the behavior is caused by Remix and is not a usage question\nor feature request.\n\nEvery bug report must include a **minimal**, **runnable** reproduction:\n\n- **Minimal** means the reproduction contains only the code needed to demonstrate the problem.\n  Do not link to a production application or a large existing codebase.\n- **Runnable** means maintainers can install or open the reproduction and observe the problem\n  without assembling code themselves.\n- Reproductions should be provided as a small GitHub repository.\n- Code snippets are not considered valid reproductions.\n\nIssues without a minimal, runnable reproduction may be closed. This keeps the issue tracker\nfocused on reports that maintainers and contributors can investigate and fix.\n\nClear errors or gaps in the documentation are considered bugs. For documentation issues, a link to\nthe relevant page in the [live Remix documentation](https://remix.run/docs) and an explanation\nof what is incorrect or missing is an acceptable reproduction. Requests for large-scale documentation\nchanges should follow the [Proposing Features](#proposing-features) process.\n\nIf you need help using Remix or troubleshooting an application, you can ask in our\n[Discord](https://remix.run/discord) or start a\n[Q&A Discussion](https://github.com/remix-run/remix/discussions/new?category=q-a).\n\n## Proposing Features\n\nFeature requests and changes to existing behavior should begin as a\n[Proposal Discussion](https://github.com/remix-run/remix/discussions/new?category=proposals),\nnot an issue or pull request.\n\nA useful proposal explains the problem or limitation in the current API, describes the use\ncases that need to be supported, and includes sample code when it helps illustrate the desired\nexperience. Starting with the problem gives the community room to consider whether a new API is\nthe right solution, as well as discuss API design ahead of implementation.\n\nPlease do not open a pull request implementing a new feature unless a repository maintainer has\nexplicitly requested an implementation in the Proposal discussion. Community interest and\npositive feedback are valuable, but they are not authorization to begin implementation.\n\n## Making a Pull Request\n\nPull requests are welcome for existing issues. A pull request should link to the issue it closes,\nfor example with `Closes #1234` in its description.\n\nBefore opening a pull request:\n\n- Keep the change focused on the linked issue or authorized proposal.\n- Add or update tests for behavior changes and bug fixes.\n- Update relevant documentation and examples when changing a public API.\n- Add a [change file](#adding-a-change-file) when the change affects published behavior.\n- Run the relevant [local validation](#local-validation).\n\nPull requests for new features should also link to the Proposal discussion where a repository\nmaintainer requested the implementation.\n\n## Setting Up Your Environment\n\nWe develop Remix using [pnpm](https://pnpm.io) on Node 24.3 or newer.\n\n1. Fork the repository and clone your fork.\n2. Run `pnpm install` from the repository root.\n\n## Local Validation\n\nFor the fastest local feedback loop, run:\n\n```sh\npnpm lint\npnpm typecheck:changed\npnpm test:changed\n```\n\nThe changed-workspace commands compare your work against `origin/main` and include uncommitted\nchanges. For broad cross-workspace changes, shared root configuration changes, or changes that\ncould affect the whole repository, run the full test and typecheck suites:\n\n```sh\npnpm typecheck\npnpm test\n```\n\nYou can also check formatting without modifying files:\n\n```sh\npnpm format:check\n```\n\n### Testing\n\nTests run directly from source, so you do not need to build before running them.\n\n```sh\n# Run all tests\npnpm test\n\n# Run tests for a specific package\npnpm --filter @remix-run/headers run test\n\n# Run a single test file from its package directory\ncd packages/headers\npnpm test src/lib/accept.test.ts\n```\n\n### Building\n\nPackages are built using TypeScript.\n\n```sh\n# Build all packages\npnpm build\n\n# Build a specific package\npnpm --filter @remix-run/headers run build\n```\n\n## Making Changes\n\nPackages live in the [`packages` directory](https://github.com/remix-run/remix/tree/main/packages).\nAt a minimum, each package includes:\n\n- `CHANGELOG.md`: A log of what has changed\n- `package.json`: Package metadata and dependencies\n- `README.md`: Information about the package\n- `src/`: The package's source code\n\n`.changes/` directories are created on demand. A package has one only when it contains unreleased\nchanges.\n\n### Adding a Change File\n\nWhen making user-facing changes to a package, create a Markdown file in the package's `.changes/`\ndirectory using this naming convention:\n\n```text\n[major|minor|patch].short-description.md\n```\n\n- `major` - Breaking changes for stable packages\n- `minor` - New features (as well as breaking changes for `v0.x` packages)\n- `patch` - Bug fixes\n\nDo not add change files for internal-only refactors, test-only changes, or packages that are\nreleased only because one of their dependencies changed. The release scripts automatically\ninclude dependent packages and generate dependency-bump changelog entries.\n\n#### Examples\n\n- `major.change-something.md` - Breaking change for a v1.x or newer package\n- `minor.add-something.md` - New feature\n- `patch.fix-something.md` - Bug fix\n\n#### Content Format\n\nWrite your change as a bullet point without the leading `-` or `*`. This content will be added to\nthe changelog during release.\n\n```markdown\nAdd support for X feature\n\nThis is an optional longer explanation that will be indented under the main bullet point in the\nchangelog.\n```\n\nChange files are automatically validated in CI. You can also validate them locally:\n\n```sh\npnpm changes:validate\n```\n",
+        "truncated": false
+      },
+      "prTemplate": null,
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/add-package",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/add-package/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/add-package/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/add-package/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/author-ui-primitives",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/author-ui-primitives/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/fix-issue",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/fix-issue/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/formal-verification",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/formal-verification/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-changes",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-changes/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-changes/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-changes/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-decision-doc",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-decision-doc/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-demo",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-demo/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-demo/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-demo/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-pr",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-pr/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-pr/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-pr/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-tracking-issue",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-tracking-issue/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/make-tracking-issue/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/make-tracking-issue/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/publish-placeholder-package",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/publish-placeholder-package/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/publish-placeholder-package/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/publish-placeholder-package/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/remix",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/remix/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/review-pr",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/review-pr/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/review-pr/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/review-pr/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/supersede-pr",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/scripts",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/scripts/close_superseded_pr.ts",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/supersede-pr/tsconfig.json",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/typescript-expert",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/typescript-expert/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/typescript-expert/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/typescript-expert/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/update-pr",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/update-pr/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/update-pr/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/update-pr/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-api-docs",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-api-docs/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-guides",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-guides/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-readme",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-readme/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-readme/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-readme/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-tests",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-tests/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-tests/agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-tests/agents/openai.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-ui-examples",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-ui-examples/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/write-ui-module-readme",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/write-ui-module-readme/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".codex",
+      "type": "dir"
+    },
+    {
+      "path": ".codex/environments",
+      "type": "dir"
+    },
+    {
+      "path": ".codex/environments/environment.toml",
+      "type": "file"
+    },
+    {
+      "path": ".env.example",
+      "type": "file"
+    },
+    {
+      "path": ".gitattributes",
+      "type": "file"
+    },
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/documentation_issue.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/actions",
+      "type": "dir"
+    },
+    {
+      "path": ".github/actions/setup-node-pnpm-cache",
+      "type": "dir"
+    },
+    {
+      "path": ".github/actions/setup-node-pnpm-cache/action.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/assets",
+      "type": "dir"
+    },
+    {
+      "path": ".github/assets/remix-wordmark-racing-darkmode.svg",
+      "type": "file"
+    },
+    {
+      "path": ".github/assets/remix-wordmark-racing-lightmode.svg",
+      "type": "file"
+    },
+    {
+      "path": ".github/aw",
+      "type": "dir"
+    },
+    {
+      "path": ".github/aw/actions-lock.json",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/aw-command-implement.lock.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-implement.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-iterate.lock.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-iterate.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-issue.lock.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-issue.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-proposal.lock.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-proposal.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-pull-request.lock.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/aw-command-review-pull-request.md",
+      "type": "file"
+    }
+  ]
+}

@@ -1,0 +1,2247 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:20.345Z",
+    "meta": {
+      "owner": "drizzle-team",
+      "repo": "drizzle-orm",
+      "description": "ORM",
+      "stars": 36564,
+      "forks": 1852,
+      "openIssues": 1428,
+      "openPullRequests": 673,
+      "defaultBranch": "main",
+      "topics": [
+        "typescript",
+        "orm",
+        "postgresql",
+        "mysql",
+        "sql",
+        "sqlite",
+        "bunjs",
+        "nodejs",
+        "postgres",
+        "turso"
+      ],
+      "homepageUrl": "https://orm.drizzle.team",
+      "primaryLanguage": "TypeScript",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 10287145,
+        "percent": 98.7
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 137621,
+        "percent": 1.3
+      }
+    ],
+    "beginnerLabels": [
+      "good first issue"
+    ],
+    "candidates": [
+      {
+        "number": 1818,
+        "title": "[BUG]: `not` type doesn't work with `and` and `or`",
+        "body": "### What version of `drizzle-orm` are you using?\n\n0.29.3\n\n### What version of `drizzle-kit` are you using?\n\n0.20.9\n\n### Describe the Bug\n\n```ts\r\nawait db.query.users.findMany({\r\n  where: not(and(ilike(users.name, '%asdf%')))\r\n})\r\n```\r\nThis gives a type error. If you cast the `and` expression as `SQLWrapper` it works properly.\n\n### Expected behavior\n\n`not` should accept SQL<unknown>\n\n### Environment & setup\n\n_No response_",
+        "labels": [
+          "good first issue",
+          "improvement",
+          "priority",
+          "qb/crud"
+        ],
+        "commentsCount": 13,
+        "authorLogin": "jakeleventhal",
+        "createdAt": "2024-01-21T04:09:31Z",
+        "updatedAt": "2026-09-02T02:47:26Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/1818",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          2452,
+          4821,
+          5529,
+          6007
+        ]
+      },
+      {
+        "number": 1826,
+        "title": "[BUG]:",
+        "body": "### What version of `drizzle-orm` are you using?\n\n0.29.3\n\n### What version of `drizzle-kit` are you using?\n\nn/a\n\n### Describe the Bug\n\nConditional helper functions such as `isNull`, `isNotNull`, `exists`, `notExists` cannot be used within a query select, without returning an `unknown` type.\r\n\r\n\r\n```typescript\r\nconst results = await db\r\n    .select({\r\n      id: table.id,\r\n      has_title_orm: isNotNull(table.name),\r\n      has_title_sql: sql<boolean>`${table.name} IS NOT NULL`,\r\n    })\r\n    .from(table);\r\n\r\n  results[0].has_title_orm; // unknown type\r\n  results[0].has_title_sql; // boolean type\r\n```\n\n### Expected behavior\n\nThe `sql` wrapper used should be able to be typed for these boolean returns. I can imagine that there's a circumstance where you might not want to, given the fact these query helpers can be used in other places?\n\n### Environment & setup\n\nExample Stackblitz: https://stackblitz.com/edit/typescript-5bbctn?file=index.ts",
+        "labels": [
+          "good first issue",
+          "improvement",
+          "priority",
+          "qb/crud",
+          "has-pr"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "CaptainYarb",
+        "createdAt": "2024-01-23T22:05:45Z",
+        "updatedAt": "2026-02-12T16:51:19Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/1826",
+        "assignees": [
+          "L-Mario564"
+        ],
+        "locked": false,
+        "linkedOpenPrs": [
+          3649,
+          5226,
+          5799
+        ]
+      },
+      {
+        "number": 6729,
+        "title": "[BUG]: postgres/client/cf: Durable Object fails to hibernate after a completed query and pool.end() in local workerd",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 (`drizzle-orm/postgres/client/cf`)\n\n### What version of `drizzle-kit` are you using?\n\nNot used in this reproduction.\n\n### Other packages\n\nMiniflare `5.20261006.1-alpha`, workerd `1.20261006.1`. Local Hyperdrive with PostgreSQL 16.15; compatibility date `2026-10-01`, `nodejs_compat`.\n\n### Describe the Bug\n\nA Durable Object accepts a WebSocket with the Hibernation API and serializes an attachment. After a successful `SELECT 1` and `await pool.end()`, leave the object idle for 15s. Its next request should see a new constructor UUID while its original WebSocket and attachment survive. Instead the same UUID is returned. WebSocket messages still work. This is an idle-window comparison on local workerd, not a claim that an object can never hibernate or that managed Hyperdrive is affected.\n\n| Operation before accepting the WebSocket | Reconstructed after 15s? |\n|---|---|\n| No database call / create and end an unused CF pool | Yes |\n| Raw `cloudflare:sockets` connect, await open, close, await closed | Yes |\n| CF pool: await query then await end | No |\n| Same CF pool, additionally await `close()` and `closed` on its captured raw **database** socket | Yes |\n| Drizzle Node transport under workerd: query then end | No (same symptom; not a diagnosis of that transport) |\n\nThe CF A/B result repeated in two independent runs. It also fails without any capture hook. In rc.6 `cfTransport.connect` returns `duplexFromWeb(socket.readable, socket.writable)`; `Connection.end()` ends/destroys the duplex. The experiment points to teardown of the underlying Cloudflare Socket: could the transport retain and explicitly close it when ending the connection? This is separate from #6716: the SQL completes successfully here.\n\n#### Runnable comparison\nInstall the exact Drizzle and Miniflare versions above plus esbuild. Start a disposable loopback PostgreSQL database, set `PROBE_URL` to its connection URL, then run `node run.mjs` with the files below. Each arm uses a separate DO identity. `cfclose` uses a diagnostic esbuild hook to access the raw socket, not a proposed application workaround.\n\n<details><summary>worker.mjs</summary>\n\n```js\nimport { createPool } from 'drizzle-orm/postgres/client/cf'\nimport { createPool as nodePool } from 'drizzle-orm/postgres/client/node'\nimport { DurableObject } from 'cloudflare:workers'\nimport { connect } from 'cloudflare:sockets'\nexport class Probe extends DurableObject {\n  id=crypto.randomUUID()\n  async fetch(req) {\n    const [,mode,action]=new URL(req.url).pathname.split('/')\n    if(action==='id')return Response.json({id:this.id,peers:this.ctx.getWebSockets().map(s=>s.deserializeAttachment())})\n    if(mode==='tcp'){const u=new URL(this.env.DB.connectionString);const s=connect({hostname:u.hostname,port:Number(u.port)});await s.opened;await s.close();await s.closed}\n    else if(mode==='timer'){const t=setTimeout(()=>{},1000);clearTimeout(t)}\n    else if(mode==='wait'){await new Promise(r=>setTimeout(r,10))}\n    else if(mode!=='none') {\n      const sockets=[];globalThis.recordDial=s=>sockets.push(s);\n      const p=(mode==='node'?nodePool:createPool)({url:this.env.DB.connectionString,max:1,prepare:false,reconnect:false,applicationName:'idle-probe-'+mode})\n      try { if(mode!=='empty')await p.query('select 1') } finally { await p.end() }\n      delete globalThis.recordDial;\n      if(mode==='cfclose'){if(!sockets.length)throw Error('no captured CF socket');for(const s of sockets){await s.close();await s.closed}}\n    }\n    const [a,b]=Object.values(new WebSocketPair()); this.ctx.acceptWebSocket(b); b.serializeAttachment(mode);\n    return new Response(null,{status:101,webSocket:a})\n  }\n  webSocketMessage(ws,msg){ws.send(this.id+':'+ws.deserializeAttachment())}\n  webSocketClose(ws,c,r){ws.close(c,r)}\n}\nexport default {fetch(req,env){const name=new URL(req.ur",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "nr1brolyfan",
+        "createdAt": "2026-11-22T13:48:38Z",
+        "updatedAt": "2026-12-17T10:56:26Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6729",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6831,
+        "title": "[FEATURE]: Full PostgreSQL column metadata and type handling in the native Bun SQL adapter",
+        "body": "### Describe the feature\n\nIntegrate Bun's native PostgreSQL column metadata into Drizzle ORM's Bun SQL adapter, providing complete metadata preservation and correct column type handling across all supported query execution paths.\n\nBun has implemented native PostgreSQL column metadata support:\n\n- oven-sh/bun#26809\n- oven-sh/bun#45304\n\nBun now exposes `result.columns` and `result.statement`, providing PostgreSQL type OIDs, column names, source table identifiers, column numbers, and statement metadata.\n\nIn Drizzle ORM v1.0.0-rc.6, the native Bun SQL adapter does not explicitly integrate this metadata into its result-mapping pipeline, and its declared query result types do not expose it.\n\n### Motivation\n\nPostgreSQL types cannot always be reliably identified from their JavaScript representations.\n\nFor example, JSONB arrays and native PostgreSQL arrays can produce identical JavaScript values while representing fundamentally different database types.\n\nNative column metadata allows Drizzle to preserve authoritative PostgreSQL type information and correctly handle result values, including dynamically selected columns, computed expressions, aliases, and queries without predefined schema mappings.\n\nNow that Bun provides this information natively, Drizzle should leverage it throughout its PostgreSQL adapter rather than requiring consumers to bypass Drizzle or infer types from JavaScript values.\n\n### Proposed solution\n\n#### 1. Complete native metadata integration\n\n- Preserve all PostgreSQL column metadata exposed by Bun, including `name`, `type`, `table`, and `number`.\n- Preserve native statement metadata, including `string`, `types`, and `columns`.\n- Maintain column ordering and positional correspondence between metadata and result values.\n- Preserve metadata for empty result sets and columns containing NULL values.\n- Preserve metadata independently for each result set in supported multi-statement queries.\n- Reuse Bun's native metadata definitions wherever possible.\n\n#### 2. Correct PostgreSQL type handling\n\nIntegrate native column metadata into Drizzle's result-mapping and decoding pipeline wherever necessary to ensure correct handling of PostgreSQL types.\n\nThis should cover all PostgreSQL types supported by Bun, including:\n\n- JSON and JSONB, including scalar and array values.\n- Native PostgreSQL arrays, multidimensional arrays, and arrays of JSON/JSONB.\n- Integer, bigint, numeric, decimal, and floating-point types.\n- Date, time, timestamp, timestamptz, and interval types.\n- Boolean, UUID, binary, and network types.\n- Enums, domains, ranges, composite types, and extension-defined types, to the extent supported by Bun.\n\nThe integration should:\n\n- Use authoritative PostgreSQL type metadata wherever type identification is required.\n- Respect existing Drizzle schema definitions, column modes, custom types, and explicit decoders.\n- Avoid double decoding or incorrectly transforming values already decoded by Bun.\n- Correctly associate metadata and values by column position, including duplicate column names and aliases.\n- Preserve unknown OIDs without introducing unreliable type inference or lossy conversions.\n- Utilize lossless native driver capabilities wherever available.\n\nBun should remain responsible for PostgreSQL wire-protocol parsing and native value decoding. Drizzle should integrate those capabilities into its own mapping and decoding contracts rather than duplicate the driver's implementation.\n\n#### 3. Execution path coverage\n\nEnsure consistent metadata preservation and correct type handling across all applicable execution paths:\n\n- Raw SQL execution (`db.execute()`).\n- Query builder selections and computed SQL expressions.\n- Relational queries.\n- INSERT, UPDATE, and DELETE with RETURNING.\n- Prepared and parameterized queries.\n- Object-based and positional result modes.\n- Transactions and nested transactions.\n- Multi-statement queries where supported.\n\nMetadata must remain available to the internal mapping pipeline before result trans",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Shay12tg",
+        "createdAt": "2026-12-17T09:41:01Z",
+        "updatedAt": "2026-12-17T09:41:01Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6831",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 1083,
+        "title": "[FEATURE]: Default select for custom types",
+        "body": "### Describe what you want\n\nWhen creating a custom type that doesn't have a straightforward select like a postgis geometry, for example.\r\n\r\n```ts\r\nexport type Point = {\r\n  lat: number;\r\n  lng: number;\r\n};\r\n\r\nexport const pointType = customType<{ data: Point; driverData: string }>({\r\n  dataType() {\r\n    return 'geometry(Point,4326)';\r\n  },\r\n  toDriver(value: Point): string {\r\n    return `SRID=4326;POINT(${value.lng} ${value.lat})`;\r\n  },\r\n  fromDriver(value: string) {\r\n    const matches = value.match(/POINT\\((?<lng>[\\d.-]+) (?<lat>[\\d.-]+)\\)/);\r\n    const { lat, lng } = matches?.groups ?? {};\r\n\r\n    return { lat: parseFloat(String(lat)), lng: parseFloat(String(lng)) };\r\n  },\r\n});\r\n```\r\n\r\nWe need to create a select function wrapper to properly select the field with this custom type.\r\n\r\n```ts\r\nexport const selectPoint = (column: string, decoder: DriverValueMapper<any, any>) => {\r\n  return sql<Point>`st_astext(${sql.identifier(column)})`.mapWith(decoder).as(column);\r\n};\r\n\r\n\r\n// then select it like this:\r\ndb.select({\r\n   ...allOtherFields\r\n  coords: selectPoint('coords', location.coords),\r\n}).from(location);\r\n```\r\n\r\nThat means we always need to specify this custom select when working with this table, also we are not able to use the relational query syntax because the there is no way to provide a custom sql fragment in the columns object (only true/false boolean specifying the field inclusion)\r\n\r\n\r\n**Proposal**:\r\n\r\nAdd a selectFromDb option to customType factory function like so:\r\n\r\n```ts\r\nexport const pointType = customType<{ data: Point; driverData: string }>({\r\n  dataType() {\r\n    return 'geometry(Point,4326)';\r\n  },\r\n  toDriver(value: Point): string {\r\n    return `SRID=4326;POINT(${value.lng} ${value.lat})`;\r\n  },\r\n  fromDriver(value: string) {\r\n    const matches = value.match(/POINT\\((?<lng>[\\d.-]+) (?<lat>[\\d.-]+)\\)/);\r\n    const { lat, lng } = matches?.groups ?? {};\r\n\r\n    return { lat: parseFloat(String(lat)), lng: parseFloat(String(lng)) };\r\n  },\r\n\r\n /** this is new */\r\n  selectFromDb(column, decoder) {\r\n    return sql<Point>`st_astext(${sql.identifier(column)})`.mapWith(decoder).as(column);\r\n  },\r\n});\r\n```\r\n\r\nNow we when the field is being selected from db the `selectFromDb` function will be automatically called if specified for given field.",
+        "labels": [
+          "enhancement",
+          "qb/crud"
+        ],
+        "commentsCount": 34,
+        "authorLogin": "drepkovsky",
+        "createdAt": "2023-08-21T08:02:10Z",
+        "updatedAt": "2026-12-17T06:42:35Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/1083",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          1423,
+          5437,
+          5746,
+          5796,
+          6090,
+          6249,
+          6292,
+          6349,
+          6387,
+          6394,
+          6425,
+          6445,
+          6485,
+          6546
+        ]
+      },
+      {
+        "number": 6829,
+        "title": "[BUG]: drizzle-kit export --sql is cut short when stdout is a pipe, and exits 0",
+        "body": "### What happens\n\n`drizzle-kit export --sql` writes only part of its SQL when stdout is a pipe, and exits 0. Redirected to a file, the same command writes all of it.\n\n### Reproduction\n\n`schema.ts` with 2,000 small tables:\n\n```js\n// make.mjs\nimport { writeFileSync } from \"node:fs\";\nlet s = 'import { pgTable, text } from \"drizzle-orm/pg-core\";\\n';\nfor (let i = 0; i < 2000; i++) s += `export const t${i} = pgTable(\"a_table_with_a_long_name_${i}\", { id: text().primaryKey(), value: text().notNull(), other: text().notNull() });\\n`;\nwriteFileSync(\"schema.ts\", s);\n```\n\n```console\n$ node make.mjs\n$ npx drizzle-kit export --sql --dialect postgresql --schema ./schema.ts > out.sql; wc -c < out.sql\n242890\n$ npx drizzle-kit export --sql --dialect postgresql --schema ./schema.ts | (sleep 1; wc -c)\n131072\n```\n\n### Why, as far as I can tell\n\nThe CLI appears to call `process.exit()` after writing. On Linux, Node's writes to a pipe can still be pending then, and they're lost. Setting `process.exitCode` and letting the process end, or waiting for the write to finish, would avoid it.\n\n### Versions\n\ndrizzle-kit 1.0.0-rc.5, drizzle-orm 1.0.0-rc.5, Node 26.14.0, Linux arm64 (the truncation point can differ by platform).\n\n**Workaround:** redirect to a file.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "rinarakaki",
+        "createdAt": "2026-12-16T11:54:26Z",
+        "updatedAt": "2026-12-17T04:36:44Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6829",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6828,
+        "title": "[FEATURE]: Implement true 1-RTT wire batching (executeBatch / single-Sync) for DrizzlePostgresClient.batch and route EffectPostgresDatabase.batch through it",
+        "body": "### Feature hasn't been suggested before.\n\n- [x] I have verified this feature I'm about to request hasn't been suggested before.\n\n### Describe the enhancement you want to request\n\n#### Context\n\nEffect 4.2 added `SqlClient.batch` backed by the driver hook `SqlConnection.executeBatch` (which `@effect/sql-pg` implements as a single-`Sync` extended-query batch: `Parse`/`Describe`/`Bind`/`Execute` for statements `1..N`, followed by one trailing `Sync`).\n\nIn #6776 (`rc7`, commit `a9f6e703`), `DrizzlePostgresClient.batch` was updated to match `SqlClient.batch`'s type signature (`Statement` + `QueryEffect` items), which is great — however, its runtime implementation still does not perform 1-RTT wire batching:\n\n- `postgres/src/effect/DrizzlePostgresClient.ts` (lines 600–603 on `rc7`):\n  ```ts\n  const all = <A, E, R>(effects: Iterable<Effect.Effect<A, E, R>>) =>\n    Effect.provideService(Effect.all(effects, { concurrency: 'unbounded' }), Pipelined, true);\n  const batch = <const S extends ReadonlyArray<BatchItem>>(statements: S) =>\n    (statements.length === 0 ? Effect.succeed([]) : withTransaction(all(statements))) as StatementBatchResult<S>;\n  ```\n- `TargetConnection` (`DrizzlePostgresClient.ts`, line 696) does not implement `SqlConnection.executeBatch`.\n- Because `batch` delegates to `withTransaction(...)` rather than `pipelinedTransaction` or a single-`Sync` wire batch:\n  1. Outside a transaction it pays separate round trips for `BEGIN`, the body, and `COMMIT` (unlike `pool.batch` / `Connection.pipelinedTransaction`).\n  2. When `pipeline: false` is configured (for example behind transaction poolers / proxies such as Cloudflare Hyperdrive where autocommit pipelining is turned off), every statement in `batch` runs **sequentially** (`N + 2` round trips instead of 1).\n\nMeanwhile, Drizzle ORM's typed `EffectPostgresDatabase.batch` (`drizzle-orm/src/postgres/effect/session.ts`, lines 181–225) reaches directly into `this.client.pool.batch(...)`:\n- It throws inside an existing `db.transaction` (`inTransaction ? undefined : this.client.pool`).\n- It bypasses the Effect client's `query` path, losing per-statement spans / `spanAttributes` and bypassing any `DrizzlePostgresClient` wrapper (e.g., SQLCommenter query tagging, cancellation, or connection accounting).\n- Even `Connection.pipelinedTransaction` currently emits a `writeSync(w)` after every statement (`postgres/src/connection.ts`, lines 1723 / 1733), which gives wire proxies / poolers a `Sync` boundary between each statement.\n\n#### Requested enhancement\n\n1. **Add a true 1-RTT extended-query batch path in `postgres/src/connection.ts`:**\n   - Emit `Parse`/`Describe`/`Bind`/`Execute` for statements `1..N` followed by **one trailing `Sync`** (matching PostgreSQL's implicit-transaction extended-query batch semantics and `@effect/sql-pg`'s `PgConnection.executeBatch`).\n   - Works at any `pipeline` setting (including `pipeline: false`), avoids `BEGIN`/`COMMIT` round trips when not already in a transaction, and **also works inside an open interactive transaction** (`db.transaction` / `withTransaction`) to batch independent reads or trailing writes in 1 RTT.\n   - Avoids intermediate `Sync` boundaries that proxies/poolers (like Hyperdrive) may serialize on.\n\n2. **Wire `DrizzlePostgresClient.batch` and `TargetConnection.executeBatch` to it:**\n   - Implement `TargetConnection.executeBatch` and back `DrizzlePostgresClient.batch` with the wire-level batch path (compiling `Statement` and `QueryEffect` items and flushing them in one round trip, with the same `SqlError` mapping and cancellation/timeout handling).\n\n3. **Route `EffectPostgresDatabase.batch` (`db.batch`) through the Effect client's batch path:**\n   - Preserve Effect tracing spans / `spanAttributes`, fiber context, cancellation, and client wrappers instead of bypassing the Effect client via `this.client.pool`.\n   - Allow `db.batch([...])` to work inside an active `db.transaction` as well as at the top level.\n\n#### Benefits\n\n- `SqlClient.batch`",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Sillyvan",
+        "createdAt": "2026-12-16T00:16:53Z",
+        "updatedAt": "2026-12-17T00:20:03Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6828",
+        "assignees": [
+          "Sukairo-02"
+        ],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6822,
+        "title": "[BUG]: drizzle-kit pull (MSSQL) emits the same variable name for table `customers` and view `_customers` (TS2451)",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\nmssql@12.8.4 (SQL Server 2022, Node 24)\n\n### Describe the Bug\n\n`drizzle-kit pull` with `dialect: \"mssql\"` names the exported variables by converting the object name to camelCase, without checking for collisions. A table `customers` and a view `_customers` both become `export const customers`, so the generated `schema.ts` does not compile.\n\n**Reproduction**\n\n```sql\nCREATE TABLE customers (id int NOT NULL PRIMARY KEY, name nvarchar(100) NOT NULL);\nGO\nCREATE VIEW _customers AS SELECT id, name FROM customers;\nGO\n```\n\n```ts\n// drizzle.config.ts\nexport default defineConfig({\n  dialect: \"mssql\",\n  out: \"./drizzle\",\n  tablesFilter: [\"customers\", \"_customers\"],\n  dbCredentials: { /* ... */ },\n});\n```\n\n`npx drizzle-kit pull` succeeds and writes:\n\n```ts\nimport { mssqlTable, int, nvarchar, primaryKey, mssqlView } from \"drizzle-orm/mssql-core\"\nimport { sql } from \"drizzle-orm\"\n\n\nexport const customers = mssqlTable(\"customers\", {\n\tid: int(),\n\tname: nvarchar({ length: 100 }).notNull(),\n}, (table) => [\n\tprimaryKey({ columns: [table.id], name: \"PK__customer__3213E83FEBF2EB82\"}),\n]);\nexport const customers = mssqlView(\"_customers\", {\tid: int().notNull(),\n\tname: nvarchar().notNull(),\n}).with({\"encryption\":false,\"schemaBinding\":false,\"viewMetadata\":false,\"checkOption\":false}).as(sql`SELECT id, name FROM customers;`);\n```\n\n`tsc` on that file:\n\n```\nschema.ts(5,14): error TS2451: Cannot redeclare block-scoped variable 'customers'.\nschema.ts(11,14): error TS2451: Cannot redeclare block-scoped variable 'customers'.\n```\n\n**Expected:** every exported identifier in the generated file is unique. When two objects map to the same identifier, pull should disambiguate them (e.g. `customers` and `customers1`, or keep the original name for the second one) or at least stop with an error naming the two objects.\n\n**Cause:** in `drizzle-kit` (`chunks/pull-mssql-*.js`, `ddlToTypeScript`), tables and views each get their variable name from `withCasing(paramNameFor(name, schema), casing)`, i.e. `toCamelCase(name)` (which drops the leading underscore), and nothing records the names already used. Any two objects whose names have the same camelCase form collide in the same way (the example above is a table and a view).\n\n**Workaround:** pull with `introspect: { casing: \"preserve\" }`; the view is then exported as `_customers` and the file compiles. Otherwise, rename one of the two variables by hand after every pull.\n",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "filippoalbertini",
+        "createdAt": "2026-12-14T13:57:58Z",
+        "updatedAt": "2026-12-16T10:40:25Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6822",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6823,
+        "title": "[FEATURE]: MSSQL `.output()` on tables with triggers (OUTPUT ... INTO a table variable)",
+        "body": "### Feature hasn't been suggested before.\n\n- [x] I have verified this feature I'm about to request hasn't been suggested before.\n\n### Describe the enhancement you want to request\n\n**Versions:** drizzle-orm 1.0.0-rc.6, mssql 12.8.4, SQL Server 2022, Node 24.\n\nIn the MSSQL dialect, `.output()` on `insert`, `update` and `delete` emits a plain `OUTPUT INSERTED.…` / `OUTPUT DELETED.…` clause. SQL Server rejects that form on any table that has an enabled trigger (error 334), so `.output()` cannot be used at all on such tables. Triggers are common on existing SQL Server databases (auditing, denormalised totals, legacy integrations), which are exactly the ones people reach with `drizzle-kit pull`.\n\n**Reproduction**\n\n```sql\nCREATE TABLE tickets (id int IDENTITY(1,1) PRIMARY KEY, title nvarchar(100) NOT NULL, updated_at datetime2 NULL);\nCREATE TABLE ticket_audit (id int IDENTITY(1,1) PRIMARY KEY, ticket_id int NOT NULL, action nvarchar(10) NOT NULL);\nGO\nCREATE TRIGGER trg_tickets_audit ON tickets AFTER INSERT, UPDATE, DELETE AS\nBEGIN\n  SET NOCOUNT ON;\n  INSERT INTO ticket_audit (ticket_id, action) SELECT id, 'write' FROM inserted;\n  INSERT INTO ticket_audit (ticket_id, action) SELECT id, 'delete' FROM deleted WHERE id NOT IN (SELECT id FROM inserted);\nEND;\nGO\n```\n\n```ts\nimport { eq } from \"drizzle-orm\";\nimport { mssqlTable, int, nvarchar } from \"drizzle-orm/mssql-core\";\n\nconst tickets = mssqlTable(\"tickets\", {\n  id: int().identity().primaryKey(),\n  title: nvarchar({ length: 100 }).notNull(),\n});\n\nawait db.insert(tickets).output().values({ title: \"First\" });\nawait db.update(tickets).set({ title: \"Renamed\" }).where(eq(tickets.id, 1)).output();\nawait db.delete(tickets).where(eq(tickets.id, 1)).output();\n```\n\nGenerated SQL and result, for each of the three statements:\n\n```\ninsert into [tickets] ([title]) output INSERTED.[id], INSERTED.[title] values (@par0) [\"First\"]\nupdate [tickets] set [title] = @par0 output INSERTED.[id], INSERTED.[title] where [tickets].[id] = @par1 [\"Renamed\",1]\ndelete from [tickets] output DELETED.[id], DELETED.[title] where [tickets].[id] = @par0 [1]\n```\n\n```\nThe target table 'tickets' of the DML statement cannot have any enabled triggers if the statement contains an OUTPUT clause without INTO clause.\n```\n\n(SQL Server error number 334, same message for all three.) The same statements without `.output()` succeed.\n\n**What I'd like**\n\nA way to have drizzle capture the output into a table variable and select it back, which SQL Server allows on tables with triggers:\n\n```sql\nDECLARE @out TABLE ([id] int, [title] nvarchar(100));\nINSERT INTO [tickets] ([title]) OUTPUT INSERTED.[id], INSERTED.[title] INTO @out VALUES (@par0);\nSELECT [id], [title] FROM @out;\n```\n\nThe result shape would be the same as `.output()` today. The column types of the table variable can be derived from the column definitions (`getSQLType()`). Possible APIs:\n\n- an option on the call, e.g. `.output(fields, { into: \"tableVariable\" })`;\n- a table-level marker, e.g. `mssqlTable(\"tickets\", {...}).withTriggers()` or an option in `mssqlTable`, so every `.output()` on that table uses the `INTO` form;\n- or always using the `INTO` form (it works with and without triggers, at the cost of a slightly longer batch).\n\nNote for the implementation: with `OUTPUT ... INTO`, the rows are returned by the final `SELECT` of the batch, so with the `mssql` driver they are in the last recordset.\n\n**Current workaround:** write the batch by hand with `db.execute()`, which works:\n\n```ts\nconst result = await db.execute(sql`\n  DECLARE @out TABLE (id int, title nvarchar(100));\n  INSERT INTO tickets (title) OUTPUT INSERTED.id, INSERTED.title INTO @out VALUES (${\"Third\"});\n  SELECT id, title FROM @out;`);\n// result.recordset -> [ { id: 2, title: 'Third' } ]\n```\n\nbut this loses the typed result and the column mapping of `.output()`.\n",
+        "labels": [
+          "enhancement"
+        ],
+        "commentsCount": 0,
+        "authorLogin": "filippoalbertini",
+        "createdAt": "2026-12-14T13:58:19Z",
+        "updatedAt": "2026-12-14T13:58:19Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6823",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6665,
+        "title": "[BUG]: drizzle-kit pull (MSSQL) omits .notNull() on primary key columns, so they are typed as nullable",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 preview from #6588 (`0.0.0-preview-21d44de`)\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6 preview from #6588 (`0.0.0-preview-21d44de`)\n\n### Other packages\n\nmssql@12.7.10\n\n### Describe the Bug\n\n`drizzle-kit pull` with `dialect: 'mssql'` emits primary key columns without `.notNull()` and declares the key only at table level. drizzle-orm does not infer `notNull` from a table-level `primaryKey()`, so `$inferSelect` types these columns as nullable, even though SQL Server never allows `NULL` in a primary key column.\n\nA table shaped like this one on our database:\n\n```sql\nCREATE TABLE dbo.states (\n  id nchar(10) NOT NULL CONSTRAINT PK_states PRIMARY KEY,\n  description nchar(50) NOT NULL\n);\n```\n\nis pulled as:\n\n```ts\nexport const states = mssqlTable(\"states\", {\n\tid: nchar({ length: 10 }),\n\tdescription: nchar({ length: 50 }).notNull(),\n}, (table) => [\n\tprimaryKey({ columns: [table.id], name: \"PK_states\" }),\n]);\n```\n\nand this compiles:\n\n```ts\nconst id: (typeof states.$inferSelect)['id'] = null;\n```\n\nExpected: primary key columns keep `.notNull()` (as `description` does), so the select type is `string`.\n\nActual: the select type is `string | null`. On our database this affects every single-column, non-identity primary key (34 tables out of 50); columns of composite keys keep `.notNull()`. The generated SQL is fine, since SQL Server makes primary key columns `NOT NULL` anyway. Only the TypeScript output is wrong.\n\nThe `notNull` value itself comes out of introspection correctly (`!column.is_nullable && !column.is_identity`). The pulled snapshot has `notNull: true` for these columns, so it is the TypeScript generator that drops it, in the MSSQL `createTableColumns`:\n\n```js\nconst pk = primaryKey && primaryKey.columns.length === 1 && primaryKey.columns[0] === it.name ? primaryKey : null;\n// ...\nstatement += it.notNull && !it.identity && !pk ? \".notNull()\" : \"\";\n```\n\nFor a single-column key, `.notNull()` is skipped, but `.primaryKey()` is not emitted on the column either: the key only appears as the table-level `primaryKey({ columns, name })`. Keeping `.notNull()` there, or emitting `.primaryKey()` on the column when the constraint name allows it, would fix the type.",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "TheHypnoo",
+        "createdAt": "2026-11-10T11:13:04Z",
+        "updatedAt": "2026-12-14T13:57:11Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6665",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6662,
+        "title": "[BUG]: drizzle-kit pull (MSSQL) emits foreign keys to tables excluded by tablesFilter",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 preview from #6588 (`0.0.0-preview-21d44de`)\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6 preview from #6588 (`0.0.0-preview-21d44de`)\n\n### Other packages\n\nmssql@12.7.10\n\n### Describe the Bug\n\nFollow-up to #5992. On the rc.6 preview, `drizzle-kit pull` with `dialect: 'mssql'` no longer crashes when a table in `tablesFilter` has a foreign key to a table outside it. But the generated `schema.ts` still contains that foreign key, which points at a table that was never emitted, so the file doesn't compile.\n\nSteps to reproduce:\n\n```sql\nCREATE TABLE dbo.referenced_table (id int NOT NULL PRIMARY KEY);\nCREATE TABLE dbo.parent_table (\n  id int NOT NULL PRIMARY KEY,\n  ref_id int NULL CONSTRAINT fk_parent_ref REFERENCES dbo.referenced_table (id)\n);\n```\n\n```ts\n// drizzle.config.ts\nexport default {\n  dialect: 'mssql',\n  schemaFilter: ['dbo'],\n  tablesFilter: ['parent_table'],\n  // dbCredentials...\n};\n```\n\nRun `drizzle-kit pull`, then type-check the output:\n\n```\nerror TS2304: Cannot find name 'referencedTable'.\n```\n\nExpected: only foreign keys whose source and target tables are both in the result are emitted (or the ones that point outside are dropped with a warning).\n\nActual: `parent_table` gets `foreignColumns: [referencedTable.id]`, and `referencedTable` is not declared. On our database (50 filtered tables out of 837) this leaves 210 `TS2304` errors across 89 missing tables.\n\nIt looks like the result step in `drizzle-kit/src/dialects/mssql/introspect.ts` filters foreign keys only by their source table:\n\n```js\nconst resultFKs = fks.filter(inResultTables);\n```\n\nFiltering also on the target table (`tableTo`, `schemaTo`) would fix it.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "TheHypnoo",
+        "createdAt": "2026-11-10T11:03:28Z",
+        "updatedAt": "2026-12-14T13:57:04Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6662",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6564,
+        "title": "[BUG]: drizzle-kit pull (MSSQL) crashes on computed columns when the login lacks VIEW DEFINITION",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.5\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.5\n\n### Other packages\n\nmssql@12.7.10\n\n### Describe the Bug\n\n`drizzle-kit pull` against SQL Server crashes when a table has a computed column and the login lacks the `VIEW DEFINITION` permission. In that case SQL Server returns `NULL` for `sys.computed_columns.definition`, the introspection maps it to `generated: { as: null, ... }`, and the TypeScript generator calls `escapeForSqlTemplate(null)`:\n\n```\nTypeError: Cannot read properties of null (reading 'replaceAll')\n    at escapeForSqlTemplate (drizzle-kit/bin.cjs)\n    at createTableColumns (drizzle-kit/bin.cjs)\n    at ddlToTypeScript (drizzle-kit/bin.cjs)\n    at handle$2 (drizzle-kit/bin.cjs)\n    at async runPull (drizzle-kit/bin.cjs)\nFailed to connect to or introspect the MsSQL database\n```\n\nSteps to reproduce:\n\n1. Create a table with a computed column, e.g. `create table t (id int primary key, a nvarchar(3), c as (a))`.\n2. Connect with a login that can read the table metadata but has no `VIEW DEFINITION` (`select HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'VIEW DEFINITION')` returns `0`).\n3. Run `drizzle-kit pull` with `dialect: 'mssql'`.\n\nExpected: pull completes; the column is emitted without `.generatedAlwaysAs(...)` (or with a warning that its definition is not visible), like other metadata that the login can't see.\n\nActual: the command crashes.\n\nTwo related observations:\n\n- The `catch` around the MSSQL branch of `runPull` replaces the original error with the generic `Failed to connect to or introspect the MsSQL database`, so the stack above is only visible after patching the CLI to log `e`. The connection itself worked. This is the MSSQL counterpart of #6501.\n- Guarding the generator (`it.generated && it.generated.as ? ... : \"\"`) is enough for pull to complete and write `schema.ts`.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "TheHypnoo",
+        "createdAt": "2026-10-21T19:43:09Z",
+        "updatedAt": "2026-12-14T13:56:55Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6564",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          6573
+        ]
+      },
+      {
+        "number": 6820,
+        "title": "[BUG]: Relational query `where` types computed view fields (sql<T>.as()) as unknown",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\nN/A (types only)\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nIn the relational query builder, `where` filters on **computed view fields** (`sql<T>`...`.as('name')` inside a `pgView(...).as((qb) => ...)`) are typed as `RelationsFieldFilter<unknown>` instead of using `T`.\n\nAs a result:\n\n- a bare value is rejected (`where: { orderCount: 3 }` does not compile), so you have to write `{ eq: 3 }`;\n- operator values are `unknown`, so wrong types are accepted (`{ orderCount: { gt: 'not a number' } }` compiles).\n\nThe result type is correct (`orderCount` is `number` in `findMany` results), and the generated SQL works fine. Only the filter typing is affected.\n\n**Reproduction** (TypeScript 5.9.3, `strict: true`):\n\n```ts\nimport { defineRelations, eq, sql } from 'drizzle-orm';\nimport { drizzle } from 'drizzle-orm/node-postgres';\nimport { boolean, integer, pgTable, pgView, text } from 'drizzle-orm/pg-core';\n\nconst users = pgTable('users', {\n    id: integer().primaryKey(),\n    name: text().notNull(),\n    active: boolean().notNull(),\n});\n\nconst orders = pgTable('orders', {\n    id: integer().primaryKey(),\n    userId: integer().notNull(),\n    total: integer().notNull(),\n});\n\nconst userStats = pgView('user_stats').as((qb) =>\n    qb\n        .select({\n            id: users.id,\n            name: users.name,\n            orderCount: sql<number>`(select count(*)::int from ${orders} where ${eq(orders.userId, users.id)})`.as('order_count'),\n            displayName: sql<string>`upper(${users.name})`.as('display_name'),\n        })\n        .from(users)\n);\n\nconst relations = defineRelations({ users, orders, userStats }, (r) => ({\n    userStats: {\n        orders: r.many.orders({ from: r.userStats.id, to: r.orders.userId }),\n    },\n}));\n\nconst db = drizzle({ connection: 'postgres://localhost/db', relations });\n\n// Result type is correct: orderCount is `number`\ntype Row = Awaited<ReturnType<typeof db.query.userStats.findMany>>[number];\nconst orderCount: Row['orderCount'] extends number ? true : false = true;\n\n// Plain columns: value typed and checked\ndb.query.userStats.findMany({ where: { name: 'Ada' } });\n\n// Computed fields: a bare value is rejected ...\ndb.query.userStats.findMany({ where: { orderCount: 3 } });\ndb.query.userStats.findMany({ where: { displayName: 'ADA' } });\n\n// ... and operator values are typed `unknown`, so wrong types are accepted\ndb.query.userStats.findMany({ where: { orderCount: { gt: 'not a number' } } });\n```\n\n**Actual** (`tsc`):\n\n```\nrepro.ts(46,40): error TS2322: Type 'number' is not assignable to type 'unique symbol | RelationsFieldFilter<unknown> | undefined'.\nrepro.ts(47,40): error TS2322: Type 'string' is not assignable to type 'unique symbol | RelationsFieldFilter<unknown> | undefined'.\n```\n\nThe last line, with `gt: 'not a number'`, compiles without error.\n\n**Expected:** computed fields behave like columns. `{ orderCount: 3 }` and `{ displayName: 'ADA' }` compile, and `{ orderCount: { gt: 'not a number' } }` is rejected.\n\n**Cause:** `RelationsFilterColumns` and `TableFilterColumns` in `relations.d.ts` only read the value type from a column's `_.data`. `SQL.Aliased` carries its type as `_.type` (with `_.brand: 'SQL.Aliased'`), so it falls through to `RelationsFieldFilter<unknown>`:\n\n```ts\ntype RelationsFilterColumns<TColumns extends Record<string, unknown>> = { [K in keyof TColumns]?: (TColumns[K] extends {\n  _: {\n    data: infer Data;\n  };\n} ? RelationsFieldFilter<Data> : RelationsFieldFilter<unknown>) | EmptyFilter; };\n```\n\n**Suggested fix:** add a branch for `SQL.Aliased` in both `RelationsFilterColumns` and `TableFilterColumns`:\n\n```diff\n type RelationsFilterColumns<TColumns extends Record<string, unknown>> = { [K in keyof TColumns]?: (TColumns[K] extends {\n   _: {\n     data: infer Data",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "HiiiiD",
+        "createdAt": "2026-12-14T12:30:01Z",
+        "updatedAt": "2026-12-14T13:34:27Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6820",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6764,
+        "title": "[BUG]: drizzle-kit pull (SQLite) drops a column-level UNIQUE when the declared type has precision and scale, e.g. `DECIMAL(10,2) UNIQUE`",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\n`drizzle-kit pull --dialect sqlite` loses a column-level `UNIQUE` when the column's declared type contains a comma, as in `DECIMAL(10,2)`. The same constraint on a `VARCHAR(40)` column is kept.\n\n```sql\nCREATE TABLE prices (id INTEGER PRIMARY KEY, amount DECIMAL(10,2) UNIQUE, code VARCHAR(40) UNIQUE);\n```\n\n```\n$ drizzle-kit pull --dialect sqlite --url file:original.db --out out\n```\n\n```ts\nexport const prices = sqliteTable(\"prices\", {\n\tid: integer().primaryKey(),\n\tamount: numeric(),\n\tcode: text(),\n},\n(table) => [unique(\"prices_code_unique\").on(table.code),\n]);\n```\n\n`code` keeps its unique constraint; `amount` loses it.\n\nWhat happens next:\n* **New database.** `drizzle-kit push` of the pulled schema to a new database creates `amount numeric` without UNIQUE. A second row with the same `amount` is accepted there, while the original database rejects it with `UNIQUE constraint failed: prices.amount`.\n* **Push back to the original.** `drizzle-kit push --explain` of the pulled schema against the original database plans a table rebuild, because of an unrelated type normalization (`code => type: text(40) -> text`). The rebuilt `__new_prices` table has no UNIQUE on `amount`, so applying that push would silently remove the constraint from the original database.\n\nVariants tested, all on the same one-table schema (column-level `UNIQUE`):\n\n| declared type | UNIQUE after pull |\n|---|---|\n| `TEXT`, `REAL`, `NUMERIC`, `DECIMAL`, `VARCHAR(40)` | kept |\n| `DECIMAL(10,2)`, `DECIMAL(10, 2)`, `DECIMAL(10,2) DEFAULT 1.50` | lost |\n\nThis looks like the inline-UNIQUE detection splitting the column definition at the comma inside the type's parentheses.\n\nRelated, not the same: #6060 (push, table rebuild dropping UNIQUE from a column with a plain index; fixed in rc.5).\n\n#### Expected behavior\n\n`amount: numeric().unique()` (or an entry in the table's `unique(...)` list), as for the other column types.\n\n#### Environment & setup\n\nSQLite 3.54 through `node:sqlite`, Node 22.21.1, Linux x86_64.",
+        "labels": [
+          "bug",
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-12-01T04:07:48Z",
+        "updatedAt": "2026-12-14T06:53:14Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6764",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6708,
+        "title": "[BUG]: DrizzlePostgresClient.layer eagerly opens a connection on layer build, breaking lazy per-request scopes (e.g. Cloudflare Workers)",
+        "body": "### Description\n\n`DrizzlePostgresClient.fromPool` (used by `DrizzlePostgresClient.layer` in `drizzle-orm/postgres/effect` and `drizzle-orm/postgres/client/effect/*`) eagerly calls `pool.acquire()` during layer initialization:\n\n```js\n// drizzle-orm/postgres/client/dist/effect/DrizzlePostgresClient.js\nconst target = yield* Effect.tryPromise({\n  try: () => pool.acquire().then((conn) => {\n    pool.release(conn);\n    return {\n      host: conn.cfg.path ?? conn.cfg.host,\n      port: conn.cfg.port,\n      database: conn.cfg.database\n    };\n  }),\n  catch: (e) => toSqlError(e, \"connect\")\n});\n```\n\nBecause `pool.acquire()` dials Postgres during layer construction instead of on the first query:\n\n1. **Per-request Workers scopes open connections on requests that run no queries.** On Cloudflare Workers, a `ManagedRuntime` built per request with `DrizzlePostgresClient.layer({ url: Redacted.make(env.HYPERDRIVE.connectionString), maxConnections: 1 })` opens a Hyperdrive/TCP connection as soon as the request context is created, even for 401 responses, static/cached routes, or handlers that never touch the database.\n2. **Health-check timeouts and unreachable-DB tests hang on layer build.** A route like `/healthz` that applies an `Effect.timeout(\"2 seconds\")` around its query never starts its timeout if `runtime.context()` blocks in `pool.acquire()` for the default 30-second acquire timeout. Unit tests that construct a request scope with a placeholder hostname also hit the 30-second timeout even when no query runs.\n\nFor comparison, `@effect/sql-pg`'s `PgClient.layer` connects lazily on the first query and opens zero connections for requests that never query the database.\n\n### Reproduction\n\n```ts\nimport { DrizzlePostgresClient } from \"drizzle-orm/postgres/effect\";\nimport * as Effect from \"effect/Effect\";\nimport * as ManagedRuntime from \"effect/ManagedRuntime\";\nimport * as Redacted from \"effect/Redacted\";\n\nconst runtime = ManagedRuntime.make(\n  DrizzlePostgresClient.layer({\n    url: Redacted.make(\"postgresql://user:pass@nonexistent.invalid:5432/db\"),\n    maxConnections: 1,\n  })\n);\n\n// Expected: builds the context without opening a socket (no query is executed).\n// Actual: hangs for 30s in pool.acquire() and fails with SqlError (pool acquire timed out).\nawait runtime.context();\nawait runtime.dispose();\n```\n\n### Suggested fix\n\n`Pool` already resolves `this.cfg = resolveUrl(...)` in its constructor (`pool.js:58-59`), so `host`, `port`, `path`, and `database` are already available without calling `pool.acquire()`. Reading `target` from the pool's resolved config (or making the eager probe opt-in) would keep `DrizzlePostgresClient.layer` lazy by default and avoid opening unused connections in serverless runtimes.\n\n### Related: the layer has no way to fail fast\n\nA lazy connect would not fix the 30-second wait on its own. `toPoolConfig` in `postgres/client/dist/effect/owned-pool.js` passes neither `reconnect` nor `acquireTimeoutMillis` to the pool, and `DrizzlePostgresClientConfig` has no field for them. The pool's default reconnect then applies, so the first query against an unreachable database waits 30 seconds before it fails.\n\nMeasured on `1.0.0-rc.6`, Node.js `26.13.1`, against a port that refuses connections (`postgresql://user:pass@127.0.0.1:1/db`):\n\n| Setup | Time to fail |\n| --- | --- |\n| `DrizzlePostgresClient.layer({ url, maxConnections: 1 })` | 30,024 ms |\n| `DrizzlePostgresClient.layer({ url, maxConnections: 1, connectTimeout: \"1 second\" })` | 30,006 ms |\n| `createPool({ url, max: 1, acquireTimeoutMillis: 1000 })`, then `pool.acquire()` | 30,004 ms |\n| `createPool({ url, max: 1, reconnect: { acquireTimeoutMs: 1000 } })`, then `pool.acquire()` | 1,002 ms |\n| `createPool({ url, max: 1, reconnect: false })`, then `pool.acquire()` | 2 ms |\n\nEach slow case fails with `pool acquire timed out after 30000ms waiting for the database to recover (last error: connect ECONNREFUSED 127.0.0.1:1)`.\n\nA request-scoped client on a serverless runtime wants the last",
+        "labels": [
+          "bug",
+          "db/postgres",
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 5,
+        "authorLogin": "herkulano",
+        "createdAt": "2026-11-20T22:26:36Z",
+        "updatedAt": "2026-12-14T03:03:37Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6708",
+        "assignees": [
+          "herkulano"
+        ],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 2479,
+        "title": "[BUG]: D1 too many SQL variables at offset",
+        "body": "### What version of `drizzle-orm` are you using?\n\n0.31.2\n\n### What version of `drizzle-kit` are you using?\n\n0.22.1\n\n### Describe the Bug\n\nWhen running an `insert()` query with more than 32 values, D1 throws error: `too many SQL variables at offset`.\n\n### Expected behavior\n\nExpect Drizzle to chunk the inserts [similar to Prisma](https://github.com/prisma/prisma/issues/23743#issuecomment-2124444662)\r\n\n\n### Environment & setup\n\n```ts\r\nconst sqlite = new Database(\"db.sqlite\");\r\n\r\nconst db = drizzle<typeof schema>(sqlite, { schema });\r\n\r\nconst books = new Array(35).fill({}).map((b, i) => ({\r\n  id: i.toString(),\r\n  title: \"The Great Gatsby\",\r\n  description: \"A book about a rich guy\",\r\n}));\r\n\r\nawait db.insert(schema.books).values(books);\r\n```",
+        "labels": [
+          "enhancement",
+          "driver/d1"
+        ],
+        "commentsCount": 17,
+        "authorLogin": "jamiehaywood",
+        "createdAt": "2024-06-09T12:57:45Z",
+        "updatedAt": "2026-12-13T10:01:18Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/2479",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 2611,
+        "title": "[FEATURE]: SQLite `.primaryKey().notNull()`",
+        "body": "### Describe what you want\n\nDrizzle Kit converts `.primaryKey()` to `PRIMARY KEY NOT NULL`.\r\n\r\n```js\r\nexport const userTable = sqliteTable('user', {\r\n  id: integer('id').primaryKey(),\r\n```\r\n\r\n```sql\r\nCREATE TABLE `user` (\r\n  `id` integer PRIMARY KEY NOT NULL,\r\n```\r\n\r\nThis is not necessary. `integer PRIMARY KEY` must be non-NULL.\r\n\r\n> The value of an INTEGER PRIMARY KEY column must always be a non-NULL integer because the INTEGER PRIMARY KEY is an alias for the ROWID. If you try to insert a NULL into an INTEGER PRIMARY KEY column, SQLite automatically convert the NULL into a unique integer.\r\n>\r\n> https://www.sqlite.org/quirks.html\r\n\r\n---\r\n\r\nHowever, there are cases where explicit `.notNull()` is necessary.\r\n\r\nFor example, in a one-to-one relationship between two tables:\r\n\r\n```js\r\nexport const userTable = sqliteTable('user', {\r\n  id: integer('id').primaryKey(),\r\n});\r\n\r\nexport const profileTable = sqliteTable('profile', {\r\n  userId: integer('user_id')\r\n    .primaryKey()\r\n    .notNull() // This has no effect.\r\n    .references(() => userTable.id),\r\n});\r\n```\r\n\r\nSince `user_id` is a primary-key that references another table, a value must be provided on insertion.\r\n\r\nHowever, this cannot be enforced currently.\r\n\r\n```js\r\n// This does not cause a TypeScript error.\r\nawait db.insert(profileTable).values({});\r\n```",
+        "labels": [
+          "db/sqlite",
+          "improvement",
+          "priority"
+        ],
+        "commentsCount": 6,
+        "authorLogin": "hyunbinseo",
+        "createdAt": "2024-07-09T14:50:47Z",
+        "updatedAt": "2026-12-12T09:21:58Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/2611",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          6168
+        ]
+      },
+      {
+        "number": 6819,
+        "title": "[BUG]: PostgreSQL interval columns lose an explicit precision of zero in migrations",
+        "body": "### Report hasn't been filed before\n\n- [x] I checked the issue and PR history for PostgreSQL interval precision and the earlier interval formatting fix.\n\n### What version of `drizzle-orm` are you using?\n\n0.45.4. The same precision check is present on `main` at `3bcb6a27`.\n\n### What version of `drizzle-kit` are you using?\n\n0.31.11\n\n### Other packages\n\nPGlite 0.6.3 for the database check.\n\n### Describe the Bug\n\nGenerating a PostgreSQL migration from this schema drops the explicit zero precision.\n\n```ts\nimport { interval, pgTable } from 'drizzle-orm/pg-core';\n\nexport const durations = pgTable('durations', {\n  elapsed: interval({ precision: 0 }),\n});\n```\n\nWith the PostgreSQL dialect, `drizzle-kit generate` declares `\"elapsed\" interval`. The expected declaration is `\"elapsed\" interval(0)`. This changes the stored value. After applying the generated migration, the following SQL returns `1.750000`. With the requested `interval(0)` it returns `2.000000`.\n\n```sql\nINSERT INTO durations (elapsed) VALUES (INTERVAL '1.75 seconds');\nSELECT EXTRACT(EPOCH FROM elapsed) FROM durations;\n```\n\nThe column builder omits the precision when its numeric value is zero. Checking for `undefined` preserves both zero and the default for an omitted precision. I also checked a field qualifier (`day to second`) and a nonzero precision. [Tested fix and regression test on my fork](https://github.com/IbrahimHafez1/drizzle-orm/commit/33a40d1a2a7499a663371da3477597f5270c93d9)\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "IbrahimHafez1",
+        "createdAt": "2026-12-12T00:49:20Z",
+        "updatedAt": "2026-12-12T07:47:41Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6819",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6755,
+        "title": "[BUG]: [drizzle-kit 1.0.0-rc.6] SQLite `pull` writes `customType()` for a column without a declared type, and `push` then crashes (`colBuilder.setName is not a function`)",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nSQLite, `node:sqlite` driver, Node.js 22.21.1.\n\nSQLite allows a column without a declared type. `drizzle-kit pull` writes such a column as a bare `customType()`, which is not a valid column builder:\n\n```sql\nCREATE TABLE t (id INTEGER PRIMARY KEY, c);          -- or: c NOT NULL\n```\n\n```ts\n// drizzle-kit pull --dialect sqlite --url file:app.db --out out\nexport const t = sqliteTable(\"t\", {\n\tid: integer().primaryKey(),\n\tc: customType(),                // with NOT NULL: customType().notNull()\n});\n```\n\nAny `push` with this schema, even against the unchanged database, fails:\n\n```\n$ drizzle-kit push --dialect sqlite --schema out/schema.ts --url file:app.db --explain --output json\n{\"status\":\"error\",\"error\":{\"code\":\"unknown_error\",\"message\":\"colBuilder.setName is not a function\"}}\n# with NOT NULL: \"(0 , _sqliteCore.customType)(...).notNull is not a function\"\n```\n\n**Expected:** pull writes a builder that push accepts for untyped columns, for example `blob()` (an untyped column has BLOB affinity), or a `customType` with a `dataType`. Alternatively it warns about the column.",
+        "labels": [
+          "bug",
+          "db/sqlite",
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-11-30T12:56:43Z",
+        "updatedAt": "2026-12-11T17:58:28Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6755",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6712,
+        "title": "[BUG]: Postgres HTTP clients read past the row when a shape declares extra columns",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 (`beta` at f163324d)\n\n### What version of `drizzle-kit` are you using?\n\nn/a\n\n### Other packages\n\n@drizzle-team/postgres@0.5.0\n\n### Describe the Bug\n\nWhen a `shape` declares more columns than the statement returns, the `http` client invents a value for the extra column, and `neon-http` reads past the end of the row.\n\n```ts\nimport { client } from 'drizzle-orm/postgres/client/http';\n\nconst db = client({ url: process.env.GATEWAY_URL! });\nconst r = await db.query(`select 1::int4 as a, 'x'::text as b`, [], {\n  shape: { a: 'int4', b: 'text', c: 'int4' },\n});\nr.rows; // [{ a: 1, b: 'x', c: 0 }]\n```\n\n| Client | `c: 'int4'` | `c: 'text'` | `c: 'timestamptz'` |\n| --- | --- | --- | --- |\n| socket | throws `bind message has 3 result formats but query has 2 columns` | same | same |\n| `aurora` | throws `shape declares 3 column(s) but the statement returned 2` | same | same |\n| `http` | `c: 0` | `c: ''` | throws `cannot decode \"\" as a date or timestamp` |\n| `neon-http` | throws `The value of \"sourceStart\" is out of range` | same | throws `cannot decode \"],\" as a date or timestamp` |\n\nThe expected result on `http` and `neon-http` is the error `aurora` already gives.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-11-21T02:08:31Z",
+        "updatedAt": "2026-12-11T16:55:00Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6712",
+        "assignees": [
+          "Sukairo-02"
+        ],
+        "locked": false,
+        "linkedOpenPrs": [
+          6776
+        ]
+      },
+      {
+        "number": 6812,
+        "title": "[Question] Does limit / offset in a nested with relation work the same on PostgreSQL, MySQL and SQLite?",
+        "body": "I'm building a feed where I need paginated nested relations — e.g. each user's 10 most recent posts, and for each post, a page of comments. The relational queries docs show `limit` and `offset` working inside a nested `with`, and say `offset` can now be used in `with` tables as well:\n\n```ts\nawait db.query.posts.findMany({\n  limit: 5,\n  offset: 2,\n  with: { comments: { offset: 3, limit: 3 } },\n});\n```\n\nThe example SQL in the docs uses a `LEFT JOIN LATERAL` subquery, and I understand relational queries generate a single SQL statement using lateral joins under the hood. SQLite has no `LATERAL` support, and some MySQL hosts (e.g. PlanetScale) don't support lateral joins either — the older docs mentioned a `mode: 'planetscale'` for this reason.\n\nSo my questions:\n\n1. Is `limit` / `offset` inside a nested `with` supported on PostgreSQL, MySQL and SQLite alike, or are there dialect differences?\n2. On dialects without lateral joins, how is it implemented — still a single query, or does Drizzle fall back to extra queries?\n3. Are there any caveats (e.g. PlanetScale mode) I should know about before relying on nested pagination?",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "gauravgandhi1315",
+        "createdAt": "2026-12-10T12:32:37Z",
+        "updatedAt": "2026-12-11T02:32:30Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6812",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6756,
+        "title": "[BUG]: [drizzle-kit 1.0.0-rc.6] PostgreSQL `pull` drops `INCLUDE` columns and `DEFERRABLE`, and writes an EXCLUDE constraint's backing index as a plain index; `push --explain` reports no changes",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nPostgreSQL 16, Node.js 22.21.1.\n\n```sql\n-- source database\nCREATE TABLE t (id integer PRIMARY KEY, r int4range, a integer, b integer,\n  CONSTRAINT t_no_overlap EXCLUDE USING gist (r WITH &&),\n  CONSTRAINT t_a_key UNIQUE (a) DEFERRABLE INITIALLY DEFERRED);\nCREATE INDEX t_a_inc ON t (a) INCLUDE (b);\n```\n\nPulled with `drizzle-kit pull`, then pushed to an empty database with `drizzle-kit push`:\n\n| Object | Source | Database created from the pulled schema |\n|---|---|---|\n| `t_a_inc` | `(a) INCLUDE (b)` | `(a)` |\n| `t_a_key` | `UNIQUE (a) DEFERRABLE INITIALLY DEFERRED` | `UNIQUE (a)` |\n| `t_no_overlap` | `EXCLUDE USING gist (r WITH &&)` | only `CREATE INDEX t_no_overlap ... USING gist (r)`; no constraint |\n\nThe last row has the same root cause as #6737: exclusion constraints (`contype = 'x'`) are not introspected, so their backing index is treated as a regular index. For `pull` the consequence is that the generated schema re-creates the backing index as a plain GiST index. A database created from it then accepts what the source rejects:\n\n```sql\nINSERT INTO t (id, r) VALUES (1, '[1,10)'), (2, '[5,15)');\n-- source:  conflicting key value violates exclusion constraint \"t_no_overlap\"\n-- rebuilt: both rows inserted\n```\n\n`drizzle-kit push --explain --output json` against the source database returns `{\"status\":\"no_changes\"}`, so none of the three differences is reported.\n\n**Expected:** pull keeps `INCLUDE` columns and `DEFERRABLE`/`INITIALLY DEFERRED`. For exclusion constraints, until they are supported, pull should at least not emit the backing index as a plain index, and warn.\n\nRelated: #6737 (push drops the EXCLUDE backing index), #6590 (other index details lost by pull).",
+        "labels": [
+          "bug",
+          "1.0.0-beta.*",
+          "driver/postgres"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-11-30T12:58:18Z",
+        "updatedAt": "2026-12-11T01:39:53Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6756",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6813,
+        "title": "[BUG]: drizzle-kit rc.6 `migrate` on SQLite under Bun fails: `bun`'s `SQL` client for SQLite must be created with `safeIntegers: true`",
+        "body": "### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\nBun 1.4.4 and 1.3.14 (stock releases)\n\n### Describe the Bug\n\nRunning `drizzle-kit migrate` against a local SQLite database under Bun (`bun --bun drizzle-kit migrate`) fails on rc.6 before applying anything:\n\n```\nUsing 'bun' driver for database querying\nError  `bun`'s `SQL` client for SQLite must be created with `safeIntegers: true` (or `bigint: true`): without it, integers past the safe integer range are returned as numbers, which have already lost precision\n```\n\nThe same project migrates successfully with drizzle-orm / drizzle-kit 1.0.0-rc.4 on the same Bun version, so this is a regression.\n\n**Cause:** drizzle-orm rc.6's `bun-sql/sqlite` driver now throws when the Bun `SQL` client was not created with `safeIntegers: true` (`drizzle-orm/src/bun-sql/sqlite/driver.ts`). drizzle-kit's SQLite `'bun'` connection still creates that client without it (`drizzle-kit/src/cli/connections.ts`, the `checkPackage('bun')` branch):\n\n```ts\nconst client = new SQL({\n\tadapter: 'sqlite',\n\tfilename: normaliseSQLiteUrl(credentials.url, 'bun'),\n});\n\nconst db = drizzle({ client });\n```\n\nThis is unchanged on the `rc7` branch (PR #6776) and on `beta`, so it is not fixed yet. Presumably the client needs `safeIntegers: true` there (and `query`/`proxy`, which also go through this client, would then need to handle bigint results the way the rest of rc.6 does).\n\n### Reproduction\n\n`package.json`:\n\n```json\n{\n  \"name\": \"drizzle-kit-bun-sqlite-repro\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"scripts\": {\n    \"generate\": \"bun --bun drizzle-kit generate\",\n    \"migrate\": \"bun --bun drizzle-kit migrate\"\n  },\n  \"dependencies\": { \"drizzle-orm\": \"1.0.0-rc.6\" },\n  \"devDependencies\": { \"drizzle-kit\": \"1.0.0-rc.6\" }\n}\n```\n\n`drizzle.config.ts`:\n\n```ts\nimport { defineConfig } from 'drizzle-kit';\n\nexport default defineConfig({\n\tdialect: 'sqlite',\n\tschema: './src/schema.ts',\n\tout: './drizzle',\n\tdbCredentials: { url: 'file:./local.db' }\n});\n```\n\n`src/schema.ts`:\n\n```ts\nimport { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';\n\nexport const users = sqliteTable('users', {\n\tid: integer().primaryKey(),\n\tname: text().notNull()\n});\n```\n\nSteps:\n\n```sh\nbun install\nbun run generate   # ✓ writes drizzle/<timestamp>_<name>/migration.sql\nbun run migrate    # ✗ Error `bun`'s `SQL` client for SQLite must be created with `safeIntegers: true` ...\n```\n\nChanging both versions to `1.0.0-rc.4` (fresh install, regenerate) and running the same steps on the same Bun version applies the migration (`[✓] migrations applied successfully!`, `users` and `__drizzle_migrations` tables created).\n\nNo other SQLite driver (`better-sqlite3`, `@libsql/client`, `@tursodatabase/database`) is installed in the reproduction, so drizzle-kit selects its `'bun'` driver.\n\n### Workaround\n\nApplying the same migrations from code with `drizzle-orm/bun-sqlite` + `drizzle-orm/bun-sqlite/migrator` over Bun's `bun:sqlite` `Database` works on rc.6:\n\n```ts\nimport { Database } from 'bun:sqlite';\nimport { drizzle } from 'drizzle-orm/bun-sqlite';\nimport { migrate } from 'drizzle-orm/bun-sqlite/migrator';\n\nawait migrate(drizzle({ client: new Database('local.db') }), { migrationsFolder: './drizzle' });\n```\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "alexkahndev",
+        "createdAt": "2026-12-10T17:36:01Z",
+        "updatedAt": "2026-12-10T23:51:22Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6813",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 4205,
+        "title": "[TUTORIAL]: Using in-memory Postgres when testing with vitest",
+        "body": "Sharing for posterity as it may help someone. A `vi.mock` to switch `pg` databases to in-memory `pglite`, push your drizzle schema, and insert seed data. [`pglite`](https://orm.drizzle.team/docs/connect-pglite) runs-WASM compiled postgres in memory, which is ideal for testing as there's no docker containers, no delay, and it's real pg.  This solution supports parallelism and watch mode. Most importantly - it uses push in place of migrate, as there's no need to create migration files when testing.\n\n**Note to Drizzle maintainers**, please do not remove `drizzle-kit/api`'s `pushSchema` method. While it's not well documented, it allows us to push schema directly to test dbs. Please don't make me push via child_process execSync again.\n\nStack:\n- Typescript\n- Vitest\n- Drizzle\n- NodePostgres (`drizzle-orm/node-postgres`)\n\n**Mock:**\n```typescript\n// vitest.setup.ts\n\nvi.mock(\"src/db\", async (importOriginal) => {\n  const { default: _, ...rest } =\n    await importOriginal<typeof import(\"src/db\")>()\n\n  const { PGlite } = await vi.importActual<\n    typeof import(\"@electric-sql/pglite\")\n  >(\"@electric-sql/pglite\")\n  const { drizzle } =\n    await vi.importActual<typeof import(\"drizzle-orm/pglite\")>(\n      \"drizzle-orm/pglite\",\n    )\n\n  // use require to defeat dynamic require error\n  // (https://github.com/drizzle-team/drizzle-orm/issues/2853#issuecomment-2668459509)\n  const { createRequire } =\n    await vi.importActual<typeof import(\"node:module\")>(\"node:module\")\n  const require = createRequire(import.meta.url)\n  const { pushSchema } =\n    require(\"drizzle-kit/api\") as typeof import(\"drizzle-kit/api\")\n\n  const { schema, User } = rest\n\n  const client = new PGlite()\n  const db = drizzle(client, { schema })\n\n  // apply schema to db\n  const { apply } = await pushSchema(schema, db as any)\n  await apply()\n\n  // seed test data\n  await db\n    .insert(User)\n    .values({ email: \"email@email.email\", externalId: \"external\" })\n\n  return { default: db, ...rest }\n})\n\n```\n\n**Detail:**\n```typescript\n// vitest.config.mts\n\nimport { defineConfig } from \"vitest/config\"\nimport tsconfigPaths from \"vite-tsconfig-paths\"\n\nconst config = defineConfig({\n  plugins: [tsconfigPaths({ root: \"./\" })],\n  test: {\n    globals: true,\n    environment: \"node\",\n    setupFiles: \"./vitest.setup.ts\",\n  },\n})\n\nexport default config\n```\n\n```typescript\n// src/db/index.ts (mocked, db is not exposed to tests)\n\nimport { Pool } from \"pg\"\nimport { drizzle } from \"drizzle-orm/node-postgres\"\n\nimport { User } from \"./user.sql\"\n\nexport const schema = {\n  User,\n  ...\n}\n\nconst db = drizzle(\n  new Pool({\n    ...\n  }),\n  {\n    schema,\n  },\n)\nexport default db\n\nexport * from \"./user.sql\"\n```",
+        "labels": [
+          "docs",
+          "enhancement",
+          "docs/improvements"
+        ],
+        "commentsCount": 27,
+        "authorLogin": "wijonja",
+        "createdAt": "2025-03-03T07:43:17Z",
+        "updatedAt": "2026-12-10T18:43:38Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/4205",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6793,
+        "title": "[BUG]: $returningId gives wrong ids on MySQL when auto_increment_increment is not 1",
+        "body": "Hi, I think $returningId assumes ids go up by 1 when you insert several rows. That's only true when auto_increment_increment is 1. Some setups use a bigger value (Galera, group replication), and then the ids it returns are wrong, with no error.\n\nTo reproduce (MySQL 8, mysql2, drizzle-orm 1.0.0-rc.6):\n\nset session auto_increment_increment = 5, auto_increment_offset = 2\ninsert 3 rows into a table with a serial id, then call .$returningId()\n\nI get [{ id: 2 }, { id: 3 }, { id: 4 }]. The real ids are 2, 7, 12.\n\nI tried a fix on my fork for mysql2: if more than one row is inserted, read @@auto_increment_increment once and step by it. The test and the fix are here: https://github.com/rajendra0000/drizzle-orm/tree/fix/mysql-returning-id-auto-increment-increment\n\nWhat I tested, on GitHub Actions with a MySQL 8 container:\nmysql2 without the fix: fails with the wrong ids above. https://github.com/rajendra0000/drizzle-orm/actions/runs/47813214920\nmysql2 with the fix: passes. https://github.com/rajendra0000/drizzle-orm/actions/runs/47812766854\nmysql-proxy: same test still fails with the fix, so it has the same problem. https://github.com/rajendra0000/drizzle-orm/actions/runs/47832791722\n\nWhat I did not test: effect-mysql2, planetscale, tidb and singlestore. From reading the code they use the same id logic, so they probably have the same problem, but I haven't run them. I also haven't tried insert ignore.\n\nIf you want this fixed, I'm happy to open a PR. Which drivers would you want it to cover?\n",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "rajendra0000",
+        "createdAt": "2026-12-07T13:42:51Z",
+        "updatedAt": "2026-12-10T11:59:03Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6793",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6811,
+        "title": "[BUG]: drizzle-kit (sqlite) merge of migration branches drops foreign keys to a table one branch recreated",
+        "body": "### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\nBun 1.4.5, macOS\n\n### Describe the Bug\n\nWith dialect `sqlite`, when one migration branch recreates a table (for example to drop a column default) and another branch changes anything else, the merged state that `generate` reconstructs loses every foreign key that points at the recreated table. The next `generate` then rebuilds every child table to \"create\" those foreign keys, though both branches' snapshots still hold them.\n\nIn our real folder this turns a no-change `generate` into 101 statements that rebuild 22 tables. A kit-written `generate --custom` merge migration bakes in the same loss.\n\n### Steps to reproduce\n\nSchema at the base (`s0.ts`):\n\n```ts\nimport { sqliteTable, text, integer } from \"drizzle-orm/sqlite-core\";\nexport const users = sqliteTable(\"users\", { id: text(\"id\").primaryKey(), role: text(\"role\").default(\"a\") });\nexport const posts = sqliteTable(\"posts\", { id: integer(\"id\").primaryKey(), userId: text(\"user_id\").notNull().references(() => users.id, { onDelete: \"cascade\" }) });\nexport const notes = sqliteTable(\"notes\", { id: integer(\"id\").primaryKey() });\n```\n\nBranch A (`sA.ts`) is the same with `role` losing its `.default(\"a\")`. Branch B (`sB.ts`) is the same with `notes` gaining `body: text(\"body\")`. The merged schema (`sM.ts`) has both changes.\n\n```sh\ndrizzle-kit generate --output json --dialect sqlite --schema s0.ts --out base\ncp -R base A; cp -R base B\ndrizzle-kit generate --output json --dialect sqlite --schema sA.ts --out A   # recreates users (__new_users)\ndrizzle-kit generate --output json --dialect sqlite --schema sB.ts --out B   # adds notes.body\nmkdir M; cp -R A/. M/; cp -R B/. M/\ndrizzle-kit generate --explain --output json --dialect sqlite --schema sM.ts --out M\n```\n\n### Expected\n\n`no_changes`. Both branches' SQL already ran, and the merged schema equals `sM.ts`.\n\n### Actual\n\nOne `recreate_table` of `posts`. Its `from.fks` is `[]`, and its `fksDiff` is `[{\"$diffType\":\"create\",\"table\":\"posts\",\"name\":\"fk_posts_user_id_users_id_fk\",...}]`. Both branch snapshots hold `fk_posts_user_id_users_id_fk`.\n\nEach branch alone is clean: `generate --explain` on `A` with `sA.ts`, and on `B` with `sB.ts`, both answer `no_changes`. So the loss happens when the two snapshots are combined.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "rchasman",
+        "createdAt": "2026-12-08T21:35:09Z",
+        "updatedAt": "2026-12-10T11:38:12Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6811",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6789,
+        "title": "[BUG]: mysql2 driver logs 'JSON column is interpreted as BINARY' warning for every nested relation row since rc.6",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\nmysql2@3.24.6 (also checked 3.26.1)\n\n### Describe the Bug\n\nSince rc.6, relational queries on `drizzle-orm/mysql2` that use `with` print one mysql2 warning per nested relation per row:\n\n```\ntypeCast: JSON column \"episode\" is interpreted as BINARY by default, recommended to manually set utf8 encoding: `field.string(\"utf8\")`\n```\n\nThe data decodes correctly. Only the log output is affected, but on a busy API it fills the logs.\n\n**Cause**\n\n`makeMySql2RawTextTypeCast` in `src/mysql2/type-cast.ts` calls `field.string(\"utf8\")` for `JSON` fields. mysql2 warns whenever the encoding argument equals `field.encoding`:\n\n```js\nstring: function (encoding = field.encoding) {\n  if (field.columnType === Types.JSON && encoding === field.encoding) {\n    console.warn(`typeCast: JSON column ... recommended to manually set utf8 encoding: \\`field.string(\"utf8\")\\``);\n  }\n```\n\nFor computed JSON (the `JSON_OBJECT` / `JSON_ARRAYAGG` that RQB builds for nested relations), MySQL reports a utf8 charset, so `field.encoding` is `'utf8'` and the warning fires even though the call does exactly what the message recommends. Plain `json` columns report charset 63 (binary) and don't trigger it.\n\nThis is a long-standing mysql2 bug: https://github.com/sidorares/node-mysql2/issues/2471. A configuration option to silence it was proposed in https://github.com/sidorares/node-mysql2/issues/2481 but never added.\n\n**Reproduce**\n\nMySQL 8.4, `drizzle-orm/mysql2`, any relational query with a one-to-one or one-to-many relation, e.g. `db.query.posts.findMany({ with: { author: true } })`. There is one warning per row per nested relation. rc.5 had no warnings because it left JSON decoding to mysql2.\n\n**Suggested fix**\n\nPass `'utf-8'` instead of `'utf8'`:\n\n```ts\nfield.type === \"JSON\" ? parseJsonField(field.string(\"utf-8\"))\n```\n\nThis is the workaround suggested in the mysql2 thread. mysql2's decoder (`lib/parsers/string.js`) handles `'utf8'` and `'utf-8'` in the same `case` (both go to `buffer.utf8Slice`), so decoding is unchanged and the equality check no longer matches. I patched this locally and ran a read of about 140 tables with nested relations: the warnings went to zero and the output was identical.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "lukegreenwood",
+        "createdAt": "2026-12-05T16:44:37Z",
+        "updatedAt": "2026-12-10T05:01:20Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6789",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6762,
+        "title": "[BUG]: #postgres has no default condition, so Vite's dependency optimizer fails on drizzle-orm/postgres",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\n**What happens**\n\nA Vite dev server whose client module graph reaches `drizzle-orm/postgres`, even only through a lazy import or a server-only module, fails at startup and exits:\n\n```\nError: Error during dependency optimization:\nBuild failed with 1 error:\n[plugin vite:dep-pre-bundle]\nError: No known conditions for \"#postgres\" specifier in \"drizzle-orm\" package\n```\n\nFrameworks reach this without any client code using the database. In TanStack Start, the route tree includes API routes whose handlers import the database client, and Vite's dependency scan reads their imports before the framework strips server code. In our app, `drizzle-orm/node-postgres` started fine; the failure began with the move to `drizzle-orm/postgres`.\n\n**Cause**\n\nThe `#postgres` entry in `drizzle-orm`'s `imports` lists only `types`, `workerd`, `deno`, `bun` and `node`. Vite's client environment resolves with `module`, `browser` and `development|production`, so nothing matches, and there is no `default` to fall back to. `#postgres/compat-kysely`, `#postgres/compat-prisma7`, `#postgres/compat-prisma8` and `#postgres/effect` are the same. Every other `#postgres/*` entry has a `default`.\n\nesbuild fails the same way with `--platform=browser` and `--platform=neutral`: `Could not resolve \"#postgres\"`.\n\n**Reproduce**\n\ndrizzle-orm 1.0.0-rc.6, vite 8.4.0, esbuild 0.28.2:\n\n```ts\n// src/db.ts\nimport { drizzle } from 'drizzle-orm/postgres';\nexport const db = drizzle('postgres://localhost/app');\n```\n\n```ts\n// src/main.ts\nexport const load = () => import('./db');\n```\n\n```html\n<!-- index.html -->\n<script type=\"module\" src=\"/src/main.ts\"></script>\n```\n\n```\n$ vite\nError: No known conditions for \"#postgres\" specifier in \"drizzle-orm\" package\n```\n\n**Desired result**\n\nA `default` condition on those entries, so resolvers with other conditions get a module instead of a hard failure. `./postgres/client/dist/core.js` fits: it has no transport, so code that is never meant to run there resolves, and anything that does try to connect gets the driver's existing \"no transport\" error. With `\"default\": \"./postgres/client/dist/core.js\"` added to `#postgres` by hand, the reproduction above starts and serves both modules.\n\n**Workaround**\n\n`optimizeDeps: { exclude: ['drizzle-orm'] }` in the Vite config.\n",
+        "labels": [
+          "1.0.0-beta.*",
+          "driver/postgres"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "TheBinaryGuy",
+        "createdAt": "2026-11-30T17:48:29Z",
+        "updatedAt": "2026-12-09T21:42:39Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6762",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6715,
+        "title": "[BUG]: drizzle-orm/postgres/client/node loses its transport when bundled (\"no transport\"), because of sideEffects: false",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\neffect@4.1.4\n\n### Describe the Bug\n\n**What happens**\n\n`createPool` from `drizzle-orm/postgres/client/node` works when the file runs unbundled. After a bundle with esbuild or `bun build`, the first query fails:\n\n```\nError: no transport: import from @drizzle-team/postgres/node (net/tls), or pass config.transport or config.socket\n```\n\n**Cause**\n\nThe Node entry registers the socket transport with a module-level call:\n\n```js\n// drizzle-orm/postgres/client/dist/index.js\nimport { nodeCancel, nodeTransport } from \"./transport-node.js\";\nregisterDefaultTransport(nodeTransport, nodeCancel);\n```\n\n`drizzle-orm/package.json` declares `\"sideEffects\": false`. A bundler is then free to drop a module whose exports are not used, and it drops this registration. `node.js` reaches it only through `import \"./index.js\"`.\n\n**Reproduce**\n\n```ts\n// transport.ts\nimport { createPool } from \"drizzle-orm/postgres/client/node\";\nconst pool = createPool({ url: \"postgres://user@127.0.0.1:5432/postgres\", max: 1 });\nconsole.log(await pool.query(\"select 1 as one\"));\nawait pool.end();\n```\n\n```\n$ bun transport.ts                      # rows [[1]]\n$ esbuild transport.ts --bundle --platform=node --format=esm --outfile=out.mjs && node out.mjs\nError: no transport: import from @drizzle-team/postgres/node (net/tls), or pass config.transport or config.socket\n$ bun build transport.ts --target=node --outfile=out-bun.mjs && node out-bun.mjs\nError: no transport: ...\n```\n\nesbuild 0.28.2, Bun 1.4.4, Node 26. The same happens in a framework build for serverless functions. Tests do not bundle, so they pass and the failure appears only after deploy.\n\n**Desired result**\n\nThe Node entry works after bundling. Two options: list the registering modules in `sideEffects` (for example `\"sideEffects\": [\"./postgres/client/dist/index.js\", ...]` for each runtime entry), or have each runtime's `createPool` pass its transport explicitly so that no registration is needed.\n\n**Workaround**\n\nImport `createPool` from `drizzle-orm/postgres/client/core` and pass the transport by value (with Effect: take it from the `DrizzlePostgresTransport` service).\n",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "rchasman",
+        "createdAt": "2026-11-21T07:32:51Z",
+        "updatedAt": "2026-12-09T21:42:38Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6715",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6709,
+        "title": "[postgres/effect] Lazy connect, connect-failure errors and codec options on the layer config (blocking a swap from effect-postgres)",
+        "body": "### Version\ndrizzle-orm 1.0.0-rc.6, `drizzle-orm/postgres/effect` with the Node transport, effect 4.1.4\n\n### Context\nWe're moving an app pool from `drizzle-orm/effect-postgres` (on `@effect/sql-pg`) to `drizzle-orm/postgres/effect` so we can use `db.batch(...)`. Three differences block a drop-in swap. All three hold for the outage paths of an app that runs a primary plus a read replica on serverless functions.\n\n#### 1. `fromPool` / the client layer connects eagerly\nBuilding the layer opens a connection. `@effect/sql-pg` connects on the first query. With an eager connect:\n- An app runtime built on every cold start fails for requests that never query (webhooks, health checks) while the database is unreachable.\n- Each retry of the build waits out `connectTimeout` again.\n- Unit-test harnesses that build the full runtime against a dummy URL fail.\n\n`client.transactionService` is created at build time and read synchronously by `transaction` and `batch`, so a lazy proxy around the client isn't workable from outside.\n\n**Ask:** a lazy option, so the layer builds without connecting and the first acquire dials.\n\n#### 2. Failed connects aren't distinguishable from failed queries\nWith `reconnect: false`:\n- **Connection refused:** surfaces as `SqlError` with `reason: UnknownError` and `operation: 'query'` (or `'transaction'`). The `ECONNREFUSED` Node error is only in the cause chain.\n- **Connect timeout:** is `new Error(\"connect timeout after ${ms}ms\")` (`postgres/client/dist/connection.js`). It has no code, class or tag, so the only way to detect it is to match the message.\n\nA failure to connect means the statement never ran, so it's safe to retry. A connection lost partway through a query is not. Callers need to tell the two apart.\n\n**Ask:** report connection failures as a connection error (for example `ConnectionError` with operation `connect`), and give the connect timeout a stable code or class.\n\n#### 3. `int8` / type parsers aren't on the layer config\nThe driver's own pool config accepts `int8` mode and per-type decoders, but `DrizzlePostgresClient.layer`'s config doesn't. Keeping int8-as-string, or a custom `date` decoder, means building the pool yourself and using `fromPool`, which brings back issue 1.\n\n**Ask:** pass the pool's codec and type options through on the layer config.\n\n### Also noticed (smaller)\n- A failed `ROLLBACK` inside `transaction` is swallowed (`catch {}`) with no hook, so it can't be logged.\n- `batch` / `pipeline` inside an open transaction die with a defect (\"only supported on connection pools\"). A typed failure, or falling back to running the statements sequentially on the transaction's connection, would be easier to handle.\n- Pooler detection turns on whenever `process.env.VERCEL` is set, including for direct (non-pooled) connections. That's worth documenting next to `prepare` / `pooler`.\n\nThanks: `batch` measured 32 ms → 6.4 ms for a 3-statement transaction at 5 ms RTT in our benchmark.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "tjazsilovsek",
+        "createdAt": "2026-11-20T22:43:22Z",
+        "updatedAt": "2026-12-09T19:42:58Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6709",
+        "assignees": [
+          "Sukairo-02"
+        ],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3892,
+        "title": "[FEATURE]: NULLS (NOT) DISTINCT for Postgres Unique Indexes",
+        "body": "### Feature hasn't been suggested before.\n\n- [X] I have verified this feature I'm about to request hasn't been suggested before.\n\n### Describe the enhancement you want to request\n\nA very useful new-ish feature (afaict, Postgres 15) is NULLS NOT DISTINCT in Postgres unique indexes.\r\nhttps://www.postgresql.org/docs/current/indexes-unique.html\r\n\r\nThat is already supported for `unique` but not for `uniqueIndex` in `drizzle-orm`.\r\nhttps://orm.drizzle.team/docs/indexes-constraints#unique\r\n\r\nThe API can definitely be same as `unique`\r\n```ts\r\nexport const userNulls = pgTable('table', {\r\n    courseId: uuid().references(() => course.id),\r\n    lessonId: uuid().references(() => lesson.id),\r\n}, (t) => [{\r\n  unq: uniqueIndex().on(t.courseId, t.lessonId).nullsNotDistinct()\r\n}]);\r\n```",
+        "labels": [
+          "enhancement",
+          "drizzle/kit",
+          "db/postgres"
+        ],
+        "commentsCount": 5,
+        "authorLogin": "curiosbasant",
+        "createdAt": "2025-01-03T18:40:17Z",
+        "updatedAt": "2026-12-09T14:02:48Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/3892",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 554,
+        "title": "Allow wrapping the column in custom SQL for custom types",
+        "body": "For example, to always select `fn(column)` instead of `column`",
+        "labels": [
+          "enhancement",
+          "db/sqlite",
+          "db/mysql",
+          "db/postgres",
+          "qb/crud"
+        ],
+        "commentsCount": 25,
+        "authorLogin": "dankochetov",
+        "createdAt": "2023-05-06T12:58:49Z",
+        "updatedAt": "2026-12-09T02:24:02Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/554",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          1423,
+          5746,
+          5754,
+          6090,
+          6249,
+          6292,
+          6349,
+          6394,
+          6425,
+          6445,
+          6546
+        ]
+      },
+      {
+        "number": 6763,
+        "title": "[DOCS]: Broken link to the `all` config in eslint-plugin-drizzle README",
+        "body": "The README of `eslint-plugin-drizzle` links to the `all` config at `src/configs/all.js`, but that file doesn't exist; the config is `src/configs/all.ts`, so the link returns a 404.\n\n- README line: https://github.com/drizzle-team/drizzle-orm/blob/main/eslint-plugin-drizzle/readme.md?plain=1#L37\n- Actual file: https://github.com/drizzle-team/drizzle-orm/blob/main/eslint-plugin-drizzle/src/configs/all.ts\n\nSuggested fix (one line):\n\n```diff\n-This plugin exports an [`all` config](src/configs/all.js) that makes use of all rules (except for deprecated ones).\n+This plugin exports an [`all` config](src/configs/all.ts) that makes use of all rules (except for deprecated ones).\n```",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "bryanlundberg",
+        "createdAt": "2026-11-30T20:12:40Z",
+        "updatedAt": "2026-12-08T22:48:26Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6763",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6713,
+        "title": "[BUG]: Postgres client ignores `connectionString` and connects to localhost",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 (also `beta` at f163324d)\n\n### What version of `drizzle-kit` are you using?\n\nn/a\n\n### Other packages\n\nn/a\n\n### Describe the Bug\n\n`new Pool({ connectionString })` and `connect({ connectionString })` ignore the option and connect to `localhost:5432`, with no error at run time. The [announcement's Hyperdrive and Vercel snippets](https://x.com/DrizzleORM/status/2123860485171007826) use this form as a drop-in for `pg`.\n\n```ts\nimport { Pool } from 'drizzle-orm/postgres/client';\n\nconst url = 'postgres://app:secret@db.example.test:6543/appdb';\n\nawait new Pool({ connectionString: url }).query('select 1'); // connects to localhost:5432\nawait new Pool({ url }).query('select 1'); // connects to db.example.test:6543\n```\n\nTypeScript flags the key, but a JavaScript caller or a loosely typed config reaches whatever is listening on localhost. The Hyperdrive snippet's `new Client(...)` also has no matching export.\n\nThe expected result is that `connectionString` works as an alias of `url`, as the snippets show, or that the driver throws instead of falling back to localhost.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-11-21T04:34:51Z",
+        "updatedAt": "2026-12-08T22:02:47Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6713",
+        "assignees": [
+          "Sukairo-02"
+        ],
+        "locked": false,
+        "linkedOpenPrs": [
+          6776
+        ]
+      },
+      {
+        "number": 4311,
+        "title": "[BUG]: Wrong timezone conversion and mode not working when using Bun SQL",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n0.40.0\n\n### What version of `drizzle-kit` are you using?\n\n0.30.5\n\n### Other packages\n\nbun@1.2.4\n\n### Describe the Bug\n\nWhen using `timestamp` with `bun-sql`, `date` mode is returning the date with my local timezone not in UTC.\nAlso, `string` mode it's returning a Date constructor.\n\n### **Steps to reproduce it:**\n```ts\nimport { drizzle } from 'drizzle-orm/bun-sql';\n\nimport { timestamp } from 'drizzle-orm/pg-core';\n\ncreatedAt: timestamp('created_at').notNull().defaultNow(),\n```\n\n**Value in Drizzle Studio:**\n<img width=\"248\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/9a82047c-6f31-4367-8945-41a745e8027d\" />\n\n**Value after query:**\n`2025-03-24T19:53:17.000Z`\n\n<img width=\"1071\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/0bb0922b-1be9-468c-b45d-40cc817f50a0\" />\n\n###  Expected behavior\nThe value should return the UTC time (`2025-03-24T22:53:17.725Z`), like other drivers.\n\nExample using `drizzle-orm/node-postgres`:\n\n<img width=\"1053\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/9773908c-e3f2-4b9d-8512-c7d8adb4e3ed\" />\n\n---\nThe other problem that is occurring is that when using `mode: string`, it is still returning a Date constructor.\n**Fun fact:** the date is returning with the correct time zone in this mode 😄\n\n### **Steps to reproduce it:**\n```ts\ncreatedAt: timestamp('created_at', { mode: 'string' }).notNull().defaultNow(),\n```\n\n**Value after query:**\n<img width=\"1066\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/3d6d74ec-f702-4434-8b2b-d2a9a34043e1\" />\n\n###  Expected behavior\nThe value should return a string. Following is an example using `drizzle-orm/node-postgres`.\n\n<img width=\"1056\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/035884b2-4d99-47cb-bfe0-b369cd204fac\" />\n",
+        "labels": [
+          "bug",
+          "priority",
+          "qb/crud",
+          "driver/bun-sql",
+          "bug/fixed-in-beta"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "carlosmfreitas2409",
+        "createdAt": "2025-03-24T23:24:58Z",
+        "updatedAt": "2026-12-08T18:49:24Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/4311",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6706,
+        "title": "[BUG]: migration `hash` is written and SELECTed but never compared — editing an applied migration silently diverges the database from the repo",
+        "body": "## Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n> Searched open and closed issues, PRs and discussions for `checksum`, `migration hash`,\n> `__drizzle_migrations hash`, `validate migration`, `migration integrity`, `edited migration`,\n> `modified migration file`. The closest existing reports are #5769 / #5316 / #6653 and\n> PRs #5783 / #6301, all of which are about *which* migrations get applied (timestamp ordering,\n> and the v0→v1 ledger upgrade). None of them proposes comparing the stored hash against the\n> migration file. See \"Not a duplicate of\" below.\n\n## What version of `drizzle-orm` are you using?\n\n`0.45.4` (current `latest`). Also reproduced on `1.0.0-rc.5` (current `rc`).\n\n## What version of `drizzle-kit` are you using?\n\n`0.31.11`. Not required to reproduce — the repro calls the ORM's public `migrate()` directly.\n`drizzle-kit migrate` resolves `drizzle-orm` from the project and goes through the same code path.\n\n## Other packages\n\n`@electric-sql/pglite@0.3.11` (used only so the repro needs no Docker; the code path under test is\nthe shared Postgres one)\n\n## Describe the Bug\n\n### Summary\n\n`readMigrationFiles()` computes `sha256` of every migration file, and every `migrate()`\nimplementation writes that hash into `__drizzle_migrations` and SELECTs it back on the next run.\nNothing ever compares the two. The column is populated, read into memory, and discarded.\n\nThe consequence is that **editing a migration that has already been applied is invisible to\ndrizzle**. `migrate()` reports success, the ledger keeps asserting a hash that is no longer true of\nthe file it names, and the database silently stops matching the repo.\n\nThis is not the same as #5769 / #5316 — those are about migrations being skipped because of\ntimestamp ordering. Here the file set and the ordering are both correct; the *content* of an\napplied migration changed and nothing notices.\n\n### Steps to reproduce\n\nSelf-contained — two files, no Docker and no Postgres server to start:\n\n```bash\nmkdir drizzle-hash-repro && cd drizzle-hash-repro\n# save the two files below, then:\nnpm install && node repro.mjs\n```\n\n```json\n{\n  \"name\": \"drizzle-migration-hash-repro\",\n  \"private\": true,\n  \"type\": \"module\",\n  \"dependencies\": {\n    \"@electric-sql/pglite\": \"^0.3.0\",\n    \"drizzle-orm\": \"0.45.4\"\n  }\n}\n```\n\n<details>\n<summary><code>repro.mjs</code> — exits 0 if the behaviour reproduces, 1 if it does not</summary>\n\n```js\n// Repro: drizzle-orm writes `hash` into __drizzle_migrations, reads it back, and\n// never compares it to the migration file's current content.\n//\n// Uses PGlite so no Docker/Postgres is needed. The code path under test is\n// PgDialect.migrate, which every Postgres driver (node-postgres, postgres-js,\n// neon-*, vercel-postgres, pglite) and `drizzle-kit migrate` go through.\n\nimport crypto from 'node:crypto';\nimport fs from 'node:fs';\nimport os from 'node:os';\nimport path from 'node:path';\n\nimport { PGlite } from '@electric-sql/pglite';\nimport { drizzle } from 'drizzle-orm/pglite';\nimport { migrate } from 'drizzle-orm/pglite/migrator';\nimport { sql } from 'drizzle-orm';\n\nconst ORIGINAL = `CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"name\" text NOT NULL\n);\n`;\n\n// What a teammate \"fixes up\" the already-applied migration to, in place.\nconst EDITED = `CREATE TABLE \"users\" (\n\t\"id\" serial PRIMARY KEY NOT NULL,\n\t\"name\" text NOT NULL,\n\t\"email\" text NOT NULL\n);\n`;\n\nconst folder = fs.mkdtempSync(path.join(os.tmpdir(), 'drizzle-hash-repro-'));\nfs.mkdirSync(path.join(folder, 'meta'), { recursive: true });\nfs.writeFileSync(\n\tpath.join(folder, 'meta', '_journal.json'),\n\tJSON.stringify(\n\t\t{\n\t\t\tversion: '7',\n\t\t\tdialect: 'postgresql',\n\t\t\tentries: [{ idx: 0, version: '7', when: 1700000000000, tag: '0000_init', breakpoints: true }],\n\t\t},\n\t\tnull,\n\t\t2,\n\t),\n);\n\nconst migrationFile = path.join(folder, '0000_init.sql');\nconst sha = (s) => crypto.createHash('sha256').update(s).digest('hex');\n\nconst client = ne",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "Rashed-AlAmin",
+        "createdAt": "2026-11-20T17:18:04Z",
+        "updatedAt": "2026-12-08T16:06:41Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6706",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6765,
+        "title": "[BUG]: drizzle-kit push (SQLite) fails with \"no such index\" when it rebuilds a table and drops one of its indexes; the rebuild is not rolled back",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nTake a push that rebuilds a table (here: removing a table-level UNIQUE constraint) and also removes one of that table's indexes. The push emits `DROP INDEX` *after* the rebuild. The rebuild has already dropped the old table together with its indexes, so SQLite answers `no such index` and the push fails.\n\nThe statements before the failing one are not rolled back, so the database is left rebuilt while the push reports an error. Statements after the failing one never run. In a larger case (two tables rebuilt, one index dropped, one re-created), the push failed on the `DROP INDEX` and the database was left without the index that the schema declares for the second table.\n\n```sql\n-- current database (app.db)\nCREATE TABLE t (id INTEGER PRIMARY KEY, a INTEGER, b INTEGER, CONSTRAINT t_a_key UNIQUE (a));\nCREATE INDEX t_b_idx ON t (b);\nINSERT INTO t VALUES (1, 10, 100);\n```\n\n```ts\n// src/schema.ts: the UNIQUE on a and the index on b are removed\nexport const t = sqliteTable('t', {\n  id: integer().primaryKey(),\n  a: integer(),\n  b: integer(),\n});\n```\n\n```\n$ drizzle-kit push --dialect sqlite --schema src/schema.ts --url file:app.db --verbose --force\nPRAGMA foreign_keys=OFF;\nCREATE TABLE `__new_t` (\n\t`id` integer PRIMARY KEY,\n\t`a` integer,\n\t`b` integer\n);\n\nINSERT INTO `__new_t`(`id`, `a`, `b`) SELECT `id`, `a`, `b` FROM `t`;\nDROP TABLE `t`;\nALTER TABLE `__new_t` RENAME TO `t`;\nPRAGMA foreign_keys=ON;\nDROP INDEX `t_b_idx`;\nError  no such index: t_b_idx\n```\n\nAfter the failed push, `sqlite_master` shows the rebuilt table, `CREATE TABLE \"t\" ( id integer PRIMARY KEY, a integer, b integer )`, and no `t_b_idx`.\n\nRelated: #5564 reports the same \"no such index\" symptom on 0.31.x, but through a different path: the Turso/libSQL dialect's `LibSQLModifyColumn` emits duplicate `DROP INDEX` statements. This report is the plain SQLite dialect in 1.0.0-rc.6, on the table-rebuild path.\n\n#### Expected behavior\n\n* When a table is rebuilt, skip `DROP INDEX` for its own indexes, since they are dropped with the old table (or use `DROP INDEX IF EXISTS`).\n* Run the push in one transaction, so that a failure leaves the database unchanged.\n\n#### Environment & setup\n\nSQLite 3.54 through `node:sqlite`, Node 22.21.1, Linux x86_64.",
+        "labels": [
+          "bug",
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-12-01T04:11:07Z",
+        "updatedAt": "2026-12-08T15:53:32Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6765",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6754,
+        "title": "[BUG]: [drizzle-kit 1.0.0-rc.6] PostgreSQL: changing the type of a column used by a stored generated column fails",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nPostgreSQL 16, Node.js 22.21.1.\n\n```sql\n-- database\nCREATE TABLE t (id integer PRIMARY KEY, c integer, g integer GENERATED ALWAYS AS (c * 2) STORED);\nINSERT INTO t (id, c) VALUES (1, 5);\n\n-- desired (schema.ts): c becomes bigint, g is unchanged\nCREATE TABLE t (id integer PRIMARY KEY, c bigint, g integer GENERATED ALWAYS AS (c * 2) STORED);\n```\n\n`push` plans a bare type change of `c`, which PostgreSQL rejects:\n\n```\n$ drizzle-kit push --dialect postgresql --schema out/schema.ts --url $DATABASE_URL --output json\n{\"status\":\"error\",\"error\":{\"code\":\"query_error\",\"sql\":\"ALTER TABLE \\\"t\\\" ALTER COLUMN \\\"c\\\" SET DATA TYPE bigint USING \\\"c\\\"::bigint;\",\"params\":[]}}\n```\n\nRunning that statement by hand gives `ERROR: cannot alter type of a column used by a generated column`. Note that the JSON error does not include PostgreSQL's message.\n\n**Expected:** the plan should:\n1. drop `g`;\n2. change the type of `c`;\n3. add `g` back, which PostgreSQL then recomputes.\n\nThis is the generated-column counterpart of #6194 (dependent views).",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-11-30T11:39:59Z",
+        "updatedAt": "2026-12-08T15:53:32Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6754",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6753,
+        "title": "[BUG]: [drizzle-kit 1.0.0-rc.6] `push` applies lossy column type changes (numeric scale, timestamp precision, double → real) without asking for data-loss confirmation",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nPostgreSQL 16, Node.js 22.21.1.\n\n`push` asks for `confirm_data_loss` before it drops a non-empty table or column. But it applies type changes that destroy stored values without asking:\n\n```sql\n-- database\nCREATE TABLE t (id integer PRIMARY KEY, amount numeric(10,2), at timestamp, ratio double precision);\nINSERT INTO t VALUES (1, 12.75, '2026-01-05 10:00:00.987654', 0.123456789012345);\n\n-- desired: out/schema.ts, pulled with drizzle-kit pull from a database with this table\nCREATE TABLE t (id integer PRIMARY KEY, amount numeric(10,0), at timestamp(0), ratio real);\n```\n\n```\n$ drizzle-kit push --dialect postgresql --schema out/schema.ts --url $DATABASE_URL --explain --output json\n{\"status\":\"ok\",\"dialect\":\"postgresql\",\"statements\":[{\"type\":\"alter_column\", ...}, ...]}      # no missing_hints\n$ drizzle-kit push --dialect postgresql --schema out/schema.ts --url $DATABASE_URL --output json\n{\"status\":\"ok\"}\n```\n\n| Column | Before | After |\n|---|---|---|\n| amount | 12.75 | 13 |\n| at | 2026-01-05 10:00:00.987654 | 2026-01-05 10:00:01 |\n| ratio | 0.123456789012345 | 0.12345679 |\n\nIn `push-postgres`, `confirm_data_loss` hints are created only for these statements: `drop_table`, `drop_view` (materialized), `drop_column`, `drop_schema` and `drop_pk`. Type changes (`alter_column`) are never checked.\n\nThis is not the same as #6700: there the cast is impossible and push fails. Here the casts succeed and silently change the data.\n\n**Expected:** when a non-empty column's new type cannot keep its values, ask for `confirm_data_loss`, and refuse under `--strict`, as for drops. Examples of such changes:\n* lower numeric precision or scale;\n* lower timestamp precision;\n* `double precision` → `real`;\n* a narrower integer or varchar type.",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "adcode9158",
+        "createdAt": "2026-11-30T11:38:00Z",
+        "updatedAt": "2026-12-08T15:53:32Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6753",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6750,
+        "title": "[BUG]: drizzle-kit v1 (PostgreSQL) drops NOT NULL from generated columns added to an existing table (regression vs 0.31)",
+        "body": "### Report hasn't been filed before.\n\n- [x] I have verified that the bug I'm about to report hasn't been filed before.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6 (also seen on 1.0.0-rc.4)\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6 (also seen on 1.0.0-rc.4)\n\n### Other packages\n\n_No response_\n\n### Describe the Bug\n\nOn PostgreSQL, `drizzle-kit generate` leaves `NOT NULL` off a `.notNull().generatedAlwaysAs(...)` column when it adds that column to an existing table. The snapshot still records `notNull: true`, and the inferred TypeScript type is non-nullable, so the database silently allows nulls the types say can't happen.\n\nThe same column in a `CREATE TABLE` does get `NOT NULL`, and drizzle-kit 0.31.11 emits it in both cases, so this looks like a v1 regression.\n\n**Schema, step 1**\n\n```ts\nimport { pgTable, integer, text } from \"drizzle-orm/pg-core\";\n\nexport const users = pgTable(\"users\", {\n  id: integer().primaryKey(),\n  name: text().notNull(),\n});\n```\n\n**Schema, step 2**\n\n```ts\nimport { pgTable, integer, text } from \"drizzle-orm/pg-core\";\nimport { sql } from \"drizzle-orm\";\n\nexport const users = pgTable(\"users\", {\n  id: integer().primaryKey(),\n  name: text().notNull(),\n  nameLower: text(\"name_lower\").notNull().generatedAlwaysAs(sql`lower(name)`),\n  nickname: text().generatedAlwaysAs(sql`upper(name)`),\n});\n\nexport const posts = pgTable(\"posts\", {\n  id: integer().primaryKey(),\n  title: text().notNull(),\n  titleLower: text(\"title_lower\").notNull().generatedAlwaysAs(sql`lower(title)`),\n});\n```\n\n**Output of `drizzle-kit generate` for step 2 (1.0.0-rc.6)**\n\n```sql\nCREATE TABLE \"posts\" (\n\t\"id\" integer PRIMARY KEY,\n\t\"title\" text NOT NULL,\n\t\"title_lower\" text GENERATED ALWAYS AS (lower(title)) STORED NOT NULL\n);\n--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"name_lower\" text GENERATED ALWAYS AS (lower(name)) STORED;--> statement-breakpoint\nALTER TABLE \"users\" ADD COLUMN \"nickname\" text GENERATED ALWAYS AS (upper(name)) STORED;\n```\n\n`posts.title_lower` has `NOT NULL`, but `users.name_lower` does not.\n\n**Expected (and what 0.31.11 produces)**\n\n```sql\nALTER TABLE \"users\" ADD COLUMN \"name_lower\" text GENERATED ALWAYS AS (lower(name)) STORED NOT NULL;\n```\n\n**Step 3: making an existing generated column `.notNull()` generates nothing**\n\nChanging `nickname` to `text().notNull().generatedAlwaysAs(sql\\`upper(name)\\`)`:\n\n- 1.0.0-rc.6: `No schema changes, nothing to migrate`\n- 0.31.11: `ALTER TABLE \"users\" ALTER COLUMN \"nickname\" SET NOT NULL;`\n\nSo once a generated column has been added without `NOT NULL`, there's no way to get drizzle-kit to add it.\n\n**Where it happens**\n\nIn the v1 PostgreSQL convertors (from the published `drizzle-kit@1.0.0-rc.6` bundle):\n\n```js\n// add_column\nconst notNullStatement = column.notNull && !identity && !generated ? \" NOT NULL\" : \"\";\n\n// column alters\nif (it.notNull && it.notNull.to && (it.$right.generated || it.$right.identity)) delete it.notNull;\n```\n\nSkipping `NOT NULL` makes sense for identity columns, which Postgres makes `NOT NULL` implicitly. It doesn't for generated columns. PostgreSQL supports `NOT NULL` on `GENERATED ALWAYS AS (...) STORED` columns, and they're nullable unless declared otherwise; the expression can return null. The `create_table` convertor only excludes identity (`column.notNull && !column.identity`), which is why `CREATE TABLE` is correct.\n\nA likely fix is to drop the `!generated` / `it.$right.generated` conditions from the PostgreSQL `add_column` convertor and the column-alter filter, keeping them for identity only.\n\n**Workaround**\n\nAppend ` NOT NULL` after `STORED` in the generated migration by hand. The snapshot already says `notNull: true`, so later `generate` runs don't try to undo it.\n\nPossibly related: #6165 (v1 drops NOT NULL from SQLite TEXT primary keys, also a regression vs 0.31) and #6651 (PostgreSQL generate drops SET/DROP NOT NULL when an identity is added or dropped in the same table).\n",
+        "labels": [
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "kohrachel",
+        "createdAt": "2026-11-28T06:31:03Z",
+        "updatedAt": "2026-12-08T15:53:31Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6750",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          6776
+        ]
+      },
+      {
+        "number": 6747,
+        "title": "[BUG]: MySQL generate emits invalid SQL when replacing a referenced primary key with AUTO_INCREMENT (rc.6)",
+        "body": "### Report hasn't been filed before.\n\n- [x] I searched open and closed issues for this specific MySQL `generate` case. Related reports are linked below.\n\n### What version of `drizzle-orm` are you using?\n\n`1.0.0-rc.6`\n\n### What version of `drizzle-kit` are you using?\n\n`1.0.0-rc.6`\n\n### Other packages\n\nThe application uses `mysql2@3.24.6`. The generator reproduction does not need a database driver.\n\n### Describe the Bug\n\nWhen replacing a referenced primary key with a new `AUTO_INCREMENT` column, `drizzle-kit generate` writes an invalid MySQL migration. The child foreign key keeps its name and local columns, but its target changes from `parent(tenantId, legacyId)` to `parent(tenantId, id)`. The generator omits both the drop and the recreation of that foreign key. It also attempts to drop a nonexistent index when removing a separate outgoing FK, and declares the new primary key twice.\n\n#### Reproduction\n\nIn an empty directory, install the exact versions:\n\n```sh\nnpm install --save-exact drizzle-orm@1.0.0-rc.6 drizzle-kit@1.0.0-rc.6\n```\n\nSave this as `repro.mjs` and run `node repro.mjs` to print the migration. No database is needed for generation.\n\n```js\nimport { generateDrizzleJson, generateMigration } from \"drizzle-kit/payload/mysql\";\nimport { foreignKey, int, mysqlTable, unique } from \"drizzle-orm/mysql-core\";\n\nconst article = mysqlTable(\"article\", {\n  legacyId: int().primaryKey(),\n});\n\nconst oldParent = mysqlTable(\n  \"parent\",\n  { tenantId: int().notNull(), legacyId: int().primaryKey() },\n  (t) => [\n    unique(\"parent_tenant_legacy_key\").on(t.tenantId, t.legacyId),\n    foreignKey({\n      name: \"parent_article_fk\",\n      columns: [t.legacyId],\n      foreignColumns: [article.legacyId],\n    }),\n  ],\n);\n\nconst parent = mysqlTable(\n  \"parent\",\n  { tenantId: int().notNull(), id: int().autoincrement().primaryKey() },\n  (t) => [unique(\"parent_tenant_id_key\").on(t.tenantId, t.id)],\n);\n\nconst makeChild = (parentTable, parentId) =>\n  mysqlTable(\n    \"child\",\n    {\n      childId: int().primaryKey(),\n      tenantId: int().notNull(),\n      parentId: int().notNull(),\n    },\n    (t) => [\n      foreignKey({\n        name: \"child_parent_fk\",\n        columns: [t.tenantId, t.parentId],\n        foreignColumns: [parentTable.tenantId, parentId],\n      }),\n    ],\n  );\n\nconst empty = await generateDrizzleJson({});\nconst before = await generateDrizzleJson({\n  article,\n  parent: oldParent,\n  child: makeChild(oldParent, oldParent.legacyId),\n});\nconst after = await generateDrizzleJson(\n  { article, parent, child: makeChild(parent, parent.id) },\n  before.id,\n);\n\nconst baseline = await generateMigration(empty, before);\nconst migration = await generateMigration(before, after, {\n  hints: [{ type: \"create\", kind: \"column\", entity: [\"public\", \"parent\", \"id\"] }],\n});\nconst statements = process.argv[2] === \"baseline\" ? baseline : migration;\nconsole.log(statements.map((sql) => sql.trimEnd().replace(/;?$/, \";\")).join(\"\\n\"));\n```\n\nTo reproduce the database error, apply the output of `node repro.mjs baseline` to an empty disposable MySQL database, then apply the output of `node repro.mjs` in order. No seed data is needed. The script adds missing statement terminators so its output can be piped to the MySQL client.\n\n#### Actual SQL\n\n```sql\nALTER TABLE `parent` DROP CONSTRAINT `parent_article_fk`;\nDROP INDEX `parent_article_fk` ON `parent`;\nDROP INDEX `parent_tenant_legacy_key` ON `parent`;\nALTER TABLE `parent` DROP PRIMARY KEY;\nALTER TABLE `parent` ADD `id` int PRIMARY KEY AUTO_INCREMENT NOT NULL;\nALTER TABLE `parent` ADD PRIMARY KEY (`id`);\nCREATE UNIQUE INDEX `parent_tenant_id_key` ON `parent` (`tenantId`,`id`);\nALTER TABLE `parent` DROP COLUMN `legacyId`;\n```\n\nVerified on MySQL 8.0.44 (InnoDB), Node.js v26.13.1 on Linux:\n\n1. `DROP CONSTRAINT parent_article_fk` succeeds. `DROP INDEX parent_article_fk` then fails with `ER_CANT_DROP_FIELD_OR_KEY` (1091). The old FK's local column was already indexed by the primary key, so MySQL never created a separate index with the FK'",
+        "labels": [
+          "1.0.0-beta.*"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "pedro757",
+        "createdAt": "2026-11-27T18:43:36Z",
+        "updatedAt": "2026-12-08T15:53:31Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6747",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6745,
+        "title": "[BUG]: Escape at `drizzle-kit push`'s confirmation still applies the statements on 1.0.0-rc.6",
+        "body": "### Report hasn't been filed before.\n\n- [x] #3230 reported this and was closed as fixed in beta, but 1.0.0-rc.6 still does it, and the check is unchanged on the `beta` branch.\n\n### What version of `drizzle-orm` are you using?\n\n1.0.0-rc.6\n\n### What version of `drizzle-kit` are you using?\n\n1.0.0-rc.6 (also reproduced on 0.31.11 with drizzle-orm 0.44.7)\n\n### Other packages\n\nbetter-sqlite3 12.11.1, Node.js 26.13.1\n\n### Describe the Bug\n\nPressing Escape at `drizzle-kit push`'s confirmation applies the statements, the same as choosing \"Yes\".\n\nWith a table drop pending, Escape deletes the table and its rows.\n\n`drizzle.config.ts`:\n\n```ts\nimport { defineConfig } from 'drizzle-kit';\n\nexport default defineConfig({\n  dialect: 'sqlite',\n  schema: './schema.ts',\n  dbCredentials: { url: 'file:./dev.db' },\n});\n```\n\n`schema.ts`:\n\n```ts\nimport { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';\n\nexport const users = sqliteTable('users', { id: integer('id').primaryKey(), name: text('name') });\nexport const inventory = sqliteTable('inventory', { id: integer('id').primaryKey(), item: text('item') });\n```\n\n1. Run `npx drizzle-kit push`, then insert a row into `inventory` (the confirmation appears only when a dropped table has rows).\n2. Delete `inventory` from `schema.ts` and run `npx drizzle-kit push` in a terminal.\n3. At the confirmation, press Escape.\n\nActual:\n\n```\n❯ No, abort\n  Yes, I want to execute all statements\n[✓] Changes applied\n```\n\nExpected: `[x] All changes were aborted`, and `inventory` keeps its row, the same as choosing \"No, abort\".\n\nhanji's `render()` returns `{ status: 'aborted' }` with no `data` on Escape, and the six push commands on `beta` (`drizzle-kit/src/cli/commands/push-*.ts`) only check `data?.index === 0`.\n\nThe fix is `if (status === 'aborted' || data?.index === 0)` at each of them, with a test for SQLite and Postgres (PGlite): https://github.com/hyfdev/drizzle-orm/commit/ea24e60438d2aeb79d39433927960234e8a346f5\n\nI can't open a pull request on this repository, so the commit is on my fork in case it's useful.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "hyfdev",
+        "createdAt": "2026-11-27T00:29:39Z",
+        "updatedAt": "2026-12-08T15:53:31Z",
+        "url": "https://github.com/drizzle-team/drizzle-orm/issues/6745",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 6821,
+        "title": "Fix critical `pnpm audit` advisories and add a pnpm catalog",
+        "createdAt": "2026-12-14T12:46:48Z",
+        "mergedAt": "2026-12-14T16:32:44Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6806,
+        "title": "Repair the drizzle-orm 0.x strings of converted Postgres folders in format 11",
+        "createdAt": "2026-12-07T22:16:01Z",
+        "mergedAt": "2026-12-11T12:56:35Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6627,
+        "title": "Port the delta snapshot format to cockroach",
+        "createdAt": "2026-11-03T18:57:48Z",
+        "mergedAt": "2026-12-11T12:56:36Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6805,
+        "title": "List each conflict statement under its own migration in `check`",
+        "createdAt": "2026-12-07T22:15:54Z",
+        "mergedAt": "2026-12-11T12:56:34Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6804,
+        "title": "Warn that a renamed migration runs again unless its row is renamed too",
+        "createdAt": "2026-12-07T22:15:48Z",
+        "mergedAt": "2026-12-11T12:56:33Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6803,
+        "title": "Give sequences a type name in footprints and rewrite v7 array defaults in `upToV8`",
+        "createdAt": "2026-12-07T22:15:41Z",
+        "mergedAt": "2026-12-11T12:56:32Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6802,
+        "title": "Read the names in the SQL texts of indexes, columns and policies in footprints",
+        "createdAt": "2026-12-07T22:15:35Z",
+        "mergedAt": "2026-12-11T12:56:31Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6801,
+        "title": "Read the tables and columns of a view definition in `create_view` footprints",
+        "createdAt": "2026-12-07T22:15:29Z",
+        "mergedAt": "2026-12-11T12:56:30Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6800,
+        "title": "Order postgres renames and moves so that no statement takes a held name",
+        "createdAt": "2026-12-07T22:15:23Z",
+        "mergedAt": "2026-12-11T12:56:29Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6799,
+        "title": "Read and check a delta-format folder through one `checkDeltaMigrations`",
+        "createdAt": "2026-12-07T22:15:17Z",
+        "mergedAt": "2026-12-11T12:56:28Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6798,
+        "title": "Build footprints from one rule for each statement type",
+        "createdAt": "2026-12-07T22:15:11Z",
+        "mergedAt": "2026-12-11T12:56:27Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6797,
+        "title": "Check delta-format branches with plain functions in `src/commutativity`",
+        "createdAt": "2026-12-07T22:15:04Z",
+        "mergedAt": "2026-12-11T12:56:26Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6796,
+        "title": "Run the shared delta-format migration tests through one flow for each dialect",
+        "createdAt": "2026-12-07T22:14:58Z",
+        "mergedAt": "2026-12-11T12:56:25Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6795,
+        "title": "Check the converted state inside `convertMigrations` and share the snapshot reader with `up`",
+        "createdAt": "2026-12-07T22:14:52Z",
+        "mergedAt": "2026-12-11T12:56:24Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6781,
+        "title": "Describe each delta-format dialect with one `DeltaFormat` object",
+        "createdAt": "2026-12-04T19:56:19Z",
+        "mergedAt": "2026-12-11T12:56:23Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6780,
+        "title": "Give the delta format one status check and two snapshot builders",
+        "createdAt": "2026-12-04T19:56:16Z",
+        "mergedAt": "2026-12-11T12:56:22Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6779,
+        "title": "Resolve the renames of each entity type through one `entityDiffer` helper",
+        "createdAt": "2026-12-04T19:56:13Z",
+        "mergedAt": "2026-12-11T12:56:21Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6778,
+        "title": "Pass one `resolverOf` function to the postgres `ddlDiff`",
+        "createdAt": "2026-12-04T19:56:10Z",
+        "mergedAt": "2026-12-11T12:56:21Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6777,
+        "title": "Delete the unused full-state zod schemas of the cockroach snapshot",
+        "createdAt": "2026-12-04T19:56:07Z",
+        "mergedAt": "2026-12-11T12:56:20Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6794,
+        "title": "Move the postgres delta snapshot code into shared modules",
+        "createdAt": "2026-12-07T22:14:01Z",
+        "mergedAt": "2026-12-11T12:56:18Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6770,
+        "title": "New migrations for pg",
+        "createdAt": "2026-12-03T13:25:16Z",
+        "mergedAt": "2026-12-09T13:16:28Z",
+        "authorLogin": "AleksandrSherman",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6785,
+        "title": "Generate SQL for a changed MySQL check expression",
+        "createdAt": "2026-12-04T21:18:40Z",
+        "mergedAt": "2026-12-08T15:12:17Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6786,
+        "title": "Drop MySQL checks before a column rename and re-create them after it",
+        "createdAt": "2026-12-04T21:45:18Z",
+        "mergedAt": "2026-12-08T16:27:29Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6784,
+        "title": "Keep NOT NULL on generated columns in postgres and cockroach",
+        "createdAt": "2026-12-04T20:55:42Z",
+        "mergedAt": "2026-12-08T15:56:03Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6787,
+        "title": "Match migration rows by hash first when adding names to the migrations table",
+        "createdAt": "2026-12-04T22:08:05Z",
+        "mergedAt": "2026-12-08T15:50:44Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6696,
+        "title": "Change the payload postgres and sqlite APIs for Payload CMS",
+        "createdAt": "2026-11-17T11:04:55Z",
+        "mergedAt": "2026-12-08T15:40:03Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6792,
+        "title": "drizzle-kit: on-demand introspection for Studio",
+        "createdAt": "2026-12-06T17:25:52Z",
+        "mergedAt": "2026-12-08T11:18:21Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6783,
+        "title": "Make Postgres `upToV8` write the strings that `generate` reads",
+        "createdAt": "2026-12-04T20:06:43Z",
+        "mergedAt": "2026-12-07T12:47:29Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6773,
+        "title": "Run local drizzle-kit postgres test files in parallel by default",
+        "createdAt": "2026-12-04T15:32:16Z",
+        "mergedAt": "2026-12-04T16:17:18Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6774,
+        "title": "Postpone the tests that wait for a fix until 2027-12-04",
+        "createdAt": "2026-12-04T15:59:26Z",
+        "mergedAt": "2026-12-04T16:09:40Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6707,
+        "title": "Pulse version match & changelogs",
+        "createdAt": "2026-11-20T19:12:16Z",
+        "mergedAt": "2026-11-20T19:19:38Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6588,
+        "title": "rc5 fixes",
+        "createdAt": "2026-10-23T22:30:34Z",
+        "mergedAt": "2026-11-20T18:49:29Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6702,
+        "title": "[kit]: Enhance DDL performance with optimized row handling and added benchmarks for ddlDiff",
+        "createdAt": "2026-11-19T10:16:37Z",
+        "mergedAt": "2026-11-20T15:45:32Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6698,
+        "title": "Effect\\async runtime code fusion",
+        "createdAt": "2026-11-17T18:01:02Z",
+        "mergedAt": "2026-11-19T07:17:53Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6446,
+        "title": "Fixed `postgres-js` not using prepared queries on explicit `.prepare(name)`",
+        "createdAt": "2026-10-06T10:30:55Z",
+        "mergedAt": "2026-10-08T10:09:40Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6681,
+        "title": "Add an Effect connector for Drizzle Postgres",
+        "createdAt": "2026-11-13T17:40:45Z",
+        "mergedAt": "2026-11-14T19:47:38Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6683,
+        "title": "Removed non-json cast codecs (fixes #6673)",
+        "createdAt": "2026-11-13T22:14:37Z",
+        "mergedAt": "2026-11-14T09:06:54Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6680,
+        "title": "Remove the feature-branch unpublish workflow (beta)",
+        "createdAt": "2026-11-13T14:06:51Z",
+        "mergedAt": "2026-11-13T14:08:02Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6679,
+        "title": "Remove the feature-branch unpublish workflow",
+        "createdAt": "2026-11-13T14:06:48Z",
+        "mergedAt": "2026-11-13T14:07:34Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6672,
+        "title": "postgres driver release preparations",
+        "createdAt": "2026-11-10T13:58:23Z",
+        "mergedAt": "2026-11-13T09:32:36Z",
+        "authorLogin": "AlexBlokh",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6677,
+        "title": "kit-perf: enhance sequence handling in fromDatabase: optimize query for sequences and add tests for standalone sequences",
+        "createdAt": "2026-11-12T16:32:29Z",
+        "mergedAt": "2026-11-12T19:10:22Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6647,
+        "title": "Prepare the `drizzle-pulse` 0.6.0 release",
+        "createdAt": "2026-11-06T16:06:31Z",
+        "mergedAt": "2026-11-10T15:36:44Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6646,
+        "title": "Freeze the API of `drizzle-pulse` and `drizzle-pulse/embedded`",
+        "createdAt": "2026-11-06T16:06:26Z",
+        "mergedAt": "2026-11-10T15:36:42Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6645,
+        "title": "Lint Drizzle Pulse with the repository's oxlint rules",
+        "createdAt": "2026-11-06T16:06:20Z",
+        "mergedAt": "2026-11-10T15:36:41Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6644,
+        "title": "Format Drizzle Pulse with dprint",
+        "createdAt": "2026-11-06T16:06:14Z",
+        "mergedAt": "2026-11-10T15:36:39Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6663,
+        "title": "Integrate Drizzle Pulse as a workspace package",
+        "createdAt": "2026-11-10T11:09:18Z",
+        "mergedAt": "2026-11-10T15:36:38Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6643,
+        "title": "Copy Drizzle Pulse into the monorepo",
+        "createdAt": "2026-11-06T16:06:08Z",
+        "mergedAt": "2026-11-10T15:36:36Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6668,
+        "title": "Add `Pool.replicate` and export the CDC API from `drizzle-orm/postgres/cdc`",
+        "createdAt": "2026-11-10T12:20:07Z",
+        "mergedAt": "2026-11-10T15:36:35Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6642,
+        "title": "Carry custom and pgvector type definitions on the column plan",
+        "createdAt": "2026-11-06T16:06:02Z",
+        "mergedAt": "2026-11-10T15:36:34Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6674,
+        "title": "Register the `drizzle-pulse` and `@drizzle-team/postgres` publish workflows",
+        "createdAt": "2026-11-10T15:30:32Z",
+        "mergedAt": "2026-11-10T15:32:37Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6661,
+        "title": "Restore the `ci-passed` gate job in the release router",
+        "createdAt": "2026-11-10T10:54:24Z",
+        "mergedAt": "2026-11-10T11:00:38Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6658,
+        "title": "Run the feature-branch CI on the self-hosted runner",
+        "createdAt": "2026-11-09T13:50:12Z",
+        "mergedAt": "2026-11-10T10:30:31Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6652,
+        "title": "Postgres procedures",
+        "createdAt": "2026-11-08T09:38:05Z",
+        "mergedAt": "2026-11-10T10:30:33Z",
+        "authorLogin": "AlexBlokh",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6656,
+        "title": "[kit]: refactor: update partition handling in Postgres dialect",
+        "createdAt": "2026-11-09T10:38:34Z",
+        "mergedAt": "2026-11-09T13:56:09Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6650,
+        "title": "[kit]: Introspect/pull optimizations",
+        "createdAt": "2026-11-07T12:19:14Z",
+        "mergedAt": "2026-11-09T09:06:46Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6641,
+        "title": "Add a `ci-passed` gate job to the release router",
+        "createdAt": "2026-11-06T15:44:43Z",
+        "mergedAt": "2026-11-06T15:58:41Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6636,
+        "title": "Bump jiti to 2.7.0 and use its native tsconfig paths resolution",
+        "createdAt": "2026-11-05T15:35:16Z",
+        "mergedAt": "2026-11-05T16:13:10Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6635,
+        "title": "Move the decision records to drizzle-team/drizzle-decisions",
+        "createdAt": "2026-11-05T14:13:08Z",
+        "mergedAt": "2026-11-05T14:36:11Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6629,
+        "title": "Fix wrong instants and `Invalid Date` when decoding temporal values",
+        "createdAt": "2026-11-04T12:30:56Z",
+        "mergedAt": "2026-11-04T14:30:53Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6631,
+        "title": "Run the import checks in a pool with one process per CPU",
+        "createdAt": "2026-11-04T13:16:32Z",
+        "mergedAt": "2026-11-04T14:02:21Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6630,
+        "title": "Publish Drizzle Postgres as `@drizzle-team/postgres` again",
+        "createdAt": "2026-11-04T12:43:49Z",
+        "mergedAt": "2026-11-04T12:47:50Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6595,
+        "title": "Cancel queries only on pooled connections in Drizzle Postgres",
+        "createdAt": "2026-10-27T11:26:58Z",
+        "mergedAt": "2026-11-04T10:51:51Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6616,
+        "title": "Leave the cancel socket open until the server closes it in Drizzle Postgres",
+        "createdAt": "2026-10-30T14:42:24Z",
+        "mergedAt": "2026-11-04T10:51:49Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6583,
+        "title": "Ship a bundled copy of Drizzle Postgres inside `drizzle-orm`",
+        "createdAt": "2026-10-23T17:03:15Z",
+        "mergedAt": "2026-11-04T10:51:46Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6587,
+        "title": "Make two copies of Drizzle Postgres compatible and require Effect 4.0.6",
+        "createdAt": "2026-10-23T17:59:29Z",
+        "mergedAt": "2026-11-04T10:51:44Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6586,
+        "title": "Build `drizzle-orm` as ESM only and keep the dual build behind `--dual`",
+        "createdAt": "2026-10-23T17:59:26Z",
+        "mergedAt": "2026-11-04T10:51:42Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6585,
+        "title": "Add a test that installs the packed `drizzle-orm` in a new project",
+        "createdAt": "2026-10-23T17:59:23Z",
+        "mergedAt": "2026-11-04T10:51:40Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6584,
+        "title": "Integrate Drizzle Postgres as a workspace package and run its CI from the monorepo",
+        "createdAt": "2026-10-23T17:59:20Z",
+        "mergedAt": "2026-11-04T10:51:36Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6612,
+        "title": "Format Drizzle Postgres with dprint",
+        "createdAt": "2026-10-29T17:08:24Z",
+        "mergedAt": "2026-11-04T10:51:33Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6611,
+        "title": "Rename minipg to Drizzle Postgres",
+        "createdAt": "2026-10-29T17:08:21Z",
+        "mergedAt": "2026-11-04T10:51:31Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6609,
+        "title": "Copy minipg into the monorepo",
+        "createdAt": "2026-10-29T16:53:39Z",
+        "mergedAt": "2026-11-04T10:51:28Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6605,
+        "title": "Share test helpers through a `@drizzle-team/test-utils` workspace package",
+        "createdAt": "2026-10-29T13:40:00Z",
+        "mergedAt": "2026-11-04T10:51:26Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6543,
+        "title": "Build drizzle-kit as ESM only and share chunks between entry points",
+        "createdAt": "2026-10-20T15:10:01Z",
+        "mergedAt": "2026-11-04T10:51:56Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6626,
+        "title": "Run CI only for the top PR of a GitHub PR stack",
+        "createdAt": "2026-11-03T14:27:37Z",
+        "mergedAt": "2026-11-03T14:32:44Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6596,
+        "title": "Give each CI job its own hosted databases",
+        "createdAt": "2026-10-27T13:10:14Z",
+        "mergedAt": "2026-11-03T09:32:03Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6604,
+        "title": "Skip the `$onUpdate` timing test on Turso by its full name",
+        "createdAt": "2026-10-28T13:36:03Z",
+        "mergedAt": "2026-10-28T13:49:03Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6602,
+        "title": "Make two timing checks in the integration tests tolerate slow runners",
+        "createdAt": "2026-10-28T08:31:07Z",
+        "mergedAt": "2026-10-28T08:46:09Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5966,
+        "title": "rc.5",
+        "createdAt": "2026-07-01T00:08:46Z",
+        "mergedAt": "2026-10-21T17:24:50Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6536,
+        "title": "[kit-studio]: Refactor DDL functions and update privileges schema for studio",
+        "createdAt": "2026-10-19T12:38:53Z",
+        "mergedAt": "2026-10-20T13:57:21Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6503,
+        "title": "Store postgres snapshots as deltas in format 9 and check migration branches for conflicts",
+        "createdAt": "2026-10-15T11:23:58Z",
+        "mergedAt": "2026-10-20T09:17:37Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6510,
+        "title": "Compare the schema with the migrations folder in postgres `check` and return `warnings`",
+        "createdAt": "2026-10-15T14:27:37Z",
+        "mergedAt": "2026-10-20T09:17:22Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6538,
+        "title": "Store footprints in place of statements in postgres snapshots, and rename facet to footprint",
+        "createdAt": "2026-10-19T17:16:15Z",
+        "mergedAt": "2026-10-19T17:19:14Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6488,
+        "title": "Rc5 comment fixes",
+        "createdAt": "2026-10-13T13:07:58Z",
+        "mergedAt": "2026-10-19T08:23:37Z",
+        "authorLogin": "AleksandrSherman",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6511,
+        "title": "Fix postgres and CockroachDB diff cases that write failing SQL around moves, renames, roles and generated columns",
+        "createdAt": "2026-10-15T14:27:40Z",
+        "mergedAt": "2026-10-18T10:21:48Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6429,
+        "title": "Bump effect to stable v4.0.0",
+        "createdAt": "2026-10-03T15:43:23Z",
+        "mergedAt": "2026-10-04T22:49:15Z",
+        "authorLogin": "nikelborm",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6508,
+        "title": "Restore the commented-out `imports-issues2` test in `bin.test.ts`",
+        "createdAt": "2026-10-15T13:28:45Z",
+        "mergedAt": "2026-10-15T13:29:36Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6442,
+        "title": "[Kit]: Enhance non-admin introspection and tests",
+        "createdAt": "2026-10-05T14:11:03Z",
+        "mergedAt": "2026-10-14T16:23:03Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6490,
+        "title": "[All-kit]: Escape SQL text that `drizzle-kit pull` prints into the `sql` templates of a schema file",
+        "createdAt": "2026-10-13T14:26:15Z",
+        "mergedAt": "2026-10-13T16:26:49Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6489,
+        "title": "[All-kit]: Move the shared grammar helpers of `dialects/utils.ts` and `isColumnRef` into grammar files",
+        "createdAt": "2026-10-13T14:26:11Z",
+        "mergedAt": "2026-10-13T15:26:50Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6482,
+        "title": "[All-kit]: Build one `identifier` function per push command from the renames and standardize the data loss warnings",
+        "createdAt": "2026-10-12T18:04:55Z",
+        "mergedAt": "2026-10-13T14:20:14Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6097,
+        "title": "Support rename/create hints in payload `generateMigration`",
+        "createdAt": "2026-08-04T14:26:33Z",
+        "mergedAt": "2026-10-09T17:03:06Z",
+        "authorLogin": "dankochetov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6305,
+        "title": "rc.5 - proxy rework",
+        "createdAt": "2026-09-17T01:12:15Z",
+        "mergedAt": "2026-09-25T01:35:04Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6301,
+        "title": "[All-kit]: Warn when journal timestamps can cause migrations to be skipped",
+        "createdAt": "2026-09-15T15:14:49Z",
+        "mergedAt": "2026-09-19T20:04:35Z",
+        "authorLogin": "shaneikennedy",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6279,
+        "title": "Flipped replicas logic to use primary by default and replica on explicit calls",
+        "createdAt": "2026-09-10T17:06:39Z",
+        "mergedAt": "2026-09-10T17:17:17Z",
+        "authorLogin": "Sukairo-02",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 4126,
+        "title": "[MySQL]: optimize result set streaming from `iterator()`",
+        "createdAt": "2025-02-16T09:35:20Z",
+        "mergedAt": "2026-09-08T16:30:27Z",
+        "authorLogin": "reecefenwick",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6240,
+        "title": "[drizzle-kit] fix: Enhance SQLite index handling: add parsing for expression and partial indexes, update introspection tests",
+        "createdAt": "2026-09-05T10:27:41Z",
+        "mergedAt": "2026-09-07T10:29:59Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6190,
+        "title": "[Drizzle Kit] feat: Add `client` param for pglite in drizzle-kit config",
+        "createdAt": "2026-08-27T13:05:49Z",
+        "mergedAt": "2026-08-27T15:23:33Z",
+        "authorLogin": "RomanNabukhotnyi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6141,
+        "title": "Reject unknown values in the table extra config array",
+        "createdAt": "2026-08-18T08:05:23Z",
+        "mergedAt": "2026-08-25T12:28:22Z",
+        "authorLogin": "Ash20pk",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6129,
+        "title": "[sql]: Optimize conditions",
+        "createdAt": "2026-08-12T18:54:31Z",
+        "mergedAt": "2026-08-25T11:01:09Z",
+        "authorLogin": "aquapi",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5985,
+        "title": "fix(typebox): support typebox@1.3.x by replacing removed Type.Base",
+        "createdAt": "2026-07-04T13:06:03Z",
+        "mergedAt": "2026-08-07T18:51:46Z",
+        "authorLogin": "momomuchu",
+        "authorIsBot": false,
+        "labels": []
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "dankochetov",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/33990502?u=f2ae038c0bd2c2c2f8de6174181a1b2c3e7b6351&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 28
+      },
+      {
+        "login": "AlexBlokh",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/4045375?u=b094249cddefa0dcee28f16e19a386b4b2c4312a&v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 3
+      },
+      {
+        "login": "AleksandrSherman",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/102579553?u=3a743ead753884c0caee5d807962e8c8309caeb0&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 1
+      },
+      {
+        "login": "RomanNabukhotnyi",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/97584054?u=83757dc18e610fca4150f8237bd7b0741ee2e53f&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 1
+      },
+      {
+        "login": "AndriiSherman",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/29543764?u=007f5346f330430479699ea678fc534e5220ded8&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 1
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".eslintignore",
+        "type": "file"
+      },
+      {
+        "path": ".eslintrc.yaml",
+        "type": "file"
+      },
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".markdownlint.yaml",
+        "type": "file"
+      },
+      {
+        "path": ".npmrc",
+        "type": "file"
+      },
+      {
+        "path": ".nvmrc",
+        "type": "file"
+      },
+      {
+        "path": "CODE_OF_CONDUCT.md",
+        "type": "file"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "SECURITY.md",
+        "type": "file"
+      },
+      {
+        "path": "changelogs",
+        "type": "dir"
+      },
+      {
+        "path": "docs",
+        "type": "dir"
+      },
+      {
+        "path": "dprint.json",
+        "type": "file"
+      },
+      {
+        "path": "drizzle-arktype",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-kit",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-orm",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-seed",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-typebox",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-valibot",
+        "type": "dir"
+      },
+      {
+        "path": "drizzle-zod",
+        "type": "dir"
+      },
+      {
+        "path": "eslint-plugin-drizzle",
+        "type": "dir"
+      },
+      {
+        "path": "eslint",
+        "type": "dir"
+      },
+      {
+        "path": "integration-tests",
+        "type": "dir"
+      },
+      {
+        "path": "misc",
+        "type": "dir"
+      },
+      {
+        "path": "package.json",
+        "type": "file"
+      },
+      {
+        "path": "patches",
+        "type": "dir"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "type": "file"
+      },
+      {
+        "path": "tsconfig.json",
+        "type": "file"
+      },
+      {
+        "path": "turbo.json",
+        "type": "file"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "<div align=\"center\">\n  <img src=\"./misc/readme/logo-github-sq-dark.svg#gh-dark-mode-only\" />\n  <img src=\"./misc/readme/logo-github-sq-light.svg#gh-light-mode-only\" />\n</div>\n\n<br/>\n<div align=\"center\">\n  <h3>Headless ORM for NodeJS, TypeScript and JavaScript 🚀</h3>\n  <a href=\"https://orm.drizzle.team\">Website</a> •\n  <a href=\"https://orm.drizzle.team/docs/overview\">Documentation</a> •\n  <a href=\"https://x.com/drizzleorm\">Twitter</a> •\n  <a href=\"https://driz.link/discord\">Discord</a>\n</div>\n\n<br/>\n<br/>\n\n### What's Drizzle?\nDrizzle is a modern TypeScript ORM developers [wanna use in their next project](https://stateofdb.com/tools/drizzle). \nIt is [lightweight](https://bundlephobia.com/package/drizzle-orm) at only ~7.4kb minified+gzipped, and it's tree shakeable with exactly 0 dependencies. \n\n**Drizzle supports every PostgreSQL, MySQL and SQLite database**, including serverless ones like [Turso](https://orm.drizzle.team/docs/get-started-sqlite#turso), [Neon](https://orm.drizzle.team/docs/get-started-postgresql#neon), [Xata](https://orm.drizzle.team/docs/connect-xata), [PlanetScale](https://orm.drizzle.team/docs/get-started-mysql#planetscale), [Cloudflare D1](https://orm.drizzle.team/docs/get-started-sqlite#cloudflare-d1), [FlyIO LiteFS](https://fly.io/docs/litefs/), [Vercel Postgres](https://orm.drizzle.team/docs/get-started-postgresql#vercel-postgres), [Supabase](https://orm.drizzle.team/docs/get-started-postgresql#supabase) and [AWS Data API](https://orm.drizzle.team/docs/get-started-postgresql#aws-data-api). No bells and whistles, no Rust binaries, no serverless adapters, everything just works out of the box.\n\n**Drizzle is serverless-ready by design**. It works in every major JavaScript runtime like NodeJS, Bun, Deno, Cloudflare Workers, Supabase functions, any Edge runtime, and even in browsers.  \nWith Drizzle you can be [**fast out of the box**](https://orm.drizzle.team/benchmarks) and save time and costs while never introducing any data proxies into your infrastructure. \n\nWhile you can use Drizzle as a JavaScript library, it shines with TypeScript. It lets you [**declare SQL schemas**](https://orm.drizzle.team/docs/sql-schema-declaration) and build both [**relational**](https://orm.drizzle.team/docs/rqb) and [**SQL-like queries**](https://orm.drizzle.team/docs/select), while keeping the balance between type-safety and extensibility for toolmakers to build on top.  \n\n### Ecosystem\nWhile Drizzle ORM remains a thin typed layer on top of SQL, we made a set of tools for people to have best possible developer experience.  \n  \nDrizzle comes with a powerful [**Drizzle Kit**](https://orm.drizzle.team/kit-docs/overview) CLI companion for you to have hassle-free migrations. It can generate SQL migration files for you or apply schema changes directly to the database.  \n  \nWe also have [**Drizzle Studio**](https://orm.drizzle.team/drizzle-studio/overview) for you to effortlessly browse and manipulate data in your database of choice.\n\n### Documentation\nCheck out the full documentation on [the website](https://orm.drizzle.team/docs/overview).\n\n### Our sponsors ❤️\n<p align=\"center\">\n<a href=\"https://drizzle.team\" target=\"_blank\">\n<img src='https://api.drizzle.team/v2/sponsors/svg'/>\n</a>\n</p>\n",
+        "truncated": false
+      },
+      "contributing": {
+        "path": "CONTRIBUTING.md",
+        "text": "# Contributing\n\nWelcome! We're glad you're interested in Drizzle ORM and want to help us make it better.\n\nDrizzle ORM is owned by [Drizzle Team](https://drizzle.team) and maintained by community members, mainly by our core contributors ([@AndriiSherman](https://github.com/AndriiSherman), [@AlexBlokh](https://github.com/AlexBlokh), [@dankochetov](https://github.com/dankochetov)). Everything that is going to be merged should be approved by all core contributors members.\n\n---\n\nThere are many ways you can contribute to the Drizzle ORM project:\n\n- [Submitting bug reports](#bug-report)\n- [Submitting feature request](#feature-request)\n- [Providing feedback](#feedback)\n- [Contribution guidelines](#contribution-guidelines)\n\n## <a name=\"bug-report\"></a> Submitting bug report\n\nTo report a bug or issue, please use our [issue form](https://github.com/drizzle-team/drizzle-orm/issues/new/choose) and choose Bug Report.\n\n## <a name=\"feature-request\"></a> Submitting feature request\n\nTo request a feature, please use our [issue form](https://github.com/drizzle-team/drizzle-orm/issues/new/choose) and choose Feature Request.\n\n## <a name=\"feedback\"></a> Providing feedback\n\nThere are several ways you can provide feedback:\n\n- You can join our [Discord server](https://discord.gg/yfjTbVXMW4) and provide feedback there.\n- You can add new ticket in [Discussions](https://github.com/drizzle-team/drizzle-orm/discussions).\n- Mention our [Twitter account](https://twitter.com/DrizzleOrm).\n\n## <a name=\"contribution-guidelines\"></a> Contribution guidelines\n\n- [Pre-contribution setup](#pre-contribution)\n  - [Installing Node](#installing-node)\n  - [Installing pnpm](#installing-pnpm)\n  - [Installing Docker](#installing-docker)\n  - [Cloning the repository](#cloning-the-repository)\n  - [Repository structure](#repository-structure)\n  - [Building the project](#building-the-project)\n- [Commit message guidelines](#commit-message-guidelines)\n- [Contributing to `drizzle-orm`](#contributing-orm)\n  - [Project structure](#project-structure-orm)\n  - [Running tests](#running-tests-orm)\n  - [PR guidelines](#pr-guidelines-orm)\n- [Contributing to `drizzle-kit`](#contributing-kit)\n  - [Project structure](#project-structure-kit)\n  - [Running tests](#running-tests-kit)\n  - [PR guidelines](#pr-guidelines-kit)\n\n## <a name=\"pre-contribution\"></a> Pre-contribution setup\n\n### <a name=\"installing-node\"></a> Installing Node\n\n```bash\n# https://github.com/nvm-sh/nvm#install--update-script\ncurl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.1/install.sh | bash\nnvm install 18.13.0\nnvm use 18.13.0\n```\n\n### <a name=\"installing-pnpm\"></a> Installing pnpm\n\n```bash\n# https://pnpm.io/installation\nnpm install -g pnpm\n```\n\n### <a name=\"installing-docker\"></a> Installing Docker\n\n```bash\n# https://docs.docker.com/get-docker/\n# Use Docker's guide to install Docker for your OS.\n```\n\n### <a name=\"cloning-the-repository\"></a> Cloning the repository\n\n```bash\ngit clone https://github.com/drizzle-team/drizzle-orm.git\ncd drizzle-orm\n```\n\n### <a name=\"repository-structure\"></a> Repository structure\n\n- 📂 `drizzle-orm/`\n\n  orm core package with all main logic for each dialect\n\n- 📂 `drizzle-kit/`\n\n  kit core package with all main logic and tests for each dialect\n\n- 📂 `drizzle-typebox/`\n\n  all the code related to drizzle+typebox extension\n\n- 📂 `drizzle-valibot/`\n\n  all the code related to drizzle+valibot extension\n\n- 📂 `drizzle-zod/`\n\n  all the code related to drizzle+zod extension\n\n- 📂 `eslint-plugin-drizzle/`\n\n  all the code related to drizzle eslint plugin\n\n- 📂 `changelogs/`\n\n  all changelogs for drizzle-orm, drizzle-kit, drizzle-typebox, drizzle-zod, drizzle-valibot modules\n\n- 📂 `examples/`\n\n  package with Drizzle ORM usage examples\n\n- 📂 `integration-tests/`\n\n  package with all type of tests for each supported database\n\n### <a name=\"building-the-project\"></a> Building the project\n\nRun the following script from the root folder to build the whole monorepo. Running it from a specific package folder will only build that package.\n\n```bash\npnpm install && pnpm build\n```\n\n## <a name=\"commit-message-guidelines\"></a> Commit message guidelines\n\nWe have specific rules on how commit messages should be structured.\n\nIt's important to make sure your commit messages are clear, concise, and informative to make it easier for others to understand the changes you are making.\n\nAll commit messages should follow the pattern below:\n\n```\n<subject>\n<BLANK LINE>\n<body>\n```\n\nExample:\n\n```\nAdd groupBy error message\n\nIn specific case, groupBy was responding with unreadable error\n...\n```\n\n> [!WARNING]\n> All commits should be signed before submitting a PR. Please check the documentation on [how to sign commits](https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification).\n\n## <a name=\"contributing-orm\"></a> Contributing to `drizzle-orm`\n\n### <a name=\"project-structure-orm\"></a> Project structure\n\n- 📂 `pg-core/`, `mysql-core/`, `sqlite-core/`\n  \n  core packages for each dialect with all the main logic for relation and query builder\n\n- 📂 `sql/`\n\n  package containing all expressions and SQL template implementation\n\n- All other folders are for each specific driver that Drizzle ORM supports.\n\n### <a name=\"running-tests-orm\"></a> Running tests\n\nAll tests for Drizzle ORM are integration tests that simulate real databases with different queries and responses from each database. Each file in `integration-tests` has a list of different scenarios for different dialects and drivers. Each file creates a Docker container with the needed database and runs the test cases there. After every test is run, the Docker container will be deleted.\n\nIf you have added additional logic to a core package, make sure that all tests completed without any failures.\n\n> [!NOTE]\n> If you have added data types or a feature for query building, you need to create additional test cases using the new API to ensure it works properly.\n\nIf you are in the root of the repository, run all integration tests with the following script:\n\n```bash\ncd integration-tests && pnpm test\n```\n\n### <a name=\"pr-guidelines-orm\"></a> PR guidelines\n\n1. PR titles should follow the pattern below:\n\n   ```\n   [<dialect name>]: <subject>\n   ```\n\n   Example:\n\n   ```\n   [Pg] Add PostGIS extension support\n   ```\n\n2. PRs should contain a detailed description of everything that was changed.\n\n3. Commit messages should follow the [message style guidelines](#commit-message-guidelines).\n\n4. PRs should implement:\n   - Tests for features that were added.\n   - Tests for bugs that were fixed.\n\n> [!NOTE]\n> To understand how tests should be created and run, please check the [Running tests](#running-tests-orm) section.\n\n## <a name=\"contributing-kit\"></a> Contributing to `drizzle-kit`\n\n### <a name=\"project-structure-kit\"></a> Project structure\n\n- 📂 `cli/`\n  - 📄 `schema.ts`\n\n    all the commands defined using brocli\n\n  - 📂 `commands/`\n\n    all the business logic for drizzle-kit commands\n\n- 📂 `extensions/`\n\n  all the extension helpers for databases\n\n- 📂 `serializer/`\n\n  all the necessary logic to read from the Drizzle ORM schema and convert it to a common JSON format, as well as the logic to introspect all tables, types, and other database elements and convert them to a common JSON format\n\n- 📄 `introspect-pg.ts`, `introspect-mysql.ts`, `introspect-sqlite.ts`\n\n  these files are responsible for mapping JSON snapshots to TypeScript files during introspect commands\n\n- 📄 `snapshotsDiffer.ts`\n\n  this file handles the mapping from JSON snapshot format to JSON statement objects.\n\n- 📄 `jsonStatements.ts`\n\n  this file defines JSON statement types, interfaces, and helper functions.\n\n- 📄 `sqlgenerator.ts`\n\n  this file converts JSON statements to SQL strings.\n\n### <a name=\"running-tests-kit\"></a> Running tests\n\nAll tests for Drizzle Kit are integration tests that simulate real databases with different queries and responses from each database. Each file in `drizzle-kit/tests` has a list of different scenarios for different commands. Each file creates a Docker container with the needed database and runs the test cases there. After every test is run, the Docker container will be deleted. We test MySQL, PostgreSQL (using PGlite), and SQLite.\n\nIf you are in the root of the repository, run all Drizzle Kit tests with the following script:\n\n```bash\ncd drizzle-kit && pnpm test\n```\n\n### <a name=\"pr-guidelines-kit\"></a> PR guidelines\n\n1. PR titles should follow the pattern below:\n\n   ```\n   [<dialect name>-kit]: <subject>\n   ```\n\n   Example:\n\n   ```\n   [Pg-kit] Add PostGIS extension support\n   ```\n\n2. PRs should contain a detailed description of everything that was changed.\n\n3. Commit messages should follow the [message style guidelines](#commit-message-guidelines).\n\n4. PRs should implement:\n   - Tests for features that were added.\n   - Tests for bugs that were fixed.\n\n> [!NOTE]\n> To understand how tests should be created and run, please check the [Running tests](#running-tests-kit) section.\n",
+        "truncated": false
+      },
+      "prTemplate": null,
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".eslintignore",
+      "type": "file"
+    },
+    {
+      "path": ".eslintrc.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/FUNDING.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug-template.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/docs-template.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature-template.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/codeql.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/drizzle-pulse-publish.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/postgres-publish.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/release-feature-branch.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/release-latest.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/router.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".markdownlint.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".npmrc",
+      "type": "file"
+    },
+    {
+      "path": ".nvmrc",
+      "type": "file"
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "type": "file"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "SECURITY.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/README.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-arktype",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/drizzle-arktype/0.1.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-arktype/0.1.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.23.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.24.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.24.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.24.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.25.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.26.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.26.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.26.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.27.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.27.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.27.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.28.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.28.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.29.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.29.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.4.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.5.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.30.6.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.10.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.11.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.4.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.5.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.6.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.7.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.8.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-kit/0.31.9.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.14.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.14.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.14.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.15.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.15.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.15.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.15.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.16.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.16.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-mysql/0.16.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.12.0-beta.40.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.13.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.13.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.13.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.13.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.13.4.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.14.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.14.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.14.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.14.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.14.4.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.15.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.15.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.15.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.15.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.16.0.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.16.1.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.16.2.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-pg/0.16.3.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-sqlite",
+      "type": "dir"
+    },
+    {
+      "path": "changelogs/drizzle-orm-sqlite/0.12.0-beta.17.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-sqlite/0.12.0-beta.18.md",
+      "type": "file"
+    },
+    {
+      "path": "changelogs/drizzle-orm-sqlite/0.12.0-beta.19.md",
+      "type": "file"
+    }
+  ]
+}
