@@ -27,9 +27,9 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     );
 
   return (
-    <div className="min-h-screen flex">
-      <aside className="w-60 border-r border-zinc-800 flex flex-col">
-        <div className="px-5 py-4 border-b border-zinc-800">
+    <div className="min-h-screen flex flex-col md:flex-row">
+      <aside className="md:w-60 md:shrink-0 border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col">
+        <div className="px-5 py-4 md:border-b border-zinc-800">
           <Link href="/analyze" className="flex items-center gap-2">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-sm">
               R
@@ -38,7 +38,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           </Link>
         </div>
 
-        <nav className="flex-1 p-3 space-y-0.5 text-sm">
+        <nav className="flex flex-wrap gap-0.5 px-3 pb-3 md:flex-1 md:flex-col md:flex-nowrap md:pt-3 text-sm">
           <Link
             href="/analyze"
             className="flex items-center gap-2 px-2 py-1.5 rounded hover:bg-zinc-800/50 text-zinc-300"
@@ -71,8 +71,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
         <AnalysisStatusPill initial={activeAnalyses} />
 
-        <div className="p-3 border-t border-zinc-800">
-          <div className="flex items-center gap-2 px-2 py-2">
+        <div className="px-3 py-1 md:py-3 border-t border-zinc-800">
+          <div className="hidden md:flex items-center gap-2 px-2 py-2">
             <div className="w-7 h-7 rounded-full bg-gradient-to-br from-pink-500 to-orange-500 flex items-center justify-center text-xs font-bold">
               {session.user.name?.[0] ?? session.user.email?.[0] ?? "U"}
             </div>
@@ -98,7 +98,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         </div>
       </aside>
 
-      <main className="flex-1 overflow-y-auto">{children}</main>
+      <main className="flex-1 min-w-0 overflow-y-auto">{children}</main>
     </div>
   );
 }

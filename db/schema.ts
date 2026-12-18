@@ -162,6 +162,26 @@ export const userContributions = pgTable(
   ],
 );
 
+/** Issues a user saved to come back to. Whether they are still free is asked on GitHub, never stored. */
+export const savedIssues = pgTable(
+  "saved_issues",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    owner: text("owner").notNull(),
+    repo: text("repo").notNull(),
+    issueNumber: integer("issue_number").notNull(),
+    title: text("title").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("saved_issues_user_idx").on(t.userId, t.createdAt),
+    unique("saved_issues_unique").on(t.userId, t.owner, t.repo, t.issueNumber),
+  ],
+);
+
 // ─── Phase 4 — Eval harness ────────────────────────────────────────────────
 
 export const evalQueries = pgTable("eval_queries", {

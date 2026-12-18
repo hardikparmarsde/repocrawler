@@ -1,9 +1,10 @@
 import { Suspense } from "react";
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { userContributions } from "@/db/schema";
+import { savedIssues, userContributions } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { GitPullRequest } from "lucide-react";
+import { SavedIssues } from "@/components/saved-issues";
 import { SyncButton } from "@/components/sync-button";
 import { TrackPrForm } from "@/components/track-pr-form";
 import { loadUserGithubToken } from "@/lib/analysis/run";
@@ -24,24 +25,25 @@ export default async function ContributionsPage() {
   const session = await auth();
   const userId = session!.user!.id!;
 
-  const contribs = await db
-    .select()
-    .from(userContributions)
-    .where(eq(userContributions.userId, userId))
-    .orderBy(desc(userContributions.openedAt));
+  const [contribs, saved] = await Promise.all([
+    db.select().from(userContributions).where(eq(userContributions.userId, userId)).orderBy(desc(userContributions.openedAt)),
+    db.select().from(savedIssues).where(eq(savedIssues.userId, userId)).orderBy(desc(savedIssues.createdAt)),
+  ]);
 
-  const token = contribs.length > 0 ? await loadUserGithubToken(userId) : undefined;
+  const token = contribs.length > 0 || saved.length > 0 ? await loadUserGithubToken(userId) : undefined;
   const openCount = contribs.filter((c) => c.status === "open" || c.status === "draft").length;
 
   return (
-    <div className="max-w-4xl mx-auto p-8">
+    <div className="max-w-4xl mx-auto p-4 md:p-8">
       <div className="flex items-center justify-between mb-2">
         <h1 className="text-2xl font-bold">My Contributions</h1>
         {openCount > 0 && <SyncButton openCount={openCount} />}
       </div>
       <p className="text-sm text-zinc-500 mb-6">
-        Pull requests you&apos;ve opened on repos you analyzed.
+        Issues you saved, and pull requests you&apos;ve opened.
       </p>
+
+      <SavedIssues saved={saved} trackedPrs={contribs} token={token} />
 
       <TrackPrForm />
 

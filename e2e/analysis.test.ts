@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { analysisRowCount, e2eBlocker, removeTestUser, seedTestUser, sessionCookie } from "./fixtures/test-user";
+import { analysisRowCount, e2eBlocker, removeTestUser, seedFinishedAnalysis, seedTestUser, sessionCookie } from "./fixtures/test-user";
 
 // Full analysis flow against a real repo. Override with E2E_REPO=owner/name.
 const REPO = process.env.E2E_REPO ?? "refinedev/refine";
@@ -21,6 +21,43 @@ test.afterAll(async () => {
 test.beforeEach(async ({ context, baseURL }) => {
   test.skip(!!blocker, blocker ?? "");
   await context.addCookies([await sessionCookie(baseURL!)]);
+});
+
+test("saving an issue, seeing its state, and removing it", async ({ page }) => {
+  test.setTimeout(3 * 60 * 1000);
+  await seedFinishedAnalysis("encode", "httpx", 1);
+
+  await page.goto("/analyze/encode/httpx");
+  await expect(page.getByText(/Checked on GitHub just now/)).toBeVisible({ timeout: 60_000 });
+  const save = page.getByRole("button", { name: /^Save issue #/ }).first();
+  const label = (await save.getAttribute("aria-label"))!;
+  await expect(save).toHaveAttribute("aria-pressed", "false");
+  await save.click();
+  await expect(page.getByRole("button", { name: label, exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  // It is still saved after a reload, so it came from the database.
+  await page.reload();
+  await expect(page.getByRole("button", { name: label, exact: true })).toHaveAttribute("aria-pressed", "true");
+
+  await page.goto("/contributions");
+  await expect(page.getByRole("heading", { name: "Saved issues" })).toBeVisible();
+  await expect(page.getByText("Still open, with no assignee or linked PR found")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/This issue is (closed|deleted or moved)/)).toBeVisible();
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/contributions.png` });
+
+  const saved = page.getByRole("button", { name: label, exact: true });
+  await saved.click();
+  await expect(saved).toHaveCount(0);
+  await expect(page.getByText("Already closed issue")).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/analyze/encode/httpx");
+  await expect(page.getByText(/Checked on GitHub just now/)).toBeVisible({ timeout: 60_000 });
+  // On a phone the page uses the full width and never scrolls sideways.
+  const main = page.locator("main");
+  expect((await main.boundingBox())!.width).toBe(390);
+  expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/phone.png` });
 });
 
 test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
@@ -62,7 +99,7 @@ test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
   await expect(page.getByText("CONTRIBUTION POLICY")).toBeVisible();
 
   // Matched issues: either ranked rows with a source badge, or a plain explanation.
-  const rows = page.locator("section:has(h2:has-text('Matched Issues')) .divide-y > a");
+  const rows = page.locator("section:has(h2:has-text('Matched Issues')) .divide-y > div > a");
   const empty = page.getByText("No issues to suggest.");
   await expect(rows.first().or(empty)).toBeVisible();
   if (await empty.isVisible()) {
@@ -72,8 +109,8 @@ test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
     for (let i = 0; i < count; i++) {
       const row = rows.nth(i);
       await expect(row).toHaveAttribute("href", new RegExp(`^https://github.com/${OWNER}/${NAME}/issues/\\d+$`, "i"));
-      await expect(row.getByText(/labelled beginner-friendly|AI-estimated/)).toBeVisible();
-      await expect(row.getByText(/updated /)).toBeVisible();
+      await expect(row.getByText(/maintainers want help|AI-estimated/)).toBeVisible();
+      await expect(row.getByText(/last activity /)).toBeVisible();
     }
   }
 

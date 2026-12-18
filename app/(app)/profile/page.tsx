@@ -54,7 +54,7 @@ export default async function ProfilePage() {
   const frameworks = skills.filter((s) => !s.isLanguage);
 
   return (
-    <div className="max-w-2xl mx-auto p-8">
+    <div className="max-w-2xl mx-auto p-4 md:p-8">
       <h1 className="text-2xl font-bold mb-2">Your skill profile</h1>
       <p className="text-sm text-zinc-500 mb-8">
         Used to rank issues by match score. The more accurate, the better the matches.
