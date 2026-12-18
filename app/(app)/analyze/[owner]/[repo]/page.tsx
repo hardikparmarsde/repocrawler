@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
@@ -5,13 +6,14 @@ import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from
 import { AutoRefresh } from "@/components/auto-refresh";
 import { groqRpm, groqTpm } from "@/lib/groq";
 import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
-import { failStuckAnalyses } from "@/lib/analysis/run";
+import { failStuckAnalyses, loadUserGithubToken } from "@/lib/analysis/run";
+import { splitByAvailability, takenReason, TAKEN_TEXT, type IssueNow } from "@/lib/analysis/still-free";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
 import { isReadyToStart } from "@/lib/analysis/match";
 import type { RepoRules } from "@/lib/analysis/rules";
 import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
-import { blobUrl, MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
+import { blobUrl, fetchIssuesNow, githubClient, MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
 import { OUTSIDER_WINDOW_DAYS, type OutsiderStats } from "@/lib/analysis/outsiders";
 import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
 import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
@@ -120,10 +122,24 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
       ) : null}
 
       {analysis.status === "complete" && analysis.rawResult != null ? (
-        <AnalysisDashboard result={analysis.rawResult as FinalAnalysis} />
+        <AnalysisDashboard
+          result={analysis.rawResult as FinalAnalysis}
+          issuesNow={checkIssuesNow(userId, analysis.rawResult as FinalAnalysis)}
+        />
       ) : null}
     </div>
   );
+}
+
+/** Asks GitHub again whether the matched issues are free. Null when it fails: the page must still load. */
+async function checkIssuesNow(userId: string, { raw, matched }: FinalAnalysis): Promise<ReadonlyMap<number, IssueNow> | null> {
+  try {
+    const gh = await githubClient(await loadUserGithubToken(userId));
+    return await fetchIssuesNow(gh, raw.meta.owner, raw.meta.repo, matched.map((m) => m.issue.number), 8_000);
+  } catch (e) {
+    console.log(`[analysis page] ${raw.meta.owner}/${raw.meta.repo}: issue check failed: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+    return null;
+  }
 }
 
 function RetryButton({ owner, repo, label, primary }: { owner: string; repo: string; label: string; primary?: boolean }) {
@@ -423,6 +439,151 @@ function IssueRow({ m }: { m: MatchedIssue }) {
   );
 }
 
+type IssuesNow = Promise<ReadonlyMap<number, IssueNow> | null>;
+
+function IssueList({ matched, empty }: { matched: MatchedIssue[]; empty: string }) {
+  return (
+    <div className="divide-y divide-zinc-800">
+      {matched.slice(0, 8).map((m) => (
+        <IssueRow key={m.issue.number} m={m} />
+      ))}
+      {matched.length > 8 && (
+        <details>
+          <summary className="px-5 py-3 text-xs text-zinc-400 hover:text-white cursor-pointer">
+            Show {matched.length - 8} more
+          </summary>
+          <div className="divide-y divide-zinc-800 border-t border-zinc-800">
+            {matched.slice(8).map((m) => (
+              <IssueRow key={m.issue.number} m={m} />
+            ))}
+          </div>
+        </details>
+      )}
+      {matched.length === 0 && <div className="p-8 text-sm text-center text-zinc-500">No issues to suggest. {empty}</div>}
+    </div>
+  );
+}
+
+/** The same list after asking GitHub again: issues taken since the analysis are removed and counted. */
+async function FreshIssueList({ matched, empty, issuesNow }: { matched: MatchedIssue[]; empty: string; issuesNow: IssuesNow }) {
+  const now = await issuesNow;
+  if (matched.length === 0) return <IssueList matched={matched} empty={empty} />;
+  if (!now) {
+    return (
+      <>
+        <p className="px-5 py-2 text-xs text-amber-300 border-b border-zinc-800">
+          We couldn&rsquo;t check GitHub just now, so some of these may be taken. Look at the issue before you start.
+        </p>
+        <IssueList matched={matched} empty={empty} />
+      </>
+    );
+  }
+  const { free, taken } = splitByAvailability(matched, now);
+  return (
+    <>
+      <div className="px-5 py-2 text-xs text-zinc-500 border-b border-zinc-800">
+        Checked on GitHub just now: {free.length} of {matched.length} still open with no assignee or linked PR found.
+        {taken.length > 0 && (
+          <details className="mt-1">
+            <summary className="cursor-pointer hover:text-white">
+              {taken.length} hidden because {taken.length === 1 ? "it was" : "they were"} taken or closed since this analysis
+            </summary>
+            <ul className="mt-1 space-y-0.5">
+              {taken.map(({ item, reason }) => (
+                <li key={item.issue.number}>
+                  <a href={item.issue.url} target="_blank" rel="noreferrer" className="hover:underline">
+                    #{item.issue.number} {item.issue.title}
+                  </a>{" "}
+                  ({TAKEN_TEXT[reason]})
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </div>
+      <IssueList matched={free} empty="Every issue from this analysis has been taken or closed. Re-run it to find new ones." />
+    </>
+  );
+}
+
+interface MyPickProps {
+  pick: MatchedIssue;
+  justification?: string;
+  policy?: RepoRules["policy"];
+}
+
+function MyPick({ pick, justification, policy }: MyPickProps) {
+  return (
+    <section className="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5">
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-lg">✨</span>
+        <h2 className="font-semibold">My Pick for You</h2>
+      </div>
+      <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 mt-2">
+        <div className="text-xs mono text-zinc-500 mb-1">#{pick.issue.number}</div>
+        <div className="text-sm font-medium mb-2">{pick.issue.title}</div>
+        <div className="text-xs text-zinc-500 mb-3">{justification}</div>
+        {policy === "discuss_first" && (
+          <div className="text-xs text-amber-300 mb-3">This repo wants you to discuss first — comment on the issue before opening a PR.</div>
+        )}
+        {policy === "assignment_required" && (
+          <div className="text-xs text-amber-300 mb-3">Ask a maintainer to assign the issue to you before starting.</div>
+        )}
+        <a
+          href={pick.issue.url}
+          target="_blank"
+          rel="noreferrer"
+          className="block w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 rounded-md font-medium text-center"
+        >
+          Open issue on GitHub ↗
+        </a>
+      </div>
+    </section>
+  );
+}
+
+async function FreshPick({ issuesNow, ...props }: MyPickProps & { issuesNow: IssuesNow }) {
+  const now = await issuesNow;
+  const { number, title } = props.pick.issue;
+  const reason = now?.has(number) ? takenReason(now.get(number)!) : null;
+  if (!reason) return <MyPick {...props} />;
+  return (
+    <section className="bg-zinc-900 border border-amber-900/50 rounded-xl p-5 text-sm text-zinc-400">
+      <h2 className="font-semibold text-zinc-200 mb-1">Our pick is no longer free</h2>
+      #{number} {title} ({TAKEN_TEXT[reason]}). Choose another from the list, or re-run the analysis.
+    </section>
+  );
+}
+
+function SetupSteps({ raw }: { raw: RepoRawData }) {
+  if (raw.setup === undefined) return null;
+  return (
+    <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+      <h2 className="font-semibold mb-1">🛠️ Set it up</h2>
+      <p className="text-xs text-zinc-500 mb-3">
+        From the repo&rsquo;s own files, not AI. Commands run the project&rsquo;s code on your computer. Open your PR against the{" "}
+        <span className="mono text-zinc-300">{raw.meta.defaultBranch}</span> branch unless the guide says otherwise.
+      </p>
+      {raw.setup === null && <p className="text-xs text-zinc-500">We couldn&rsquo;t read the setup files this time.</p>}
+      {raw.setup?.length === 0 && <p className="text-xs text-zinc-500">No setup files we recognise. Check the README.</p>}
+      <ul className="space-y-2 text-sm">
+        {raw.setup?.map((step, i) => (
+          <li key={i} className="flex gap-3">
+            <span className="text-xs text-zinc-500 w-32 shrink-0 pt-0.5">{step.label}</span>
+            <div className="min-w-0">
+              {step.command && <code className="mono text-xs bg-zinc-800 px-2 py-0.5 rounded">{step.command}</code>}
+              {step.note && <div className="text-xs text-zinc-400 break-words mt-0.5">{step.note}</div>}
+              <a href={blobUrl(raw.meta, step.file)} target="_blank" rel="noreferrer" className="text-xs text-emerald-400 hover:underline">
+                {step.file} ↗
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
   const parts: Array<[string, MergeTimes["overall"]]> = [
     ["all PRs", mergeTimes.overall],
@@ -448,13 +609,16 @@ function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
   );
 }
 
-function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
+function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issuesNow: IssuesNow }) {
   const { raw, synthesis, matched, rules, selection, failedScores, mergeTimes } = result;
   const verdict = contributionVerdict(raw.meta, rules);
   const pickBlocked = !verdict.canOpenPr;
   const myPickMatched =
     !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
   const onlyUncertain = matched.length > 0 && !matched.some(isReadyToStart);
+  const empty = selection
+    ? explainEmptySelection(selection, raw.meta.issuesEnabled)
+    : "This older analysis only looked at issues labelled “good first issue” or “help wanted”. Re-run it.";
   const hidden = selection && matched.length > 0 ? describeHidden(selection) : null;
   const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
 
@@ -518,6 +682,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
         <div className="lg:col-span-2 space-y-6">
           {rules && <Checklist rules={rules} />}
           <PrBots raw={raw} />
+          <SetupSteps raw={raw} />
 
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
             <div className="px-5 py-3 border-b border-zinc-800">
@@ -533,31 +698,9 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
                 </p>
               )}
             </div>
-            <div className="divide-y divide-zinc-800">
-              {matched.slice(0, 8).map((m) => (
-                <IssueRow key={m.issue.number} m={m} />
-              ))}
-              {matched.length > 8 && (
-                <details>
-                  <summary className="px-5 py-3 text-xs text-zinc-400 hover:text-white cursor-pointer">
-                    Show {matched.length - 8} more
-                  </summary>
-                  <div className="divide-y divide-zinc-800 border-t border-zinc-800">
-                    {matched.slice(8).map((m) => (
-                      <IssueRow key={m.issue.number} m={m} />
-                    ))}
-                  </div>
-                </details>
-              )}
-              {matched.length === 0 && (
-                <div className="p-8 text-sm text-center text-zinc-500">
-                  No issues to suggest.{" "}
-                  {selection
-                    ? explainEmptySelection(selection, raw.meta.issuesEnabled)
-                    : "This older analysis only looked at issues labelled “good first issue” or “help wanted”. Re-run it."}
-                </div>
-              )}
-            </div>
+            <Suspense fallback={<IssueList matched={matched} empty={empty} />}>
+              <FreshIssueList matched={matched} empty={empty} issuesNow={issuesNow} />
+            </Suspense>
             {failedScores && failedScores.length > 0 && (
               <div className="px-5 py-3 border-t border-zinc-800 text-xs text-zinc-500">
                 <div className="font-medium text-red-400 mb-1">
@@ -614,31 +757,14 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
             </section>
           )}
           {myPickMatched && (
-            <section className="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5">
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-lg">✨</span>
-                <h2 className="font-semibold">My Pick for You</h2>
-              </div>
-              <div className="bg-zinc-900/50 border border-zinc-800 rounded-lg p-3 mt-2">
-                <div className="text-xs mono text-zinc-500 mb-1">#{myPickMatched.issue.number}</div>
-                <div className="text-sm font-medium mb-2">{myPickMatched.issue.title}</div>
-                <div className="text-xs text-zinc-500 mb-3">{synthesis.myPick?.justification}</div>
-                {rules?.policy === "discuss_first" && (
-                  <div className="text-xs text-amber-300 mb-3">This repo wants you to discuss first — comment on the issue before opening a PR.</div>
-                )}
-                {rules?.policy === "assignment_required" && (
-                  <div className="text-xs text-amber-300 mb-3">Ask a maintainer to assign the issue to you before starting.</div>
-                )}
-                <a
-                  href={myPickMatched.issue.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="block w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 rounded-md font-medium text-center"
-                >
-                  Open issue on GitHub ↗
-                </a>
-              </div>
-            </section>
+            <Suspense fallback={<MyPick pick={myPickMatched} justification={synthesis.myPick?.justification} policy={rules?.policy} />}>
+              <FreshPick
+                pick={myPickMatched}
+                justification={synthesis.myPick?.justification}
+                policy={rules?.policy}
+                issuesNow={issuesNow}
+              />
+            </Suspense>
           )}
 
           {raw.outsiders !== undefined && <OutsiderScorecard stats={raw.outsiders} />}
@@ -691,7 +817,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
                   value={`docs ${synthesis.conventions.avgMergeTime.docs} · bugfix ${synthesis.conventions.avgMergeTime.bugfix} · feature ${synthesis.conventions.avgMergeTime.feature}`}
                 />
               ) : null}
-              <ConventionRow label="Local dev" value={synthesis.conventions.localDevCommand} mono />
+              {!raw.setup?.length && <ConventionRow label="Local dev" value={synthesis.conventions.localDevCommand} mono />}
             </div>
           </section>
         </div>

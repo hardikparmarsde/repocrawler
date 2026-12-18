@@ -1,6 +1,8 @@
 import type { Octokit } from "octokit";
 import type { OutsiderPr, OutsiderStats } from "@/lib/analysis/outsiders";
 import type { PrBot } from "@/lib/analysis/pr-bots";
+import type { SetupFiles, SetupStep } from "@/lib/analysis/setup";
+import type { IssueNow } from "@/lib/analysis/still-free";
 
 // octokit is ESM-only; a dynamic import also works when scripts/tests load this file as CommonJS (tsx).
 export async function githubClient(token?: string): Promise<Octokit> {
@@ -128,6 +130,8 @@ export interface RepoRawData {
   prBots?: PrBot[] | null;
   /** How outsiders' PRs fared recently; null when we couldn't check. */
   outsiders?: OutsiderStats | null;
+  /** Setup commands and versions from the repo's files; null when we couldn't check. */
+  setup?: SetupStep[] | null;
   /** When GitHub was read; missing on older analyses. */
   fetchedAt?: string;
 }
@@ -663,6 +667,71 @@ query($owner: String!, $name: String!) {
   );
   return (repository.workflows?.entries ?? []).flatMap((e) =>
     /\.ya?ml$/i.test(e.name) && e.object?.text ? [{ name: e.name, text: e.object.text }] : [],
+  );
+}
+
+/** The root files that say how to set the project up. */
+export async function fetchSetupFiles(gh: Octokit, owner: string, repo: string): Promise<SetupFiles> {
+  const blob = (alias: string, path: string) => `${alias}: object(expression: "HEAD:${path}") { ... on Blob { text } }`;
+  type Blob = { text?: string | null } | null;
+  const { repository: r } = await gh.graphql<{
+    repository: { root: GqlTree; pkg: Blob; nvmrc: Blob; nodeVersion: Blob; pythonVersion: Blob; pyproject: Blob };
+  }>(
+    `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    root: object(expression: "HEAD:") { ... on Tree { entries { name type } } }
+    ${blob("pkg", "package.json")}
+    ${blob("nvmrc", ".nvmrc")}
+    ${blob("nodeVersion", ".node-version")}
+    ${blob("pythonVersion", ".python-version")}
+    ${blob("pyproject", "pyproject.toml")}
+  }
+}`,
+    { owner, name: repo },
+  );
+  const node = r.nvmrc?.text ? { file: ".nvmrc", text: r.nvmrc.text } : r.nodeVersion?.text ? { file: ".node-version", text: r.nodeVersion.text } : null;
+  return {
+    root: (r.root?.entries ?? []).map((e) => e.name),
+    packageJson: r.pkg?.text ?? null,
+    nodeVersion: node,
+    pythonVersion: r.pythonVersion?.text ?? null,
+    pyproject: r.pyproject?.text ?? null,
+  };
+}
+
+/** How the given issues look on GitHub right now. */
+export async function fetchIssuesNow(
+  gh: Octokit,
+  owner: string,
+  repo: string,
+  numbers: number[],
+  timeoutMs: number,
+): Promise<Map<number, IssueNow>> {
+  if (numbers.length === 0) return new Map();
+  type Issue = GqlIssue & { state: "OPEN" | "CLOSED" };
+  type Data = { repository: { nameWithOwner: string } & Record<string, Issue | null | string> };
+  const query = `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    nameWithOwner
+    ${numbers.map((n) => `i${n}: issue(number: ${n}) { state ${ISSUE_FIELDS} }`).join("\n    ")}
+  }
+}`;
+  let data: Data;
+  try {
+    data = await gh.graphql<Data>(query, { owner, name: repo, request: { signal: AbortSignal.timeout(timeoutMs) } });
+  } catch (e) {
+    // A deleted issue makes the whole request an error, but the others still come back with it.
+    const partial = (e as { data?: Data | null }).data;
+    if (!isNotFoundError(e) || !partial?.repository) throw e;
+    data = partial;
+  }
+  return new Map(
+    numbers.map((n): [number, IssueNow] => {
+      const issue = data.repository[`i${n}`] as Issue | null;
+      return [n, issue && { ...toIssue(issue, data.repository.nameWithOwner), closed: issue.state === "CLOSED" }];
+    }),
   );
 }
 
