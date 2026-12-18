@@ -28,6 +28,7 @@ export function prepareRepo(snapshot: RepoSnapshot): PreparedRepo {
       directoryTree: snapshot.directoryTree,
       maintainers: snapshot.maintainers,
       docs: snapshot.docs,
+      fetchedAt: snapshot.fetchedAt,
     },
     selection: report,
   };

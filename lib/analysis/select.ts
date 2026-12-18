@@ -123,7 +123,8 @@ function skippedReasons(r: SelectionReport): string[] {
 }
 
 /** Plain-English reason when no issues survived selection, e.g. "22 issues checked, 19 already have an open PR". */
-export function explainEmptySelection(r: SelectionReport): string {
+export function explainEmptySelection(r: SelectionReport, issuesEnabled = true): string {
+  if (!issuesEnabled) return "This project doesn't use GitHub Issues. Check its guide for where work is tracked.";
   if (r.checked === 0) return "This repo has no open issues we could read.";
   return `${r.checked} issue${r.checked === 1 ? "" : "s"} checked${["", ...skippedReasons(r)].join(", ")}.`;
 }
