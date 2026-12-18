@@ -1,9 +1,12 @@
 import "../../scripts/eval/load-env";
+import { readFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { encode } from "next-auth/jwt";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { accounts, repoAnalyses, userSkills, users } from "../../db/schema";
+import { accounts, repoAnalyses, savedIssues, userSkills, users } from "../../db/schema";
+import type { FinalAnalysis } from "../../lib/analysis/types";
+import type { RepoSnapshot } from "../../lib/github";
 
 export const TEST_USER_ID = "e2e-test-user";
 const TEST_EMAIL = "e2e-test-user@repocrawler.invalid";
@@ -75,4 +78,36 @@ export async function sessionCookie(baseURL: string) {
     maxAge: 60 * 60,
   });
   return { name, value, url: baseURL, httpOnly: true, sameSite: "Lax" as const };
+}
+
+/**
+ * Gives the test user a finished analysis built from a frozen snapshot, so pages can be tested
+ * without AI calls, plus one saved issue that is no longer open on GitHub.
+ */
+export async function seedFinishedAnalysis(owner: string, repo: string, closedIssue: number): Promise<void> {
+  const { snapshot: snapshot } = JSON.parse(readFileSync(`eval/snapshots/${owner}__${repo}.json`, "utf8")) as { snapshot: RepoSnapshot };
+  const issues = snapshot.candidates.filter((i) => !i.assignees?.length && !i.linkedOpenPrs?.length).slice(0, 12);
+  const { meta, languages, maintainers, directoryTree, docs } = snapshot;
+  const result: FinalAnalysis = {
+    raw: { meta, languages, maintainers, directoryTree, docs, issues, prs: [], contributing: null, readme: null },
+    synthesis: {
+      summary: "Test summary",
+      codebaseMap: [],
+      conventions: { prTitleFormat: "", commitStyle: "", testsRequired: "", localDevCommand: "" },
+      myPick: null,
+      totalCostCents: 0,
+      totalTokensIn: 0,
+      totalTokensOut: 0,
+    },
+    matched: issues.map((issue, i) => ({
+      issue,
+      score: { issueNumber: issue.number, difficulty: 2, estimatedHours: 2, skillTags: [], rationale: "" },
+      matchScore: 0.5,
+      rank: i + 1,
+    })),
+    version: "e2e",
+  };
+  await db.insert(repoAnalyses).values({ userId: TEST_USER_ID, owner, repo, status: "complete", rawResult: result });
+  await db.delete(savedIssues).where(eq(savedIssues.userId, TEST_USER_ID));
+  await db.insert(savedIssues).values({ userId: TEST_USER_ID, owner, repo, issueNumber: closedIssue, title: "Already closed issue" });
 }

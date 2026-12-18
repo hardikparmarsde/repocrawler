@@ -107,7 +107,7 @@ repocrawler/
 │   │   ├── layout.tsx      # Sidebar + session guard
 │   │   ├── analyze/        # Submit repo URL + see history
 │   │   │   └── [owner]/[repo]/   # Analysis result
-│   │   ├── contributions/  # PR tracker
+│   │   ├── contributions/  # Saved issues + PR tracker
 │   │   └── profile/        # Skill profile
 │   ├── (auth)/
 │   │   └── signin/         # GitHub OAuth sign-in
@@ -116,7 +116,7 @@ repocrawler/
 │   ├── page.tsx            # Public landing
 │   └── globals.css
 ├── db/
-│   ├── schema.ts           # users, skills, repo_analyses, contributions
+│   ├── schema.ts           # users, skills, repo_analyses, contributions, saved_issues
 │   └── index.ts            # DB client
 ├── lib/
 │   ├── env.ts              # Type-safe env

@@ -1,9 +1,13 @@
 import { Suspense } from "react";
+import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
+import { db } from "@/db";
+import { savedIssues } from "@/db/schema";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
+import { SaveIssueButton } from "@/components/save-issue-button";
 import { groqRpm, groqTpm } from "@/lib/groq";
 import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
 import { failStuckAnalyses, loadUserGithubToken } from "@/lib/analysis/run";
@@ -53,10 +57,16 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
   if (!analysis) notFound();
   if (analysis.owner !== owner || analysis.repo !== repo) redirect(`/analyze/${analysis.owner}/${analysis.repo}`);
 
+  const saved = await db
+    .select({ number: savedIssues.issueNumber })
+    .from(savedIssues)
+    .where(and(eq(savedIssues.userId, userId), eq(savedIssues.owner, owner), eq(savedIssues.repo, repo)));
+  const saving: Saving = { owner, repo, saved: new Set(saved.map((s) => s.number)) };
+
   const inProgress = analysis.status === "pending" || analysis.status === "analyzing";
 
   return (
-    <div className="max-w-5xl mx-auto p-8">
+    <div className="max-w-5xl mx-auto p-4 md:p-8">
       {inProgress && <AutoRefresh />}
 
       <Link href="/analyze" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-white mb-6">
@@ -125,6 +135,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
         <AnalysisDashboard
           result={analysis.rawResult as FinalAnalysis}
           issuesNow={checkIssuesNow(userId, analysis.rawResult as FinalAnalysis)}
+          saving={saving}
         />
       ) : null}
     </div>
@@ -364,11 +375,34 @@ function OutsiderScorecard({ stats }: { stats: OutsiderStats | null }) {
   );
 }
 
-function IssueRow({ m }: { m: MatchedIssue }) {
+/** What the save buttons need: the repo, and the issues this user already saved in it. */
+interface Saving {
+  owner: string;
+  repo: string;
+  saved: ReadonlySet<number>;
+}
+
+function IssueRow({ m, saving }: { m: MatchedIssue; saving: Saving }) {
+  return (
+    <div className="flex items-start hover:bg-zinc-800/30 pr-3">
+      <IssueLink m={m} />
+      <div className="pt-3.5">
+        <SaveIssueButton
+          owner={saving.owner}
+          repo={saving.repo}
+          number={m.issue.number}
+          initialSaved={saving.saved.has(m.issue.number)}
+        />
+      </div>
+    </div>
+  );
+}
+
+function IssueLink({ m }: { m: MatchedIssue }) {
   const issue = m.issue as Partial<SelectedIssue> & MatchedIssue["issue"];
   const age = formatAge(m.ageDays);
   return (
-    <a href={issue.url} target="_blank" rel="noreferrer" className="block p-5 hover:bg-zinc-800/30">
+    <a href={issue.url} target="_blank" rel="noreferrer" className="block flex-1 min-w-0 p-5 pr-2">
       <div className="flex items-start justify-between mb-2 gap-3">
         <div className="flex-1 min-w-0">
           <span className="text-xs mono text-zinc-500 mr-2">#{issue.number}</span>
@@ -446,11 +480,11 @@ function IssueRow({ m }: { m: MatchedIssue }) {
 
 type IssuesNow = Promise<ReadonlyMap<number, IssueNow> | null>;
 
-function IssueList({ matched, empty }: { matched: MatchedIssue[]; empty: string }) {
+function IssueList({ matched, empty, saving }: { matched: MatchedIssue[]; empty: string; saving: Saving }) {
   return (
     <div className="divide-y divide-zinc-800">
       {matched.slice(0, 8).map((m) => (
-        <IssueRow key={m.issue.number} m={m} />
+        <IssueRow key={m.issue.number} m={m} saving={saving} />
       ))}
       {matched.length > 8 && (
         <details>
@@ -459,7 +493,7 @@ function IssueList({ matched, empty }: { matched: MatchedIssue[]; empty: string 
           </summary>
           <div className="divide-y divide-zinc-800 border-t border-zinc-800">
             {matched.slice(8).map((m) => (
-              <IssueRow key={m.issue.number} m={m} />
+              <IssueRow key={m.issue.number} m={m} saving={saving} />
             ))}
           </div>
         </details>
@@ -470,16 +504,26 @@ function IssueList({ matched, empty }: { matched: MatchedIssue[]; empty: string 
 }
 
 /** The same list after asking GitHub again: issues taken since the analysis are removed and counted. */
-async function FreshIssueList({ matched, empty, issuesNow }: { matched: MatchedIssue[]; empty: string; issuesNow: IssuesNow }) {
+async function FreshIssueList({
+  matched,
+  empty,
+  issuesNow,
+  saving,
+}: {
+  matched: MatchedIssue[];
+  empty: string;
+  issuesNow: IssuesNow;
+  saving: Saving;
+}) {
   const now = await issuesNow;
-  if (matched.length === 0) return <IssueList matched={matched} empty={empty} />;
+  if (matched.length === 0) return <IssueList matched={matched} empty={empty} saving={saving} />;
   if (!now) {
     return (
       <>
         <p className="px-5 py-2 text-xs text-amber-300 border-b border-zinc-800">
           We couldn&rsquo;t check GitHub just now, so some of these may be taken. Look at the issue before you start.
         </p>
-        <IssueList matched={matched} empty={empty} />
+        <IssueList matched={matched} empty={empty} saving={saving} />
       </>
     );
   }
@@ -506,7 +550,11 @@ async function FreshIssueList({ matched, empty, issuesNow }: { matched: MatchedI
           </details>
         )}
       </div>
-      <IssueList matched={free} empty="Every issue from this analysis has been taken or closed. Re-run it to find new ones." />
+      <IssueList
+        matched={free}
+        empty="Every issue from this analysis has been taken or closed. Re-run it to find new ones."
+        saving={saving}
+      />
     </>
   );
 }
@@ -614,7 +662,7 @@ function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
   );
 }
 
-function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issuesNow: IssuesNow }) {
+function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysis; issuesNow: IssuesNow; saving: Saving }) {
   const { raw, synthesis, matched, rules, selection, failedScores, mergeTimes } = result;
   const verdict = contributionVerdict(raw.meta, rules);
   const pickBlocked = !verdict.canOpenPr;
@@ -699,8 +747,8 @@ function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issue
                 </p>
               )}
             </div>
-            <Suspense fallback={<IssueList matched={matched} empty={empty} />}>
-              <FreshIssueList matched={matched} empty={empty} issuesNow={issuesNow} />
+            <Suspense fallback={<IssueList matched={matched} empty={empty} saving={saving} />}>
+              <FreshIssueList matched={matched} empty={empty} issuesNow={issuesNow} saving={saving} />
             </Suspense>
             {failedScores && failedScores.length > 0 && (
               <div className="px-5 py-3 border-t border-zinc-800 text-xs text-zinc-500">
