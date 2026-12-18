@@ -22,7 +22,8 @@ import { extractRules, scoreIssue } from "../lib/analysis/synthesize";
 import { matchIssues } from "../lib/analysis/match";
 import { limitParallel } from "../lib/analysis/run";
 import { generateJson, llmProvider } from "../lib/llm";
-import { QuotaExhaustedError, SCORE_SCHEMA } from "../lib/gemini";
+import { SCORE_SCHEMA } from "../lib/gemini";
+import { QuotaExhaustedError } from "../lib/quota";
 import { env } from "../lib/env";
 import { PROMPT_VERSION, type IssueScore } from "../lib/analysis/types";
 import type { RepoRules } from "../lib/analysis/rules";
@@ -172,16 +173,19 @@ function worksheet() {
 
 interface Cache {
   promptVersion: string;
+  /** Scores from different models are never mixed in one run. */
+  scorer?: string;
   scores: Record<string, IssueScore | { failed: string }>;
   rules?: RepoRules;
 }
 
 async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boolean; picked: boolean }) {
   const promptVersion = pipeline === "legacy" ? LEGACY_VERSION : PROMPT_VERSION;
+  const scorer = llmProvider("scorer");
   const results: ResultsFile = {
     pipeline,
     promptVersion,
-    provider: llmProvider(),
+    provider: scorer,
     runAt: new Date().toISOString(),
     snapshotsFetchedAt: {},
     repos: [],
@@ -198,7 +202,13 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
     results.snapshotsFetchedAt[repoKey(q)] = file.snapshot.fetchedAt;
     const cachePath = join(CACHE_DIR, pipeline, `${fileKey(q)}.json`);
     const cached = !opts.fresh && existsSync(cachePath) ? readJson<Cache>(cachePath) : null;
-    const cache: Cache = cached?.promptVersion === promptVersion ? cached : { promptVersion, scores: {} };
+    const usable = cached?.promptVersion === promptVersion ? cached : null;
+    const cache: Cache = {
+      promptVersion,
+      scorer,
+      scores: usable && (usable.scorer ?? "gemini") === scorer ? usable.scores : {},
+      rules: usable?.rules,
+    };
     const saveCache = () => writeJson(cachePath, cache);
 
     const started = Date.now();

@@ -92,7 +92,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const { rules, usage: rulesUsage } = await extractRules(raw);
 
     console.log(
-      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider()}, concurrency ${env.SCORE_CONCURRENCY})`,
+      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider("scorer")}, concurrency ${env.SCORE_CONCURRENCY})`,
     );
     const scored = await limitParallel(raw.issues, env.SCORE_CONCURRENCY, async (issue): Promise<Scored> => {
       try {
@@ -122,7 +122,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
         totalCostCents: 0,
         totalTokensIn: 0,
         totalTokensOut: 0,
-        provider: llmProvider(),
+        provider: llmProvider("synthesizer"),
         freeTier: isFreeTier(),
         costTracked: isCostTracked(),
       };

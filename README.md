@@ -10,12 +10,12 @@
 1. Reads the repo through three GitHub GraphQL requests: README, contributing guide (root, `.github/` or `docs/`), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues and the last 100 merged PRs.
 2. Picks up to 15 open issues: active ones first (beginner-labelled, then most recently active), then stale ones, then ones with hardly any description. Hides only issues that are locked, assigned or linked to an open PR, and says how many.
 3. Extracts the contribution policy and a "before you open a PR" checklist from the full guides with an LLM. Every quote is checked against the source text; unverifiable claims are dropped.
-4. Scores each issue's difficulty and skills with Gemini (free tier) or Claude, in parallel within `GEMINI_RPM`.
+4. Scores each issue's difficulty and skills with Groq, Gemini or Claude, staying within the provider's per-minute limits.
 5. Ranks issues for your skills (skill aliases, stale issues always last, monorepo package/framework check) and writes a summary.
 
 Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Auth.js (GitHub OAuth, read-only scopes) · Drizzle + Postgres (Neon) · Gemini / Anthropic.
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Auth.js (GitHub OAuth, read-only scopes) · Drizzle + Postgres (Neon) · Groq / Gemini / Anthropic.
 
 ---
 
@@ -84,6 +84,9 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | Variable | Default | Meaning |
 |---|---|---|
 | `DAILY_ANALYSIS_LIMIT` | unset (no limit) | Analyses (re-runs included) per user per 24h |
+| `GROQ_API_KEY` | — | When set, Groq scores the issues; Gemini or Claude still does the rules and the summary |
+| `GROQ_TIER` | `free` | Set to `paid` on a billed Groq plan |
+| `GROQ_RPM`, `GROQ_TPM` | `10`, `8000` free / none paid | Groq requests and tokens per minute; `0` disables throttling |
 | `GEMINI_TIER` | `free` | Set to `paid` when your Gemini key is billed |
 | `GEMINI_RPM` | `5` free / none paid | Gemini requests per minute; `0` disables throttling |
 | `GEMINI_INPUT_USD_PER_MTOK`, `GEMINI_OUTPUT_USD_PER_MTOK` | — | Paid-tier prices from your Google billing page; without them cost shows "not tracked" |
@@ -116,7 +119,7 @@ repocrawler/
 ├── lib/
 │   ├── env.ts              # Type-safe env
 │   ├── github.ts           # GraphQL snapshot of a repo
-│   ├── llm.ts              # Gemini/Anthropic JSON calls, throttling, cost
+│   ├── llm.ts              # Picks the AI provider per task; JSON calls, cost
 │   ├── analysis/           # select, rules, match, merge-time, synthesize, run
 │   └── eval/metrics.ts     # P@k / R@k
 ├── scripts/eval.ts         # Snapshot eval harness (+ frozen legacy pipeline in scripts/eval/)

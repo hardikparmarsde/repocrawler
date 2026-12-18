@@ -22,6 +22,7 @@ jobs:
       AUTH_GITHUB_ID: ${{ secrets.AUTH_GITHUB_ID }}
       AUTH_GITHUB_SECRET: ${{ secrets.AUTH_GITHUB_SECRET }}
       GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +38,7 @@ jobs:
           test -f eval/picks.json
 
       - name: Run eval on snapshots
-        run: npm run eval:run -- --pipeline current --fresh --db
+        run: npm run eval:run -- --pipeline current --picked --fresh --db
 
       - name: Generate report
         run: npm run eval:report

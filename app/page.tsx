@@ -98,7 +98,7 @@ export default async function LandingPage() {
 
       <footer className="border-t border-zinc-800">
         <div className="max-w-6xl mx-auto px-6 py-6 text-xs text-zinc-500 flex justify-between">
-          <span>Built with Next.js, Gemini or Claude, and the GitHub API. MIT licensed.</span>
+          <span>Built with Next.js, Gemini, Groq or Claude, and the GitHub API. MIT licensed.</span>
           <span className="mono">v0.5.0 · phase 5</span>
         </div>
       </footer>

@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { env } from "@/lib/env";
+import { MAX_RETRY_WAIT_S, QuotaExhaustedError } from "@/lib/quota";
 
 let _client: GoogleGenAI | null = null;
 
@@ -19,17 +20,6 @@ export const GEMINI_MODELS = {
   scorer: "gemini-3.8-flash",      // used for per-issue scoring (parallel)
   synthesizer: "gemini-3.8-flash", // used for final synthesis
 } as const;
-
-/** Waits longer than this mean a daily limit, not a per-minute one. */
-const MAX_RETRY_WAIT_S = 120;
-
-/** The Gemini quota will not reset soon, so retrying is pointless. */
-export class QuotaExhaustedError extends Error {
-  constructor(waitSeconds: number) {
-    super(`Gemini's daily request limit is used up. Try again in about ${Math.ceil(waitSeconds / 3600)} hour(s).`);
-    this.name = "QuotaExhaustedError";
-  }
-}
 
 // Retry wrapper for Gemini calls. Handles transient 429/503 by waiting
 // with exponential backoff. Final attempt lets the error through.
@@ -57,7 +47,7 @@ export async function geminiRetry<T>(
       let delay: number;
       const retryHint = msg.match(/retryDelay"?\s*:\s*"?(\d+)s/i);
       if (isRateLimit && retryHint && Number(retryHint[1]) > MAX_RETRY_WAIT_S) {
-        throw new QuotaExhaustedError(Number(retryHint[1]));
+        throw new QuotaExhaustedError("Gemini", Number(retryHint[1]));
       }
       if (isRateLimit && retryHint) {
         delay = (Number(retryHint[1]) + 2) * 1000;

@@ -11,6 +11,13 @@ export const env = createEnv({
     // Pipeline prefers GOOGLE_API_KEY (free tier) if both set.
     ANTHROPIC_API_KEY: z.string().optional(),
     GOOGLE_API_KEY: z.string().optional(),
+    // Scores issues when set; free limits are per minute and per day.
+    GROQ_API_KEY: z.string().optional(),
+    // "paid" when the Groq account is on a billed plan (no throttling by default).
+    GROQ_TIER: z.enum(["free", "paid"]).default("free"),
+    // Override when your limits differ: https://console.groq.com/settings/limits
+    GROQ_RPM: z.coerce.number().min(0).optional(),
+    GROQ_TPM: z.coerce.number().min(0).optional(),
     // Optional GitHub PAT for scripts/CLI (user OAuth token is used in-app).
     GITHUB_TOKEN: z.string().optional(),
     // Max analyses per user per rolling 24h. Unset or 0 = unlimited.
