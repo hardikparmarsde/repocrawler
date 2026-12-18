@@ -1,4 +1,5 @@
-import { githubClient } from "@/lib/github";
+import { githubClient, isBotLogin } from "@/lib/github";
+import { prTurn, type PrTurn } from "@/lib/pr-turn";
 
 export interface PrStatus {
   number: number;
@@ -72,4 +73,56 @@ export function prStatusToContributionStatus(
   if (pr.state === "closed") return "closed";
   if (pr.draft) return "draft";
   return "open";
+}
+
+type Person = { login: string; __typename: string } | null;
+
+interface GqlPr {
+  state: "OPEN" | "CLOSED" | "MERGED";
+  createdAt: string;
+  reviewDecision: "APPROVED" | "CHANGES_REQUESTED" | "REVIEW_REQUIRED" | null;
+  author: Person;
+  commits: { nodes: Array<{ commit: { committedDate: string } }> };
+  comments: { nodes: Array<{ createdAt: string; author: Person }> };
+  reviews: { nodes: Array<{ submittedAt: string | null; author: Person }> };
+}
+
+/** Whose move it is on one PR right now, or null when it is finished or GitHub can't say. */
+export async function fetchPrTurn(owner: string, repo: string, number: number, token?: string): Promise<PrTurn | null> {
+  try {
+    const gh = await githubClient(token);
+    const { repository } = await gh.graphql<{ repository: { pullRequest: GqlPr } }>(
+      `
+query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) {
+      state createdAt reviewDecision
+      author { login __typename }
+      commits(last: 1) { nodes { commit { committedDate } } }
+      comments(last: 20) { nodes { createdAt author { login __typename } } }
+      reviews(last: 20) { nodes { submittedAt author { login __typename } } }
+    }
+  }
+}`,
+      { owner, name: repo, number, request: { signal: AbortSignal.timeout(8_000) } },
+    );
+    const pr = repository.pullRequest;
+    if (pr.state !== "OPEN" || !pr.author) return null;
+    const byPeople = (at: string | null, author: Person) =>
+      at && author && author.__typename !== "Bot" && !isBotLogin(author.login) ? [{ login: author.login, at }] : [];
+    return prTurn({
+      authorLogin: pr.author.login,
+      openedAt: pr.createdAt,
+      lastCommitAt: pr.commits.nodes[0]?.commit.committedDate ?? null,
+      changesRequested: pr.reviewDecision === "CHANGES_REQUESTED",
+      approved: pr.reviewDecision === "APPROVED",
+      replies: [
+        ...pr.comments.nodes.flatMap((c) => byPeople(c.createdAt, c.author)),
+        ...pr.reviews.nodes.flatMap((r) => byPeople(r.submittedAt, r.author)),
+      ],
+    });
+  } catch (e) {
+    console.log(`[contributions] ${owner}/${repo}#${number}: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+    return null;
+  }
 }

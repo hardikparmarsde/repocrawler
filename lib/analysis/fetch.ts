@@ -1,5 +1,6 @@
-import { githubClient, fetchOutsiderPrs, fetchRepoSnapshot, fetchSetupFiles, fetchWorkflows, type RepoRawData, type RepoSnapshot } from "@/lib/github";
+import { existingFiles, githubClient, fetchOutsiderPrs, fetchRepoSnapshot, fetchSetupFiles, fetchWorkflows, type RepoRawData, type RepoSnapshot } from "@/lib/github";
 import { outsiderStats } from "./outsiders";
+import { filesNamedIn } from "./issue-files";
 import { monorepoPackages } from "./packages";
 import { detectPrBots } from "./pr-bots";
 import { setupSteps } from "./setup";
@@ -52,6 +53,10 @@ export async function fetchAllRepoData(owner: string, repo: string, userToken?: 
     optional("setup files", fetchSetupFiles(gh, owner, repo)),
   ]);
   const prepared = prepareRepo(snapshot);
+  const { meta, issues } = prepared.raw;
+  const named = new Map(issues.map((i) => [i.number, filesNamedIn(i, `${meta.owner}/${meta.repo}`)]));
+  const real = await optional("issue files", existingFiles(gh, owner, repo, [...new Set([...named.values()].flat())]));
+  if (real) for (const issue of issues) issue.files = named.get(issue.number)!.filter((f) => real.has(f));
   prepared.raw.prBots = workflows && detectPrBots(workflows);
   prepared.raw.outsiders = outsiderPrs && outsiderStats(outsiderPrs, Date.parse(snapshot.fetchedAt));
   prepared.raw.setup = setupFiles && setupSteps(setupFiles, snapshot.meta.primaryLanguage);
