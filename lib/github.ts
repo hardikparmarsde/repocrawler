@@ -50,6 +50,8 @@ export interface IssueLite {
   authorLogin: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Last comment by a person (or the creation date); bots bump `updatedAt` but not this. */
+  lastHumanActivityAt?: string;
   url: string;
   assignees?: string[];
   locked?: boolean;
@@ -157,12 +159,36 @@ const BEGINNER_LABEL_PATTERNS = [
 ];
 
 export function isBeginnerLabel(name: string): boolean {
+  // "easy close" marks issues that are easy to close, not easy to work on.
+  if (/\bclos(e|ed|ing)\b/i.test(name)) return false;
   return BEGINNER_LABEL_PATTERNS.some((re) => re.test(name));
 }
 
 export function isBotLogin(login: string | null | undefined): boolean {
   if (!login) return false;
   return /\[bot\]$|-bot$|^dependabot|^renovate/i.test(login);
+}
+
+export interface CommentLite {
+  createdAt: string;
+  body: string;
+  author: { login: string; __typename?: string } | null;
+}
+
+function isAutomatedComment(c: CommentLite): boolean {
+  // Some projects post the stale notice from a maintainer's own account.
+  return c.author?.__typename === "Bot" || isBotLogin(c.author?.login) || /automatically marked as stale/i.test(c.body);
+}
+
+/**
+ * Date of the newest comment by a person. `recent` is the tail of the thread, oldest first.
+ * If that tail is all bots but older comments exist, its oldest date is used, so an issue
+ * is never called quiet for longer than we know.
+ */
+export function lastHumanActivity(createdAt: string, recent: CommentLite[], totalCount: number): string {
+  const human = recent.filter((c) => !isAutomatedComment(c)).at(-1);
+  if (human) return human.createdAt;
+  return totalCount > recent.length && recent.length > 0 ? recent[0].createdAt : createdAt;
 }
 
 // ─── GraphQL ───────────────────────────────────────────────────────────────
@@ -223,7 +249,7 @@ const ISSUE_FIELDS = `
   author { login }
   labels(first: 20) { nodes { name } }
   assignees(first: 5) { nodes { login } }
-  comments { totalCount }
+  comments(last: 5) { totalCount nodes { createdAt body author { login __typename } } }
   closedByPullRequestsReferences(first: 10, includeClosedPrs: false) {
     nodes { number state repository { nameWithOwner } }
   }
@@ -249,7 +275,7 @@ type GqlIssue = {
   author: { login: string } | null;
   labels: { nodes: Array<{ name: string }> };
   assignees: { nodes: Array<{ login: string }> };
-  comments: { totalCount: number };
+  comments: { totalCount: number; nodes: CommentLite[] };
   closedByPullRequestsReferences: { nodes: GqlPrRef[] };
   timelineItems: { nodes: Array<{ source?: GqlPrRef } | null> };
 };
@@ -290,6 +316,7 @@ function toIssue(i: GqlIssue, nameWithOwner: string): IssueLite {
     authorLogin: i.author?.login ?? null,
     createdAt: i.createdAt,
     updatedAt: i.updatedAt,
+    lastHumanActivityAt: lastHumanActivity(i.createdAt, i.comments.nodes, i.comments.totalCount),
     url: i.url,
     assignees: i.assignees.nodes.map((a) => a.login),
     locked: i.locked,

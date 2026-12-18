@@ -1,6 +1,6 @@
 import { githubClient, fetchRepoSnapshot, type RepoRawData, type RepoSnapshot } from "@/lib/github";
 import { monorepoPackages } from "./packages";
-import { selectIssues, type SelectedIssue, type SelectionReport } from "./select";
+import { ISSUE_CAP, selectIssues, type SelectedIssue, type SelectionReport } from "./select";
 
 export interface PreparedRepo {
   raw: RepoRawData & { issues: SelectedIssue[] };
@@ -10,7 +10,13 @@ export interface PreparedRepo {
 /** Turns a GitHub snapshot into the data one analysis works from. Pure, so evals can replay snapshots. */
 export function prepareRepo(snapshot: RepoSnapshot): PreparedRepo {
   const packages = monorepoPackages(snapshot.directoryTree);
-  const { issues, report } = selectIssues(snapshot.candidates, snapshot.beginnerLabels, packages);
+  const { issues, report } = selectIssues(
+    snapshot.candidates,
+    snapshot.beginnerLabels,
+    packages,
+    ISSUE_CAP,
+    Date.parse(snapshot.fetchedAt),
+  );
   return {
     raw: {
       meta: snapshot.meta,

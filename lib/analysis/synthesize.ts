@@ -100,6 +100,9 @@ export async function synthesizeAll(
   rules: RepoRules | null,
 ): Promise<SynthesisResult> {
   const ranked = matched.slice(0, 8);
+  // Suggest a stale or barely described issue only when there is nothing better.
+  const active = ranked.filter((m) => !m.stale && !m.needsDetail);
+  const pickable = (active.length > 0 ? active : ranked).map((m) => m.issue.number);
   const scoredContext = ranked
     .map(
       (m) =>
@@ -111,7 +114,7 @@ export async function synthesizeAll(
     role: "synthesizer",
     system: `You are a senior engineer helping a specific contributor get oriented in an open-source project. Be concrete, honest about difficulty, personalize to the user's profile. ${UNTRUSTED_NOTICE}`,
     context: repoContextBlock(raw, rules),
-    prompt: `${synthesizePrompt(raw, profile, ranked.map((m) => m.issue.number))}\n\n<scored_issues>\n${scoredContext || "  (none)"}\n</scored_issues>`,
+    prompt: `${synthesizePrompt(raw, profile, pickable)}\n\n<scored_issues>\n${scoredContext || "  (none)"}\n</scored_issues>`,
     geminiSchema: SYNTHESIS_SCHEMA,
     maxTokens: 2000,
     temperature: 0.3,
@@ -127,7 +130,7 @@ export async function synthesizeAll(
   const pickAllowed = rules?.policy !== "maintainers_only";
   const pick = parsed.my_pick_issue_number;
   const myPick =
-    pickAllowed && pick != null && ranked.some((m) => m.issue.number === pick)
+    pickAllowed && pick != null && pickable.includes(pick)
       ? { issueNumber: pick, justification: String(parsed.my_pick_justification ?? "").slice(0, 300) }
       : null;
 

@@ -1,4 +1,5 @@
 import type { IssueLite } from "@/lib/github";
+import { isStale, lastActivityAt } from "./activity";
 import { detectPackage, packageFramework } from "./packages";
 
 export const ISSUE_CAP = 15;
@@ -8,6 +9,8 @@ export type SelectionSource = "labelled" | "ai-estimated";
 export interface SelectedIssue extends IssueLite {
   source: SelectionSource;
   thinDescription: boolean;
+  /** Hardly any description: kept, but listed last. */
+  needsDetail: boolean;
   packageName: string | null;
   packageFramework: string | null;
 }
@@ -20,7 +23,8 @@ export interface SelectionReport {
     locked: number;
     assigned: number;
     linkedPr: number;
-    noDescription: number;
+    /** Only on older analyses, which dropped these issues instead of listing them last. */
+    noDescription?: number;
   };
 }
 
@@ -39,7 +43,7 @@ export function usefulText(issue: Pick<IssueLite, "title" | "body">): { title: s
   return { title, body };
 }
 
-/** "none": nothing to work from, skip it. "thin": usable title but little detail. */
+/** "none": almost nothing to work from, list it last. "thin": usable title but little detail. */
 export function descriptionQuality(issue: Pick<IssueLite, "title" | "body">): "ok" | "thin" | "none" {
   const { title, body } = usefulText(issue);
   if (title.length < 10 || title.length + body.length < 30) return "none";
@@ -48,31 +52,36 @@ export function descriptionQuality(issue: Pick<IssueLite, "title" | "body">): "o
 }
 
 /**
- * Pick up to `cap` issues worth suggesting. Issues with a beginner-friendly label
- * come first; if there are fewer than `cap` of those, recently updated issues
- * without such labels fill the rest. Locked, assigned, already-linked-to-an-open-PR
- * and empty issues are skipped. The cap applies after filtering.
+ * Pick up to `cap` open issues worth suggesting. Only issues we know are taken are
+ * skipped: locked, assigned, or linked to an open PR. When unsure, an issue stays but
+ * goes last: active issues first, then stale ones, then ones with hardly any
+ * description. Within each group, beginner-labelled issues come before unlabelled
+ * ones, then the most recently active. The cap applies after filtering.
  */
 export function selectIssues(
   candidates: IssueLite[],
   beginnerLabels: string[],
   packages: string[] = [],
   cap = ISSUE_CAP,
+  now: number = Date.now(),
 ): { issues: SelectedIssue[]; report: SelectionReport } {
   const beginner = new Set(beginnerLabels.map((l) => l.toLowerCase()));
   const isLabelled = (i: IssueLite) => i.labels.some((l) => beginner.has(l.toLowerCase()));
-  const byUpdated = (a: IssueLite, b: IssueLite) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt);
+  const group = (i: IssueLite) => (descriptionQuality(i) === "none" ? 2 : isStale(i, now) ? 1 : 0);
+  const byPriority = (a: IssueLite, b: IssueLite) =>
+    group(a) - group(b) ||
+    Number(isLabelled(b)) - Number(isLabelled(a)) ||
+    Date.parse(lastActivityAt(b)) - Date.parse(lastActivityAt(a));
 
   const unique = new Map<number, IssueLite>();
   for (const c of candidates) if (!unique.has(c.number)) unique.set(c.number, c);
-  const all = [...unique.values()];
-  const ordered = [...all.filter(isLabelled).sort(byUpdated), ...all.filter((i) => !isLabelled(i)).sort(byUpdated)];
+  const ordered = [...unique.values()].sort(byPriority);
 
   const report: SelectionReport = {
     checked: ordered.length,
     kept: 0,
     labelledKept: 0,
-    skipped: { locked: 0, assigned: 0, linkedPr: 0, noDescription: 0 },
+    skipped: { locked: 0, assigned: 0, linkedPr: 0 },
   };
   const issues: SelectedIssue[] = [];
 
@@ -80,16 +89,16 @@ export function selectIssues(
     if (issue.locked) { report.skipped.locked++; continue; }
     if ((issue.assignees ?? []).length > 0) { report.skipped.assigned++; continue; }
     if ((issue.linkedOpenPrs ?? []).length > 0) { report.skipped.linkedPr++; continue; }
-    const quality = descriptionQuality(issue);
-    if (quality === "none") { report.skipped.noDescription++; continue; }
     if (issues.length >= cap) continue;
 
+    const quality = descriptionQuality(issue);
     const labelled = isLabelled(issue);
     const packageName = detectPackage(issue, packages);
     issues.push({
       ...issue,
       source: labelled ? "labelled" : "ai-estimated",
       thinDescription: quality === "thin",
+      needsDetail: quality === "none",
       packageName,
       packageFramework: packageName ? packageFramework(packageName) : null,
     });
@@ -99,14 +108,26 @@ export function selectIssues(
   return { issues, report };
 }
 
-/** Plain-English reason when no issues survived selection, e.g. "22 issues checked, 19 already have a PR". */
-export function explainEmptySelection(r: SelectionReport): string {
-  if (r.checked === 0) return "This repo has no open issues we could read.";
+function skippedReasons(r: SelectionReport): string[] {
   const parts: string[] = [];
   const verb = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   if (r.skipped.linkedPr) parts.push(verb(r.skipped.linkedPr, "already has an open PR", "already have an open PR"));
   if (r.skipped.assigned) parts.push(verb(r.skipped.assigned, "is assigned to someone", "are assigned to someone"));
   if (r.skipped.locked) parts.push(verb(r.skipped.locked, "is locked", "are locked"));
   if (r.skipped.noDescription) parts.push(verb(r.skipped.noDescription, "has no usable description", "have no usable description"));
-  return `${r.checked} issue${r.checked === 1 ? "" : "s"} checked${parts.length ? ", " + parts.join(", ") : ""}.`;
+  return parts;
+}
+
+/** Plain-English reason when no issues survived selection, e.g. "22 issues checked, 19 already have an open PR". */
+export function explainEmptySelection(r: SelectionReport): string {
+  if (r.checked === 0) return "This repo has no open issues we could read.";
+  return `${r.checked} issue${r.checked === 1 ? "" : "s"} checked${["", ...skippedReasons(r)].join(", ")}.`;
+}
+
+/** How many issues were hidden and why, or null when none were. */
+export function describeHidden(r: SelectionReport): string | null {
+  const reasons = skippedReasons(r);
+  if (reasons.length === 0) return null;
+  const { locked, assigned, linkedPr, noDescription = 0 } = r.skipped;
+  return `${locked + assigned + linkedPr + noDescription} of ${r.checked} issues checked are hidden: ${reasons.join(", ")}.`;
 }
