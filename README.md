@@ -7,11 +7,13 @@
 ## Status: Phase 5 — feature complete, hardening
 
 **What an analysis does:**
-1. Reads the repo through three GitHub GraphQL requests: README, contributing guide (root, `.github/` or `docs/`), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues and the last 100 merged PRs.
-2. Picks up to 15 open issues: active ones first (beginner-labelled, then most recently active), then stale ones, then ones with hardly any description. Hides only issues that are locked, assigned or linked to an open PR, and says how many.
-3. Extracts the contribution policy and a "before you open a PR" checklist from the full guides with an LLM. Every quote is checked against the source text; unverifiable claims are dropped.
+1. Reads the repo through a few GitHub GraphQL requests: README, contributing guide (root, `.github/`, `docs/`, or the owner's shared `.github` repo), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues, recent PRs, workflows and setup files.
+2. Picks up to 15 open issues: active ones first (beginner-labelled, then most recently active), then stale ones, then ones with hardly any description or a label like `needs-design`. Hides only issues that are locked, assigned or linked to an open PR, and says how many.
+3. Says whether outsiders can open PRs. GitHub's own settings (archived, PRs off, collaborators only) win; otherwise an LLM extracts the policy and a checklist from the full guides. Every quote must exist in the source, and the policy quote must state the policy; other claims are dropped.
 4. Scores each issue's difficulty and skills with Groq, Gemini or Claude, staying within the provider's per-minute limits.
 5. Ranks issues for your skills (skill aliases, stale issues always last, monorepo package/framework check) and writes a summary.
+6. Adds facts read by plain code, not AI: workflows that close PRs, how many outsider PRs get merged, and setup commands with the file each comes from.
+7. Checks GitHub again each time you open a result, and hides issues that were taken since.
 
 Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
 
