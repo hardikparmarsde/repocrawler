@@ -1,7 +1,7 @@
 import type { IssueScore, MatchedIssue, UserProfile } from "./types";
 import type { SelectedIssue } from "./select";
 import { isStale, quietDays } from "./activity";
-import { normalizeSkill } from "./skills";
+import { isGeneralTopic, normalizeSkill } from "./skills";
 
 const STALE_FACTOR = 0.5;
 const PACKAGE_MISMATCH_FACTOR = 0.3;
@@ -12,7 +12,9 @@ const PACKAGE_MISMATCH_FACTOR = 0.3;
  *   skill_match ∈ [0,1]
  *     - For each skill tag on an issue, look up the user's level/5 (names normalised,
  *       so "React.js" matches "React"). Languages weighted 1.25×, frameworks 0.9×.
- *     - Average across tags. No tags: neutral 0.3.
+ *     - Tags that aren't a requirement are skipped, unless the user lists them as a skill:
+ *       general topics ("Testing") and the project's own name.
+ *     - Average across the remaining tags. No tags: neutral 0.3.
  *     - Issue in a monorepo package for a framework the user doesn't know: ×0.3.
  *
  *   approachability ∈ [0,1]
@@ -21,8 +23,8 @@ const PACKAGE_MISMATCH_FACTOR = 0.3;
  *     - ≤2h estimate: +10%
  *     - stale: ×0.5
  *
- * Stale issues always rank below active ones, and issues with hardly any description
- * below those, whatever their score.
+ * Stale issues always rank below active ones, then issues with hardly any description,
+ * then questions and umbrella issues, whatever their score.
  *
  * Issues whose scoring failed are left out; the caller shows them separately.
  */
@@ -30,6 +32,8 @@ export function matchIssues(
   issues: SelectedIssue[],
   scores: IssueScore[],
   profile: UserProfile,
+  /** Normalised names of the project itself, from projectNames(). */
+  ownNames: ReadonlySet<string>,
   now: number = Date.now(),
 ): MatchedIssue[] {
   const scoreByNumber = new Map(scores.map((s) => [s.issueNumber, s]));
@@ -43,10 +47,11 @@ export function matchIssues(
       const score = scoreByNumber.get(issue.number);
       if (!score || score.status === "failed") return null;
 
-      const factors = score.skillTags.map((t) => {
-        const info = userSkills.get(normalizeSkill(t));
-        if (!info) return 0;
-        return Math.min(1, (info.level / 5) * (info.isLanguage ? 1.25 : 0.9));
+      const factors = score.skillTags.flatMap((t) => {
+        const key = normalizeSkill(t);
+        const info = userSkills.get(key);
+        if (info) return [Math.min(1, (info.level / 5) * (info.isLanguage ? 1.25 : 0.9))];
+        return isGeneralTopic(t) || ownNames.has(key) ? [] : [0];
       });
       let skillMatch = factors.length === 0 ? 0.3 : factors.reduce((a, b) => a + b, 0) / factors.length;
 
@@ -64,7 +69,17 @@ export function matchIssues(
         Math.min(1, diffFactor * (1 - 0.3 * commentPenalty) * timeBoost) * (stale ? STALE_FACTOR : 1);
 
       const matchScore = skillMatch * 0.6 + approachability * 0.4;
-      return { issue, score, matchScore, rank: 0, stale, needsDetail: issue.needsDetail, ageDays, packageMismatch };
+      return {
+        issue,
+        score,
+        matchScore,
+        rank: 0,
+        stale,
+        needsDetail: issue.needsDetail,
+        nonTask: issue.nonTask,
+        ageDays,
+        packageMismatch,
+      };
     })
     .filter((m): m is MatchedIssue => m !== null)
     .sort((a, b) => listGroup(a) - listGroup(b) || b.matchScore - a.matchScore)
@@ -72,5 +87,6 @@ export function matchIssues(
 }
 
 function listGroup(m: MatchedIssue): number {
+  if (m.nonTask) return 3;
   return m.needsDetail ? 2 : m.stale ? 1 : 0;
 }

@@ -20,6 +20,7 @@ import { githubClient, fetchRepoSnapshot, type DirectoryEntry, type RepoSnapshot
 import { prepareRepo } from "../lib/analysis/fetch";
 import { extractRules, scoreIssue } from "../lib/analysis/synthesize";
 import { matchIssues } from "../lib/analysis/match";
+import { ownNames } from "../lib/analysis/prompts";
 import { limitParallel } from "../lib/analysis/run";
 import { generateJson, llmProvider } from "../lib/llm";
 import { SCORE_SCHEMA } from "../lib/gemini";
@@ -191,6 +192,8 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
     repos: [],
   };
 
+  const resultsPath = join(RESULTS_DIR, `${pipeline}.json`);
+  const previous = existsSync(resultsPath) ? readJson<ResultsFile>(resultsPath) : null;
   const picks = loadPicks();
   for (const q of GOLD_SET) {
     if (opts.picked && !picks[repoKey(q)]?.length) continue;
@@ -213,6 +216,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
 
     const started = Date.now();
     let costCents = 0;
+    let modelCalls = 0;
     let retrieved: number[];
     let scoredIssues = 0;
     let failedIssues = 0;
@@ -226,6 +230,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
         const hit = cache.scores[issue.number];
         if (hit && !("failed" in hit)) return void scores.push(hit);
         try {
+          modelCalls++;
           const resp = await generateJson({
             role: "scorer",
             system: LEGACY_SYSTEM,
@@ -254,6 +259,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
       const { raw, selection } = prepareRepo(file.snapshot);
       let rules = cache.rules;
       if (!rules || rules.status === "failed") {
+        modelCalls++;
         const r = await extractRules(raw);
         rules = r.rules;
         costCents += r.usage.costCents;
@@ -265,6 +271,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
         const hit = cache.scores[issue.number];
         if (hit && !("failed" in hit)) return void scores.push(hit);
         try {
+          modelCalls++;
           const r = await scoreIssue(raw, issue, rules!);
           costCents += r.costCents;
           cache.scores[issue.number] = r.score;
@@ -277,20 +284,28 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
       });
       scoredIssues = scores.length;
       failedIssues = raw.issues.length - scores.length;
-      const matched = matchIssues(raw.issues, scores, q.profile, Date.parse(file.snapshot.fetchedAt));
+      const matched = matchIssues(raw.issues, scores, q.profile, ownNames(raw), Date.parse(file.snapshot.fetchedAt));
       retrieved = matched.slice(0, 10).map((m) => m.issue.number);
       if (raw.issues.length === 0) note = `no issues left: ${selection.checked} checked`;
     }
 
-    const latencyMs = Date.now() - started;
+    let latencyMs = Date.now() - started;
+    if (modelCalls === 0) {
+      // Everything came from the cache: keep the time and cost of the run that did the work.
+      const earlier =
+        previous?.promptVersion === promptVersion && previous.provider === scorer
+          ? previous.repos.find((r) => r.repo === repoKey(q))
+          : undefined;
+      if (earlier) ({ latencyMs, costCents } = earlier);
+    }
     results.repos.push({ repo: repoKey(q), label: q.label, scoredIssues, failedIssues, retrieved, latencyMs, costCents, note });
     // Deliberately not printing the ranking: picks must be made without seeing it.
     console.log(
-      `[eval:${pipeline}] ${repoKey(q)}: scored ${scoredIssues}, failed ${failedIssues}, ${(latencyMs / 1000).toFixed(0)}s${note ? ` (${note})` : ""}`,
+      `[eval:${pipeline}] ${repoKey(q)}: scored ${scoredIssues}, failed ${failedIssues}, ${modelCalls} model calls, ${(latencyMs / 1000).toFixed(0)}s${note ? ` (${note})` : ""}`,
     );
   }
 
-  writeJson(join(RESULTS_DIR, `${pipeline}.json`), results);
+  writeJson(resultsPath, results);
   console.log(`✓ Wrote eval/results/${pipeline}.json`);
   if (opts.db) await writeToDb(results);
 }

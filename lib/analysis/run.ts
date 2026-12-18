@@ -6,6 +6,7 @@ import { isCostTracked, isFreeTier, llmProvider } from "@/lib/llm";
 import { fetchAllRepoData } from "./fetch";
 import { extractRules, scoreIssue, synthesizeAll, type LlmUsage } from "./synthesize";
 import { matchIssues } from "./match";
+import { ownNames } from "./prompts";
 import { computeMergeTimes } from "./merge-time";
 import type { SelectedIssue } from "./select";
 import type { FinalAnalysis, IssueScore, SynthesisResult, UserProfile } from "./types";
@@ -108,7 +109,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       .filter((s): s is Extract<Scored, { ok: false }> => !s.ok)
       .map(({ issue, error }) => ({ issue, error }));
 
-    const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile);
+    const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile, ownNames(raw));
 
     let synthesis: SynthesisResult;
     try {

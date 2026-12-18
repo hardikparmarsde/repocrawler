@@ -1,5 +1,6 @@
 import type { IssueLite } from "@/lib/github";
 import { isStale, lastActivityAt } from "./activity";
+import { nonTaskKind, type NonTaskKind } from "./issue-kind";
 import { detectPackage, packageFramework } from "./packages";
 
 export const ISSUE_CAP = 15;
@@ -11,6 +12,8 @@ export interface SelectedIssue extends IssueLite {
   thinDescription: boolean;
   /** Hardly any description: kept, but listed last. */
   needsDetail: boolean;
+  /** A question or a list of other issues: kept, but listed last. */
+  nonTask: NonTaskKind | null;
   packageName: string | null;
   packageFramework: string | null;
 }
@@ -99,6 +102,7 @@ export function selectIssues(
       source: labelled ? "labelled" : "ai-estimated",
       thinDescription: quality === "thin",
       needsDetail: quality === "none",
+      nonTask: nonTaskKind(issue),
       packageName,
       packageFramework: packageName ? packageFramework(packageName) : null,
     });

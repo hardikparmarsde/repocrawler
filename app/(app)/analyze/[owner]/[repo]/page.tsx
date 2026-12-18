@@ -286,6 +286,11 @@ function IssueRow({ m }: { m: MatchedIssue }) {
         {m.needsDetail && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">needs more detail</span>
         )}
+        {m.nonTask && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
+            {m.nonTask === "question" ? "question" : "tracks several issues"}
+          </span>
+        )}
         {m.score.skillTags.slice(0, 4).map((t) => (
           <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300">
             {t}
@@ -330,7 +335,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
   const pickBlocked = rules?.policy === "maintainers_only";
   const myPickMatched =
     !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
-  const onlyUncertain = matched.length > 0 && matched.every((m) => m.stale || m.needsDetail);
+  const onlyUncertain = matched.length > 0 && matched.every((m) => m.stale || m.needsDetail || m.nonTask);
   const hidden = selection && matched.length > 0 ? describeHidden(selection) : null;
   const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
 
@@ -397,12 +402,13 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability. Stale issues and ones with little detail are always last.
+                Ranked by skill match × approachability. Stale issues, ones with little detail, questions and lists of other issues
+                are always last.
               </p>
               {hidden && <p className="text-xs text-zinc-500 mt-0.5">{hidden}</p>}
               {onlyUncertain && (
                 <p className="text-xs text-amber-300 mt-1">
-                  Every free issue here is stale or short on detail. Ask in the issue before you start work.
+                  Every free issue here is stale, short on detail, a question or a list of other issues. Ask in the issue before you start work.
                 </p>
               )}
             </div>

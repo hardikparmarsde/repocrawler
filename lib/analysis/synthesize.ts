@@ -100,8 +100,8 @@ export async function synthesizeAll(
   rules: RepoRules | null,
 ): Promise<SynthesisResult> {
   const ranked = matched.slice(0, 8);
-  // Suggest a stale or barely described issue only when there is nothing better.
-  const active = ranked.filter((m) => !m.stale && !m.needsDetail);
+  // Suggest a stale, barely described or non-task issue only when there is nothing better.
+  const active = ranked.filter((m) => !m.stale && !m.needsDetail && !m.nonTask);
   const pickable = (active.length > 0 ? active : ranked).map((m) => m.issue.number);
   const scoredContext = ranked
     .map(

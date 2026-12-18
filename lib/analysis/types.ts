@@ -1,4 +1,5 @@
 import type { IssueLite, RepoRawData } from "@/lib/github";
+import type { NonTaskKind } from "./issue-kind";
 import type { SelectedIssue, SelectionReport } from "./select";
 import type { MergeTimes } from "./merge-time";
 import type { RepoRules } from "./rules";
@@ -25,6 +26,7 @@ export interface MatchedIssue {
   rank: number;
   stale?: boolean;
   needsDetail?: boolean;
+  nonTask?: NonTaskKind | null;
   /** Days since a person was last active (on older analyses, since any update). */
   ageDays?: number;
   packageMismatch?: boolean;
