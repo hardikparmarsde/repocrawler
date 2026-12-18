@@ -2,16 +2,37 @@ import type { Schema } from "@google/genai";
 import { env } from "@/lib/env";
 import { anthropic, MODELS as ANTHROPIC_MODELS, estimateCostCents } from "@/lib/anthropic";
 import { gemini, GEMINI_MODELS, geminiRetry } from "@/lib/gemini";
+import { GROQ_PRICES, groqJson } from "@/lib/groq";
 import type { LlmProvider } from "@/lib/analysis/types";
 
 export type LlmRole = "scorer" | "synthesizer";
 
-export function llmProvider(): LlmProvider {
-  return env.GOOGLE_API_KEY ? "gemini" : "anthropic";
+const ROLES: LlmRole[] = ["scorer", "synthesizer"];
+
+/**
+ * Groq takes issue scoring (many small requests) when its key is set. Rules and summaries
+ * are few but long, so they go to Gemini or Anthropic first, whose limits fit long prompts.
+ */
+export function llmProvider(role: LlmRole): LlmProvider {
+  if (role === "scorer" && env.GROQ_API_KEY) return "groq";
+  if (env.GOOGLE_API_KEY) return "gemini";
+  if (env.ANTHROPIC_API_KEY) return "anthropic";
+  return env.GROQ_API_KEY ? "groq" : "anthropic";
 }
 
+const PROVIDER_NAMES: Record<LlmProvider, string> = { gemini: "Gemini", groq: "Groq", anthropic: "Claude" };
+
+export function providerName(role: LlmRole): string {
+  return PROVIDER_NAMES[llmProvider(role)];
+}
+
+function isFree(provider: LlmProvider): boolean {
+  return (provider === "gemini" && env.GEMINI_TIER === "free") || (provider === "groq" && env.GROQ_TIER === "free");
+}
+
+/** True when every provider in use is on a free tier. */
 export function isFreeTier(): boolean {
-  return llmProvider() === "gemini" && env.GEMINI_TIER === "free";
+  return ROLES.every((r) => isFree(llmProvider(r)));
 }
 
 function geminiPaidPrices(): { input: number; output: number } | null {
@@ -20,9 +41,9 @@ function geminiPaidPrices(): { input: number; output: number } | null {
   return input !== undefined && output !== undefined ? { input, output } : null;
 }
 
-/** Cost is known for Anthropic, the Gemini free tier ($0), and paid Gemini when prices are configured. */
+/** Cost is known for Anthropic, Groq, free tiers ($0), and paid Gemini when prices are configured. */
 export function isCostTracked(): boolean {
-  return llmProvider() === "anthropic" || isFreeTier() || geminiPaidPrices() !== null;
+  return ROLES.every((r) => llmProvider(r) !== "gemini" || isFree("gemini") || geminiPaidPrices() !== null);
 }
 
 /** Effective Gemini requests per minute: GEMINI_RPM, else 5 on free tier and unthrottled on paid. */
@@ -41,9 +62,9 @@ export interface LlmJsonResult {
 let nextSlotAt = 0;
 
 /** Spaces request starts so a single instance stays under GEMINI_RPM. */
-async function throttle(): Promise<void> {
+async function throttleGemini(): Promise<void> {
   const rpm = geminiRpm();
-  if (llmProvider() !== "gemini" || rpm <= 0) return;
+  if (rpm <= 0) return;
   const gap = 60_000 / rpm;
   const now = Date.now();
   const slot = Math.max(now, nextSlotAt);
@@ -61,9 +82,22 @@ export async function generateJson(opts: {
   maxTokens: number;
   temperature: number;
 }): Promise<LlmJsonResult> {
-  await throttle();
+  const provider = llmProvider(opts.role);
 
-  if (llmProvider() === "gemini") {
+  if (provider === "groq") {
+    const r = await groqJson({
+      system: `${opts.system} Always return strict JSON.`,
+      user: `${opts.context}\n\n${opts.prompt}`.trim(),
+      schema: opts.geminiSchema,
+      maxTokens: opts.maxTokens,
+      temperature: opts.temperature,
+    });
+    const dollars = isFree("groq") ? 0 : (r.tokensIn * GROQ_PRICES.input + r.tokensOut * GROQ_PRICES.output) / 1_000_000;
+    return { ...r, costCents: dollars * 100 };
+  }
+
+  if (provider === "gemini") {
+    await throttleGemini();
     const resp = await geminiRetry(() =>
       gemini().models.generateContent({
         model: GEMINI_MODELS[opts.role],
@@ -80,7 +114,7 @@ export async function generateJson(opts: {
     const tokensIn = usage?.promptTokenCount ?? 0;
     // Thinking tokens are billed as output.
     const tokensOut = (usage?.candidatesTokenCount ?? 0) + (usage?.thoughtsTokenCount ?? 0);
-    const prices = isFreeTier() ? null : geminiPaidPrices();
+    const prices = isFree("gemini") ? null : geminiPaidPrices();
     return {
       text: resp.text ?? "",
       tokensIn,

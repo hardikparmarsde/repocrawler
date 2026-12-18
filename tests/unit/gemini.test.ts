@@ -6,7 +6,8 @@ test("a used-up daily quota fails at once instead of waiting for hours", async (
   process.env.AUTH_SECRET ??= "a".repeat(32);
   process.env.AUTH_GITHUB_ID ??= "x";
   process.env.AUTH_GITHUB_SECRET ??= "x";
-  const { geminiRetry, QuotaExhaustedError } = await import("../../lib/gemini");
+  const { geminiRetry } = await import("../../lib/gemini");
+  const { QuotaExhaustedError } = await import("../../lib/quota");
   let calls = 0;
   const call = () => {
     calls++;

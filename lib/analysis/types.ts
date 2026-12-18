@@ -49,7 +49,7 @@ export interface Conventions {
   localDevCommand: string;
 }
 
-export type LlmProvider = "gemini" | "anthropic";
+export type LlmProvider = "gemini" | "groq" | "anthropic";
 
 export interface SynthesisResult {
   summary: string;

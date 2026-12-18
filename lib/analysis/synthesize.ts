@@ -142,7 +142,7 @@ export async function synthesizeAll(
     totalCostCents: resp.costCents,
     totalTokensIn: resp.tokensIn,
     totalTokensOut: resp.tokensOut,
-    provider: llmProvider(),
+    provider: llmProvider("synthesizer"),
     freeTier: isFreeTier(),
     costTracked: isCostTracked(),
   };

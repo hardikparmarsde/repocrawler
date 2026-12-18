@@ -3,7 +3,8 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { geminiRpm, llmProvider } from "@/lib/llm";
+import { groqRpm, groqTpm } from "@/lib/groq";
+import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
@@ -27,7 +28,8 @@ async function retryAnalysis(formData: FormData) {
 }
 
 function expectedMinutes(): string {
-  if (llmProvider() === "anthropic") return "usually under a minute";
+  if (llmProvider("scorer") === "anthropic") return "usually under a minute";
+  if (llmProvider("scorer") === "groq") return groqRpm() > 0 || groqTpm() > 0 ? "usually 3–5 minutes" : "usually under a minute";
   const calls = 17; // up to 15 issues + rules + summary
   const rpm = geminiRpm();
   if (rpm <= 0) return "usually 1–2 minutes";
@@ -46,7 +48,6 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
   if (analysis.owner !== owner || analysis.repo !== repo) redirect(`/analyze/${analysis.owner}/${analysis.repo}`);
 
   const inProgress = analysis.status === "pending" || analysis.status === "analyzing";
-  const providerName = llmProvider() === "gemini" ? "Gemini" : "Claude";
 
   return (
     <div className="max-w-5xl mx-auto p-8">
@@ -95,7 +96,7 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
           <h2 className="font-medium mb-2">
             {analysis.status === "pending"
               ? "Analysis queued"
-              : `Analyzing — reading the repo on GitHub, scoring issues with ${providerName}, writing the summary`}
+              : `Analyzing — reading the repo on GitHub, scoring issues with ${providerName("scorer")}, writing the summary`}
           </h2>
           <p className="text-sm text-zinc-500 max-w-md mx-auto">
             This takes {expectedMinutes()}. The page refreshes every 4 seconds. If it runs longer than about 6 minutes it is
