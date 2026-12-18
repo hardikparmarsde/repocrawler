@@ -9,6 +9,7 @@ import { extractRules, scoreIssue, synthesizeAll, type LlmUsage } from "./synthe
 import { matchIssues } from "./match";
 import { ownNames } from "./prompts";
 import { computeMergeTimes } from "./merge-time";
+import { reusableScores } from "./reuse";
 import type { SelectedIssue } from "./select";
 import type { FinalAnalysis, IssueScore, SynthesisResult, UserProfile } from "./types";
 import { PROMPT_VERSION } from "./types";
@@ -103,10 +104,14 @@ export async function runAnalysis(analysisId: string): Promise<void> {
 
     const { rules, usage: rulesUsage } = await extractRules(raw, deadline(RULES_BY_S));
 
+    const known = reusableScores(row.rawResult as FinalAnalysis | null, raw.issues);
+
     console.log(
-      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider("scorer")}, concurrency ${env.SCORE_CONCURRENCY}) after ${elapsed()}`,
+      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length - known.size} of ${raw.issues.length} issues, the rest are unchanged (${llmProvider("scorer")}, concurrency ${env.SCORE_CONCURRENCY}) after ${elapsed()}`,
     );
     const scored = await limitParallel(raw.issues, env.SCORE_CONCURRENCY, async (issue): Promise<Scored> => {
+      const score = known.get(issue.number);
+      if (score) return { ok: true, issue, score, costCents: 0, tokensIn: 0, tokensOut: 0 };
       try {
         return { ok: true, issue, ...(await scoreIssue(raw, issue, rules, deadline(SCORES_BY_S))) };
       } catch (e) {
@@ -139,7 +144,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       synthesis = {
         summary: `The AI summary could not be generated (${e instanceof Error ? e.message.slice(0, 120) : "unknown error"}). Matched issues below are still valid.`,
         codebaseMap: [],
-        conventions: { prTitleFormat: "not stated", commitStyle: "not stated", testsRequired: "not stated", localDevCommand: "see README" },
+        conventions: { prTitleFormat: "not checked", commitStyle: "not checked", testsRequired: "not checked", localDevCommand: "see README" },
         myPick: null,
         totalCostCents: 0,
         totalTokensIn: 0,
