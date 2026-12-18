@@ -1,0 +1,1748 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:57.672Z",
+    "meta": {
+      "owner": "fastapi",
+      "repo": "fastapi",
+      "description": "FastAPI framework, high performance, easy to learn, fast to code, ready for production",
+      "stars": 105495,
+      "forks": 10398,
+      "openIssues": 1,
+      "openPullRequests": 43,
+      "defaultBranch": "master",
+      "topics": [
+        "python",
+        "json",
+        "openapi",
+        "api",
+        "framework",
+        "async",
+        "pydantic",
+        "json-schema",
+        "fastapi",
+        "rest",
+        "web",
+        "sse",
+        "streaming",
+        "websockets"
+      ],
+      "homepageUrl": "https://fastapi.tiangolo.com/",
+      "primaryLanguage": "Python",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "Python",
+        "bytes": 4805552,
+        "percent": 100
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 1066,
+        "percent": 0
+      },
+      {
+        "name": "Shell",
+        "bytes": 574,
+        "percent": 0
+      },
+      {
+        "name": "HTML",
+        "bytes": 480,
+        "percent": 0
+      },
+      {
+        "name": "CSS",
+        "bytes": 25,
+        "percent": 0
+      }
+    ],
+    "beginnerLabels": [
+      "good first issue",
+      "help wanted",
+      "easy close"
+    ],
+    "candidates": [
+      {
+        "number": 10370,
+        "title": "🚀 Roadmap",
+        "body": "## Description\n\nThis is a tentative roadmap, I will update it as things evolve. Some things might be discarded, others might be added later. I didn't want to make it fully public as it could raise expectations, but it seems it would be more beneficial for the community to know all the ideas and objectives.\n\nWork on this is alternated (and sometimes mixed) with work on Typer, SQLModel, Asyncer, and others.\n\nAnswering questions, issues, and PRs is also intermixed with this, but as in some cases one of these features would solve several issues or questions, or potentially solve something done by one or more PRs, in many cases I focus on this a bit more than on answering specific issues, questions, PRs.\n\n## Other Tools\n\nFastAPI gets a lot of help from the underlying tools and the people behind them, Pydantic, Starlette, Uvicorn. A lot of the work done there reflects in FastAPI, so they are helping FastAPI, in some way helping maintaining it too, because it's all connected.\n\n## Maintenance\n\nThe word \"maintenance\" or \"maintainer\" doesn't have a very strict definition, and it probably varies a lot from perspective.\n\nA lot of the work related to maintaining FastAPI is done by contributors, you can see the current team here: https://fastapi.tiangolo.com/fastapi-people/#team\n\nAnd you can learn about how the project is managed here: https://fastapi.tiangolo.com/management/\n\nI also receive a lot of help from others like the FastAPI Experts: https://fastapi.tiangolo.com/fastapi-people/#fastapi-experts\n\nA lot of the maintenance work is done by this amazing community.\n\nIf I suddenly died being hit by a bus, there are already mechanisms in place for code inheritance, there are others with GitHub rights to take over, etc. but I have requested to still review each PR myself.\n\nYou can help me ensure each existing PR is in shape (has tests, solves the problem, etc.). Make sure you filter out the translation PRs (most of them) unless you speak the language and can review them.\n\n## Security\n\nWhen there are security issues, those are handled with the highest priority, normally involving all the projects and the people from them (FastAPI, Starlette, Pydantic, Uvicorn). Those are normally not handled in issues and PRs but in emails, it's not public until the security disclosure is made, in most cases (always, up to now) with the version that fixes them.\n\n## Roadmap\n\nNow, here's the current high-level tentative roadmap:\n\n- [x] Code reference, for functions, classes, parameters, etc. (https://github.com/tiangolo/fastapi/pull/10392)\n    * This required additional tooling and methods that didn't exist before.\n- [x] Pydantic v2 used for serialization (increasing performance).\n- [ ] Pydantic v2 used for parsing (increasing performance).\n- [x] Upgrade Starlette.\n- [x] FastAPI CLI\n- [x] Explore supporting Pydantic v1 and v2 on the same app (https://github.com/fastapi/fastapi/pull/14168).\n- [x] Refactor routers, to re-use router instances instead of cloning path operations. (https://github.com/fastapi/fastapi/pull/15745) This will allow several things like:\n    * Middlewares per router.\n    * Custom router classes.\n    * Dependencies per router.\n- [x] Support for Pydantic models for `Query()`, `Form()`, etc.\n\nProbably similar to:\n\n```python\nclass Common(BaseModel):\n    token: str\n    skip: int = 0\n    limit: int = 100\n\n\n@app.get(\"/items/\")\ndef read_items(commons: Annotated[Common, Query()]):\n    ...\n```\n\n- [ ] Additional security and authentication tools to simplify common tasks.\n    * Auth2 with a third party.\n    * Buildling an OAuth2 single sign-on server.\n    * Cookie-based auth.\n    * More docs for Bearer tokens.\n- [ ] Improved dependency overrides for testing.\n- [x] Clearer server errors and tracebacks (https://github.com/fastapi/fastapi/pull/14306).\n- [ ] Docs for liveness and readiness for Kubernetes and others.\n- [ ] Customization of parsing and serialization (to support more than JSON).\n- [ ] Errors based on [RFC 9457](https://www.rfc-editor.org/rfc/",
+        "labels": [],
+        "commentsCount": 5,
+        "authorLogin": "tiangolo",
+        "createdAt": "2023-10-02T21:54:54Z",
+        "updatedAt": "2026-06-14T12:38:54Z",
+        "url": "https://github.com/fastapi/fastapi/issues/10370",
+        "assignees": [],
+        "locked": true,
+        "linkedOpenPrs": []
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 16973,
+        "title": "🔧 Remove MicroAuth from FastAPI sponsors",
+        "createdAt": "2026-12-17T17:23:45Z",
+        "mergedAt": "2026-12-17T17:25:50Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16971,
+        "title": "🔖 Release version 0.168.2",
+        "createdAt": "2026-12-17T15:02:42Z",
+        "mergedAt": "2026-12-17T15:16:09Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16970,
+        "title": "📝 Document how to upgrade an existing app with the FastAPI skill",
+        "createdAt": "2026-12-17T14:57:01Z",
+        "mergedAt": "2026-12-17T15:00:42Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 16968,
+        "title": "✨ Include FastAPI Cloud and Pydantic skills when available",
+        "createdAt": "2026-12-17T13:52:17Z",
+        "mergedAt": "2026-12-17T14:00:54Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16967,
+        "title": "📝 Update installation and app factory guidance in the FastAPI skill",
+        "createdAt": "2026-12-17T13:35:15Z",
+        "mergedAt": "2026-12-17T13:42:37Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 16954,
+        "title": "🌐 Update translations for all languages",
+        "createdAt": "2026-12-15T10:28:43Z",
+        "mergedAt": "2026-12-15T10:31:32Z",
+        "authorLogin": "YuriiMotov",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all"
+        ]
+      },
+      {
+        "number": 16951,
+        "title": "🌐 Update translations for tr (update-outdated)",
+        "createdAt": "2026-12-15T05:26:43Z",
+        "mergedAt": "2026-12-15T10:17:25Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16931,
+        "title": "🌐 Update translations for zh-hant (update-outdated)",
+        "createdAt": "2026-12-15T05:14:40Z",
+        "mergedAt": "2026-12-15T09:40:25Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      },
+      {
+        "number": 16932,
+        "title": "🌐 Update translations for fr (update-outdated)",
+        "createdAt": "2026-12-15T05:14:46Z",
+        "mergedAt": "2026-12-15T09:38:55Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-fr"
+        ]
+      },
+      {
+        "number": 16933,
+        "title": "🌐 Update translations for hi (update-outdated)",
+        "createdAt": "2026-12-15T05:14:46Z",
+        "mergedAt": "2026-12-15T09:37:56Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-hi"
+        ]
+      },
+      {
+        "number": 16934,
+        "title": "🌐 Update translations for es (update-outdated)",
+        "createdAt": "2026-12-15T05:14:52Z",
+        "mergedAt": "2026-12-15T09:37:16Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-es"
+        ]
+      },
+      {
+        "number": 16936,
+        "title": "🌐 Update translations for de (update-outdated)",
+        "createdAt": "2026-12-15T05:15:04Z",
+        "mergedAt": "2026-12-15T09:36:04Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-de"
+        ]
+      },
+      {
+        "number": 16935,
+        "title": "🌐 Update translations for ko (update-outdated)",
+        "createdAt": "2026-12-15T05:15:02Z",
+        "mergedAt": "2026-12-15T09:35:33Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ko"
+        ]
+      },
+      {
+        "number": 16937,
+        "title": "🌐 Update translations for ja (update-outdated)",
+        "createdAt": "2026-12-15T05:15:23Z",
+        "mergedAt": "2026-12-15T09:34:46Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ja"
+        ]
+      },
+      {
+        "number": 16943,
+        "title": "🌐 Update translations for uk (update-outdated)",
+        "createdAt": "2026-12-15T05:17:57Z",
+        "mergedAt": "2026-12-15T09:26:18Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16949,
+        "title": "🌐 Update translations for zh (update-outdated)",
+        "createdAt": "2026-12-15T05:23:22Z",
+        "mergedAt": "2026-12-15T09:24:57Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh"
+        ]
+      },
+      {
+        "number": 16944,
+        "title": "🌐 Update translations for pt (update-outdated)",
+        "createdAt": "2026-12-15T05:19:07Z",
+        "mergedAt": "2026-12-15T09:23:40Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-pt"
+        ]
+      },
+      {
+        "number": 16952,
+        "title": "🌐 Update translations for ru (update-outdated)",
+        "createdAt": "2026-12-15T05:27:45Z",
+        "mergedAt": "2026-12-15T09:13:47Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ru"
+        ]
+      },
+      {
+        "number": 16950,
+        "title": "🌐 Update translations for uk (remove-removable)",
+        "createdAt": "2026-12-15T05:23:53Z",
+        "mergedAt": "2026-12-15T09:12:42Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16945,
+        "title": "🌐 Update translations for zh-hant (remove-removable)",
+        "createdAt": "2026-12-15T05:20:15Z",
+        "mergedAt": "2026-12-15T09:12:07Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      },
+      {
+        "number": 16930,
+        "title": "🌐 Update translations for ja (remove-removable)",
+        "createdAt": "2026-12-15T05:12:42Z",
+        "mergedAt": "2026-12-15T09:11:31Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ja"
+        ]
+      },
+      {
+        "number": 16927,
+        "title": "🌐 Update translations for es (remove-removable)",
+        "createdAt": "2026-12-15T05:11:47Z",
+        "mergedAt": "2026-12-15T09:10:53Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-es"
+        ]
+      },
+      {
+        "number": 16923,
+        "title": "🌐 Update translations for fr (remove-removable)",
+        "createdAt": "2026-12-15T05:11:41Z",
+        "mergedAt": "2026-12-15T09:10:22Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-fr"
+        ]
+      },
+      {
+        "number": 16922,
+        "title": "🌐 Update translations for zh (remove-removable)",
+        "createdAt": "2026-12-15T05:11:40Z",
+        "mergedAt": "2026-12-15T09:09:05Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh"
+        ]
+      },
+      {
+        "number": 16920,
+        "title": "🌐 Update translations for hi (remove-removable)",
+        "createdAt": "2026-12-15T05:11:38Z",
+        "mergedAt": "2026-12-15T09:08:42Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-hi"
+        ]
+      },
+      {
+        "number": 16921,
+        "title": "🌐 Update translations for tr (remove-removable)",
+        "createdAt": "2026-12-15T05:11:38Z",
+        "mergedAt": "2026-12-15T09:07:53Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16919,
+        "title": "🌐 Update translations for de (remove-removable)",
+        "createdAt": "2026-12-15T05:11:37Z",
+        "mergedAt": "2026-12-15T09:07:09Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-de"
+        ]
+      },
+      {
+        "number": 16918,
+        "title": "🌐 Update translations for ko (remove-removable)",
+        "createdAt": "2026-12-15T05:11:35Z",
+        "mergedAt": "2026-12-15T09:06:41Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ko"
+        ]
+      },
+      {
+        "number": 16917,
+        "title": "🌐 Update translations for pt (remove-removable)",
+        "createdAt": "2026-12-15T05:11:35Z",
+        "mergedAt": "2026-12-15T09:06:08Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-pt"
+        ]
+      },
+      {
+        "number": 16948,
+        "title": "🌐 Update translations for pt (add-missing)",
+        "createdAt": "2026-12-15T05:23:15Z",
+        "mergedAt": "2026-12-15T09:05:09Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-pt"
+        ]
+      },
+      {
+        "number": 16942,
+        "title": "🌐 Update translations for hi (add-missing)",
+        "createdAt": "2026-12-15T05:16:29Z",
+        "mergedAt": "2026-12-15T09:04:59Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-hi"
+        ]
+      },
+      {
+        "number": 16941,
+        "title": "🌐 Update translations for tr (add-missing)",
+        "createdAt": "2026-12-15T05:16:28Z",
+        "mergedAt": "2026-12-15T09:04:49Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16939,
+        "title": "🌐 Update translations for uk (add-missing)",
+        "createdAt": "2026-12-15T05:16:03Z",
+        "mergedAt": "2026-12-15T09:03:30Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16938,
+        "title": "🌐 Update translations for de (add-missing)",
+        "createdAt": "2026-12-15T05:15:37Z",
+        "mergedAt": "2026-12-15T09:02:42Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-de"
+        ]
+      },
+      {
+        "number": 16926,
+        "title": "🌐 Update translations for ko (add-missing)",
+        "createdAt": "2026-12-15T05:11:46Z",
+        "mergedAt": "2026-12-15T09:01:39Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ko"
+        ]
+      },
+      {
+        "number": 16928,
+        "title": "🌐 Update translations for fr (add-missing)",
+        "createdAt": "2026-12-15T05:11:51Z",
+        "mergedAt": "2026-12-15T09:01:27Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-fr"
+        ]
+      },
+      {
+        "number": 16925,
+        "title": "🌐 Update translations for zh (add-missing)",
+        "createdAt": "2026-12-15T05:11:43Z",
+        "mergedAt": "2026-12-15T08:59:40Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh"
+        ]
+      },
+      {
+        "number": 16924,
+        "title": "🌐 Update translations for es (add-missing)",
+        "createdAt": "2026-12-15T05:11:41Z",
+        "mergedAt": "2026-12-15T08:59:23Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-es"
+        ]
+      },
+      {
+        "number": 16947,
+        "title": "🌐 Update translations for ja (add-missing)",
+        "createdAt": "2026-12-15T05:23:03Z",
+        "mergedAt": "2026-12-15T08:55:43Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ja"
+        ]
+      },
+      {
+        "number": 16946,
+        "title": "🌐 Update translations for zh-hant (add-missing)",
+        "createdAt": "2026-12-15T05:23:02Z",
+        "mergedAt": "2026-12-15T08:54:32Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      },
+      {
+        "number": 16929,
+        "title": "🌐 Update translations for ru (add-missing)",
+        "createdAt": "2026-12-15T05:11:56Z",
+        "mergedAt": "2026-12-15T08:53:07Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ru"
+        ]
+      },
+      {
+        "number": 16940,
+        "title": "🌐 Update translations for ru (remove-removable)",
+        "createdAt": "2026-12-15T05:16:09Z",
+        "mergedAt": "2026-12-15T07:51:31Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ru"
+        ]
+      },
+      {
+        "number": 16916,
+        "title": "🔖 Release version 0.168.1",
+        "createdAt": "2026-12-14T17:58:28Z",
+        "mergedAt": "2026-12-14T18:07:53Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16915,
+        "title": "📝 Add an upgrade guide to the FastAPI skill",
+        "createdAt": "2026-12-14T17:48:19Z",
+        "mergedAt": "2026-12-14T17:57:10Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 16905,
+        "title": "🔖 Release version 0.168.0",
+        "createdAt": "2026-12-11T22:33:20Z",
+        "mergedAt": "2026-12-11T22:44:10Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16904,
+        "title": "✨ Support `@contextmanager` and `@asynccontextmanager` dependencies",
+        "createdAt": "2026-12-11T22:16:31Z",
+        "mergedAt": "2026-12-11T22:31:30Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16901,
+        "title": "🔖 Release version 0.167.0",
+        "createdAt": "2026-12-10T17:50:10Z",
+        "mergedAt": "2026-12-10T18:06:03Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16900,
+        "title": "✨ Support `Annotated` dependencies in `dependencies=` lists",
+        "createdAt": "2026-12-10T17:35:05Z",
+        "mergedAt": "2026-12-10T17:47:24Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16891,
+        "title": "✨ Add lifespan dependencies",
+        "createdAt": "2026-12-08T18:56:55Z",
+        "mergedAt": "2026-12-09T00:04:53Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16894,
+        "title": "📝 Show how to share an HTTP client with lifespan dependencies",
+        "createdAt": "2026-12-09T10:53:57Z",
+        "mergedAt": "2026-12-09T10:56:36Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 16893,
+        "title": "🔖 Release version 0.166.0",
+        "createdAt": "2026-12-09T00:07:17Z",
+        "mergedAt": "2026-12-09T00:19:14Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16882,
+        "title": "🔖 Release version 0.165.2",
+        "createdAt": "2026-12-05T12:12:17Z",
+        "mergedAt": "2026-12-05T12:23:58Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16881,
+        "title": "🐛 Fix OpenTelemetry 1.46 logging compatibility",
+        "createdAt": "2026-12-05T11:38:56Z",
+        "mergedAt": "2026-12-05T12:11:07Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "bug"
+        ]
+      },
+      {
+        "number": 16880,
+        "title": "🔧 Publish coverage reports with Artifact Viewer",
+        "createdAt": "2026-12-05T00:42:38Z",
+        "mergedAt": "2026-12-05T01:07:53Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16866,
+        "title": "📝 Document CSRF risks when using Pydantic's `Json` type",
+        "createdAt": "2026-12-03T16:45:27Z",
+        "mergedAt": "2026-12-03T16:55:17Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "docs"
+        ]
+      },
+      {
+        "number": 16862,
+        "title": "🔖 Release version 0.165.1",
+        "createdAt": "2026-12-03T12:57:42Z",
+        "mergedAt": "2026-12-03T13:10:02Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16861,
+        "title": "🐛 Fix multiple file upload pickers in Swagger UI",
+        "createdAt": "2026-12-03T12:34:11Z",
+        "mergedAt": "2026-12-03T12:56:06Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "bug"
+        ]
+      },
+      {
+        "number": 16452,
+        "title": "⬆️ Bump ty to 0.0.110",
+        "createdAt": "2026-10-02T09:54:56Z",
+        "mergedAt": "2026-12-03T10:31:03Z",
+        "authorLogin": "YuriiMotov",
+        "authorIsBot": false,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16849,
+        "title": "⬆ Bump the python-packages group across 1 directory with 24 updates",
+        "createdAt": "2026-12-01T12:18:06Z",
+        "mergedAt": "2026-12-02T13:48:55Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16851,
+        "title": "⬆ Bump python-multipart from 0.0.32 to 0.0.34",
+        "createdAt": "2026-12-01T12:18:27Z",
+        "mergedAt": "2026-12-02T12:19:25Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16853,
+        "title": "⬆ Bump annotated-doc from 0.0.5 to 0.0.7",
+        "createdAt": "2026-12-01T12:18:47Z",
+        "mergedAt": "2026-12-02T12:06:21Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16850,
+        "title": "⬆ Bump anyio from 4.14.2 to 4.16.0",
+        "createdAt": "2026-12-01T12:18:16Z",
+        "mergedAt": "2026-12-02T12:04:54Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16852,
+        "title": "⬆ Bump typing-inspection from 0.4.4 to 0.4.5",
+        "createdAt": "2026-12-01T12:18:36Z",
+        "mergedAt": "2026-12-02T11:53:21Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "internal",
+          "python:uv"
+        ]
+      },
+      {
+        "number": 16848,
+        "title": "⬆ Bump the github-actions group with 4 updates",
+        "createdAt": "2026-12-01T12:10:40Z",
+        "mergedAt": "2026-12-02T11:52:04Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "github_actions",
+          "internal"
+        ]
+      },
+      {
+        "number": 16854,
+        "title": "⬆ Bump pre-commit hooks",
+        "createdAt": "2026-12-01T12:22:39Z",
+        "mergedAt": "2026-12-02T11:48:56Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "dependencies",
+          "internal",
+          "pre-commit"
+        ]
+      },
+      {
+        "number": 16856,
+        "title": "🔧 Update sponsors: remove SerpApi",
+        "createdAt": "2026-12-01T18:55:20Z",
+        "mergedAt": "2026-12-01T18:58:24Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16855,
+        "title": "👥 Update FastAPI GitHub topic repositories",
+        "createdAt": "2026-12-01T12:28:14Z",
+        "mergedAt": "2026-12-01T13:18:55Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16845,
+        "title": "👥 Update FastAPI People - Sponsors",
+        "createdAt": "2026-12-01T06:11:46Z",
+        "mergedAt": "2026-12-01T11:24:09Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16839,
+        "title": "🌐 Update translations for hi (add-missing)",
+        "createdAt": "2026-12-01T05:13:24Z",
+        "mergedAt": "2026-12-01T11:21:38Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-hi"
+        ]
+      },
+      {
+        "number": 16838,
+        "title": "🌐 Update translations for de (add-missing)",
+        "createdAt": "2026-12-01T05:13:20Z",
+        "mergedAt": "2026-12-01T11:21:17Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-de"
+        ]
+      },
+      {
+        "number": 16835,
+        "title": "🌐 Update translations for ru (add-missing)",
+        "createdAt": "2026-12-01T05:12:47Z",
+        "mergedAt": "2026-12-01T11:20:35Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ru"
+        ]
+      },
+      {
+        "number": 16837,
+        "title": "🌐 Update translations for ko (add-missing)",
+        "createdAt": "2026-12-01T05:12:55Z",
+        "mergedAt": "2026-12-01T11:20:04Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ko"
+        ]
+      },
+      {
+        "number": 16833,
+        "title": "🌐 Update translations for es (add-missing)",
+        "createdAt": "2026-12-01T05:12:42Z",
+        "mergedAt": "2026-12-01T11:19:40Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-es"
+        ]
+      },
+      {
+        "number": 16843,
+        "title": "🌐 Update translations for zh-hant (add-missing)",
+        "createdAt": "2026-12-01T05:13:46Z",
+        "mergedAt": "2026-12-01T11:19:13Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      },
+      {
+        "number": 16836,
+        "title": "🌐 Update translations for fr (add-missing)",
+        "createdAt": "2026-12-01T05:12:52Z",
+        "mergedAt": "2026-12-01T10:54:55Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-fr"
+        ]
+      },
+      {
+        "number": 16834,
+        "title": "🌐 Update translations for ja (add-missing)",
+        "createdAt": "2026-12-01T05:12:42Z",
+        "mergedAt": "2026-12-01T10:54:31Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ja"
+        ]
+      },
+      {
+        "number": 16841,
+        "title": "🌐 Update translations for zh (add-missing)",
+        "createdAt": "2026-12-01T05:13:44Z",
+        "mergedAt": "2026-12-01T10:54:03Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh"
+        ]
+      },
+      {
+        "number": 16842,
+        "title": "🌐 Update translations for uk (add-missing)",
+        "createdAt": "2026-12-01T05:13:44Z",
+        "mergedAt": "2026-12-01T10:53:39Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16844,
+        "title": "🌐 Update translations for tr (add-missing)",
+        "createdAt": "2026-12-01T05:14:14Z",
+        "mergedAt": "2026-12-01T10:53:18Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16840,
+        "title": "🌐 Update translations for pt (add-missing)",
+        "createdAt": "2026-12-01T05:13:32Z",
+        "mergedAt": "2026-12-01T10:52:53Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-pt"
+        ]
+      },
+      {
+        "number": 16802,
+        "title": "⬆️ Bump Sentry SDK to 3.0.0",
+        "createdAt": "2026-11-24T10:51:40Z",
+        "mergedAt": "2026-12-01T10:26:01Z",
+        "authorLogin": "YuriiMotov",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16736,
+        "title": "🔒️ Generate GH actions workflow lockfile and bump Zizmor",
+        "createdAt": "2026-11-13T11:39:27Z",
+        "mergedAt": "2026-11-13T14:28:34Z",
+        "authorLogin": "YuriiMotov",
+        "authorIsBot": false,
+        "labels": [
+          "internal"
+        ]
+      },
+      {
+        "number": 16738,
+        "title": "🔖 Release version 0.162.6",
+        "createdAt": "2026-11-13T13:19:05Z",
+        "mergedAt": "2026-11-13T13:34:00Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16737,
+        "title": "💥 Drop support for Python 3.10",
+        "createdAt": "2026-11-13T13:05:43Z",
+        "mergedAt": "2026-11-13T13:17:32Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "breaking"
+        ]
+      },
+      {
+        "number": 16785,
+        "title": "🔖 Release version 0.165.0",
+        "createdAt": "2026-11-18T18:58:41Z",
+        "mergedAt": "2026-11-18T19:13:46Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16784,
+        "title": "✨ Add configurable form parsing limits",
+        "createdAt": "2026-11-18T18:45:58Z",
+        "mergedAt": "2026-11-18T18:57:34Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16782,
+        "title": "🔖 Release version 0.164.0",
+        "createdAt": "2026-11-18T12:54:40Z",
+        "mergedAt": "2026-11-18T13:07:45Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16781,
+        "title": "✨ Add configurable request body size limits",
+        "createdAt": "2026-11-18T12:41:14Z",
+        "mergedAt": "2026-11-18T12:52:38Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "feature"
+        ]
+      },
+      {
+        "number": 16780,
+        "title": "🔖 Release version 0.163.2",
+        "createdAt": "2026-11-17T18:13:55Z",
+        "mergedAt": "2026-11-17T18:25:33Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "release"
+        ]
+      },
+      {
+        "number": 16779,
+        "title": "♻️ Refactor query, header, and form parameter extraction",
+        "createdAt": "2026-11-17T17:32:46Z",
+        "mergedAt": "2026-11-17T18:11:09Z",
+        "authorLogin": "tiangolo",
+        "authorIsBot": false,
+        "labels": [
+          "refactor"
+        ]
+      },
+      {
+        "number": 16760,
+        "title": "🌐 Update translations for ko (update-outdated)",
+        "createdAt": "2026-11-15T05:09:45Z",
+        "mergedAt": "2026-11-16T09:50:04Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ko"
+        ]
+      },
+      {
+        "number": 16772,
+        "title": "🌐 Update translations for tr (add-missing)",
+        "createdAt": "2026-11-15T05:16:17Z",
+        "mergedAt": "2026-11-16T09:36:32Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16771,
+        "title": "🌐 Update translations for pt (add-missing)",
+        "createdAt": "2026-11-15T05:15:52Z",
+        "mergedAt": "2026-11-16T09:35:54Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-pt"
+        ]
+      },
+      {
+        "number": 16773,
+        "title": "🌐 Update translations for uk (update-outdated)",
+        "createdAt": "2026-11-15T05:16:36Z",
+        "mergedAt": "2026-11-16T09:35:22Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16769,
+        "title": "🌐 Update translations for uk (add-missing)",
+        "createdAt": "2026-11-15T05:11:29Z",
+        "mergedAt": "2026-11-16T09:34:57Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-uk"
+        ]
+      },
+      {
+        "number": 16750,
+        "title": "🌐 Update translations for fr (add-missing)",
+        "createdAt": "2026-11-15T05:08:22Z",
+        "mergedAt": "2026-11-16T09:34:42Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-fr"
+        ]
+      },
+      {
+        "number": 16770,
+        "title": "🌐 Update translations for ja (update-outdated)",
+        "createdAt": "2026-11-15T05:12:52Z",
+        "mergedAt": "2026-11-16T09:26:50Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-ja"
+        ]
+      },
+      {
+        "number": 16765,
+        "title": "🌐 Update translations for tr (update-outdated)",
+        "createdAt": "2026-11-15T05:09:58Z",
+        "mergedAt": "2026-11-16T09:26:32Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-tr"
+        ]
+      },
+      {
+        "number": 16764,
+        "title": "🌐 Update translations for zh-hant (update-outdated)",
+        "createdAt": "2026-11-15T05:09:58Z",
+        "mergedAt": "2026-11-16T09:26:00Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      },
+      {
+        "number": 16768,
+        "title": "🌐 Update translations for zh-hant (add-missing)",
+        "createdAt": "2026-11-15T05:10:53Z",
+        "mergedAt": "2026-11-16T09:25:42Z",
+        "authorLogin": "pr-submit",
+        "authorIsBot": false,
+        "labels": [
+          "lang-all",
+          "lang-zh-hant"
+        ]
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "YuriiMotov",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/109919500?u=bc48be95c429989224786106b027f3c5e40cc354&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 58
+      },
+      {
+        "login": "tiangolo",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/1326112?u=cb5d06e73a9e1998141b1641aa88e443c6717651&v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 29
+      },
+      {
+        "login": "abdhuseen",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/72824642?u=10cce6c0c0121eeda7f418afe008e4fbd5215b39&v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 0
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".pre-commit-config.yaml",
+        "type": "file"
+      },
+      {
+        "path": ".python-version",
+        "type": "file"
+      },
+      {
+        "path": "CITATION.cff",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "docs",
+        "type": "dir"
+      },
+      {
+        "path": "docs_src",
+        "type": "dir"
+      },
+      {
+        "path": "fastapi",
+        "type": "dir"
+      },
+      {
+        "path": "pyproject.toml",
+        "type": "file"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "tests",
+        "type": "dir"
+      },
+      {
+        "path": "uv.lock",
+        "type": "file"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "<p align=\"center\">\n  <a href=\"https://fastapi.tiangolo.com\"><img src=\"https://fastapi.tiangolo.com/img/logo-margin/logo-teal.png\" alt=\"FastAPI\"></a>\n</p>\n<p align=\"center\">\n    <em>FastAPI framework, high performance, easy to learn, fast to code, ready for production</em>\n</p>\n<p align=\"center\">\n<a href=\"https://github.com/fastapi/fastapi/actions?query=workflow%3ATest+event%3Apush+branch%3Amaster\">\n    <img src=\"https://github.com/fastapi/fastapi/actions/workflows/test.yml/badge.svg?event=push&branch=master\" alt=\"Test\">\n</a>\n<a href=\"https://artifact-viewer.fastapicloud.dev/latest/fastapi/fastapi/test.yml/coverage-html/\">\n    <img src=\"https://img.shields.io/badge/dynamic/json?url=https://artifact-viewer.fastapicloud.dev/latest/fastapi/fastapi/test.yml/coverage-summary/summary.json&amp;query=$.coverage&amp;label=coverage&amp;suffix=%25&amp;color=%2334D058\" alt=\"Coverage\">\n</a>\n<a href=\"https://pypi.org/project/fastapi\">\n    <img src=\"https://img.shields.io/pypi/v/fastapi?color=%2334D058&label=pypi%20package\" alt=\"Package version\">\n</a>\n<a href=\"https://pypi.org/project/fastapi\">\n    <img src=\"https://img.shields.io/pypi/pyversions/fastapi.svg?color=%2334D058\" alt=\"Supported Python versions\">\n</a>\n</p>\n\n---\n\n**Documentation**: [https://fastapi.tiangolo.com](https://fastapi.tiangolo.com)\n\n**Source Code**: [https://github.com/fastapi/fastapi](https://github.com/fastapi/fastapi)\n\n---\n\nFastAPI is a modern, fast (high-performance), web framework for building APIs with Python based on standard Python type hints.\n\nThe key features are:\n\n* **Fast**: Very high performance, on par with **NodeJS** and **Go** (thanks to Starlette and Pydantic). [One of the fastest Python frameworks available](#performance).\n* **Fast to code**: Increase the speed to develop features by about 200% to 300%. *\n* **Fewer bugs**: Reduce about 40% of human (developer) induced errors. *\n* **Intuitive**: Great editor support. <dfn title=\"also known as auto-complete, autocompletion, IntelliSense\">Completion</dfn> everywhere. Less time debugging.\n* **Easy**: Designed to be easy to use and learn. Less time reading docs.\n* **Short**: Minimize code duplication. Multiple features from each parameter declaration. Fewer bugs.\n* **Robust**: Get production-ready code. With automatic interactive documentation.\n* **Standards-based**: Based on (and fully compatible with) the open standards for APIs: [OpenAPI](https://github.com/OAI/OpenAPI-Specification) (previously known as Swagger) and [JSON Schema](https://json-schema.org/).\n\n<small>* estimation based on tests conducted by an internal development team, building production applications.</small>\n\n## Sponsors\n\n<!-- sponsors -->\n### Keystone Sponsor\n\n<a href=\"https://fastapicloud.com\" target=\"_blank\" title=\"FastAPI Cloud is now generally available. By the same team behind FastAPI. You code. We cloud.\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/fastapicloud.png\"></a>\n\n### Gold Sponsors\n\n<a href=\"https://blockbee.io?ref=fastapi\" target=\"_blank\" title=\"BlockBee Cryptocurrency Payment Gateway\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/blockbee.png\"></a>\n<a href=\"https://www.propelauth.com/?utm_source=fastapi&utm_campaign=1223&utm_medium=mainbadge\" target=\"_blank\" title=\"Auth, user management and more for your B2B product\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/propelauth.png\"></a>\n<a href=\"https://www.coderabbit.ai/?utm_source=fastapi&utm_medium=badge&utm_campaign=fastapi\" target=\"_blank\" title=\"Cut Code Review Time & Bugs in Half with CodeRabbit\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/coderabbit.png\"></a>\n<a href=\"https://subtotal.com/?utm_source=fastapi&utm_medium=sponsorship&utm_campaign=open-source\" target=\"_blank\" title=\"The Gold Standard in Retail Account Linking\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/subtotal.svg\"></a>\n<a href=\"https://docs.railway.com/guides/fastapi?utm_medium=integration&utm_source=docs&utm_campaign=fastapi\" target=\"_blank\" title=\"Deploy enterprise applications at startup speed\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/railway.png\"></a>\n<a href=\"https://www.greptile.com/?utm_source=fastapi&utm_medium=sponsorship&utm_campaign=fastapi_sponsor_page\" target=\"_blank\" title=\"Greptile: The AI Code Reviewer\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/greptile.png\"></a>\n\n### Silver Sponsors\n\n<a href=\"https://databento.com/?utm_source=fastapi&utm_medium=sponsor&utm_content=display\" target=\"_blank\" title=\"Pay as you go for market data\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/databento.svg\"></a>\n<a href=\"https://www.svix.com/\" target=\"_blank\" title=\"Svix - Webhooks as a service\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/svix.svg\"></a>\n<a href=\"https://dribia.com/en/\" target=\"_blank\" title=\"Dribia - Data Science within your reach\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/dribia.png\"></a>\n<a href=\"https://www.bairesdev.com/\" target=\"_blank\" title=\"BairesDev | Nearshore Software Development & Staff Augmentation Company\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/bairesdev.svg\"></a>\n<a href=\"https://tutorcruncher.com/?utm_source=fastapi\" target=\"_blank\" title=\"TutorCruncher\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/tutorcruncher.png\"></a>\n<a href=\"https://encore.dev/py?utm_source=fastapi&utm_medium=sponsor&utm_campaign=fastapi-sponsorship\" target=\"_blank\" title=\"Encore: Build and deploy FastAPI apps to your own AWS or GCP account, with the infrastructure handled for you\"><img src=\"https://fastapi.tiangolo.com/img/sponsors/encore.png\"></a>\n\n<!-- /sponsors -->\n\n[Other sponsors](https://fastapi.tiangolo.com/fastapi-people/#sponsors)\n\n## Opinions\n\n\n\n<div class=\"only-github\" markdown=\"1\">\n\n\"_[...] I'm using **FastAPI** a ton these days. [...] I'm actually planning to use it for all of my team's **ML services at Microsoft**. Some of them are getting integrated into the core **Windows** product and some **Office** products._\"\n\n<div style=\"text-align: right; margin-right: 10%;\">Kabir Khan - <strong>Microsoft</strong> <a href=\"https://github.com/fastapi/fastapi/pull/26\"><small>(ref)</small></a></div>\n\n---\n\n\"_We adopted the **FastAPI** library to spawn a **REST** server that can be queried to obtain **predictions**. [for Ludwig]_\"\n\n<div style=\"text-align: right; margin-right: 10%;\">Piero Molino, Yaroslav Dudin, and Sai Sumanth Miryala - <strong>Uber</strong> <a href=\"https://www.uber.com/us/en/blog/ludwig-v0-2/\"><small>(ref)</small></a></div>\n\n---\n\n\"_**Netflix** is pleased to announce the open-source release of our **crisis management** orchestration framework: **Dispatch**! [built with **FastAPI**]_\"\n\n<div style=\"text-align: right; margin-right: 10%;\">Kevin Glisson, Marc Vilanova, Forest Monsen - <strong>Netflix</strong> <a href=\"https://netflixtechblog.com/introducing-dispatch-da4b8a2a8072\"><small>(ref)</small></a></div>\n\n---\n\n\"_If anyone is looking to build a production Python API, I would highly recommend **FastAPI**. It is **beautifully designed**, **simple to use** and **highly scalable**, it has become a **key component** in our API first development strategy and is driving many automations and services such as our Virtual TAC Engineer._\"\n\n<div style=\"text-align: right; margin-right: 10%;\">Deon Pillsbury - <strong>Cisco</strong> <a href=\"https://www.linkedin.com/posts/deonpillsbury_cisco-cx-python-activity-6963242628536487936-trAp/\"><small>(ref)</small></a></div>\n\n---\n\n</div>\n\n## FastAPI mini documentary\n\nThere's a [FastAPI mini documentary](https://www.youtube.com/watch?v=mpR8ngthqiE) released at the end of 2025, you can watch it online:\n\n<a class=\"fastapi-feature-banner\" href=\"https://www.youtube.com/watch?v=mpR8ngthqiE\"><img src=\"https://fastapi.tiangolo.com/img/fastapi-documentary.jpg\" alt=\"FastAPI Mini Documentary\"></a>\n\n## **Typer**, the FastAPI of CLIs\n\n<a href=\"https://typer.tiangolo.com\"><img src=\"https://typer.tiangolo.com/img/logo-margin/logo-margin-vector.svg\" style=\"width: 20%;\"></a>\n\nIf you are building a <abbr title=\"Command Line Interface\">CLI</abbr> app to be used in the terminal instead of a web API, check out [**Typer**](https://typer.tiangolo.com/).\n\n**Typer** is FastAPI's little sibling. And it's intended to be the **FastAPI of CLIs**. ⌨️ 🚀\n\n## Requirements\n\nFastAPI stands on the shoulders of giants:\n\n* [Starlette](https://starlette.dev/) for the web parts.\n* [Pydantic](https://pydantic.dev/docs/) for the data parts.\n\n## Installation\n\nFirst, [install `uv`](https://docs.astral.sh/uv/getting-started/installation/), and then add FastAPI to your project:\n\n<div class=\"termy\">\n\n```console\n$ uv add \"fastapi[standard]\"\n\n---> 100%\n```\n\n</div>\n\n**Note**: Make sure you put `\"fastapi[standard]\"` in quotes to ensure it works in all terminals.\n\nIf you prefer to use `pip`, install `fastapi[standard]` inside a virtual environment. See the [installation guide](tutorial/#install-fastapi) for the alternative steps.\n\n## Example\n\n### Create it\n\nCreate a file `main.py` with:\n\n```Python\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/\")\ndef read_root():\n    return {\"Hello\": \"World\"}\n\n\n@app.get(\"/items/{item_id}\")\ndef read_item(item_id: int, q: str | None = None):\n    return {\"item_id\": item_id, \"q\": q}\n```\n\n<details markdown=\"1\">\n<summary>Or use <code>async def</code>...</summary>\n\nIf your code uses `async` / `await`, use `async def`:\n\n```Python hl_lines=\"7  12\"\nfrom fastapi import FastAPI\n\napp = FastAPI()\n\n\n@app.get(\"/\")\nasync def read_root():\n    return {\"Hello\": \"World\"}\n\n\n@app.get(\"/items/{item_id}\")\nasync def read_item(item_id: int, q: str | None = None):\n    return {\"item_id\": item_id, \"q\": q}\n```\n\n**Note**:\n\nIf you don't know, check the _\"In a hurry?\"_ section about [`async` and `await` in the docs](https://fastapi.tiangolo.com/async/#in-a-hurry).\n\n</details>\n\n### Run it\n\nRun the server with:\n\n<div class=\"termy\">\n\n```console\n$ uv run fastapi dev\n\n ╭────────── FastAPI CLI - Development mode ───────────╮\n │                                                     │\n │  Serving at: http://127.0.0.1:8000                  │\n │                                                     │\n │  API docs: http://127.0.0.1:8000/docs               │\n │                                                     │\n │  Running in development mode, for production use:   │\n │                                                     │\n │  fastapi run                                        │\n │                                                     │\n ╰─────────────────────────────────────────────────────╯\n\nINFO:     Will watch for changes in these directories: ['/home/user/code/awesomeapp']\nINFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)\nINFO:     Started reloader process [2248755] using WatchFiles\nINFO:     Started server process [2248757]\nINFO:     Waiting for application startup.\nINFO:     Application startup complete.\n```\n\n</div>\n\n<details markdown=\"1\">\n<summary>About the command <code>fastapi dev</code>...</summary>\n\nThe command `fastapi dev` reads your `main.py` file automatically, detects the **FastAPI** app in it, and starts a server using [Uvicorn](https://uvicorn.dev).\n\nBy default, `fastapi dev` will start with auto-reload enabled for local development.\n\nYou can read more about it in the [FastAPI CLI docs](https://fastapi.tiangolo.com/fastapi-cli/).\n\n</details>\n\n### Check it\n\nOpen your browser at [http://127.0.0.1:8000/items/5?q=somequery](http://127.0.0.1:8000/items/5?q=somequery).\n\nYou will see the JSON response as:\n\n```JSON\n{\"item_id\": 5, \"q\": \"somequery\"}\n```\n\nYou already created an API that:\n\n* Receives HTTP requests in the _paths_ `/` and `/items/{item_id}`.\n* Both _paths_ take `GET` <em>operations</em> (also known as HTTP _methods_).\n* The _path_ `/items/{item_id}` has a _path parameter_ `item_id` that should be an `int`.\n* The _path_ `/items/{item_id}` has an optional `str` _query parameter_ `q`.\n\n### Interactive API docs\n\nNow go to [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).\n\nYou will see the automatic interactive API documentation (provided by [Swagger UI](https://github.com/swagger-api/swagger-ui)):\n\n![Swagger UI](https://fastapi.tiangolo.com/img/index/index-01-swagger-ui-simple.png)\n\n### Alternative API docs\n\nAnd now, go to [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc).\n\nYou will see the alternative automatic documentation (provided by [ReDoc](https://github.com/Redocly/redoc)):\n\n![ReDoc](https://fastapi.tiangolo.com/img/index/index-02-redoc-simple.png)\n\n## Example upgrade\n\nNow modify the file `main.py` to receive a body from a `PUT` request.\n\nDeclare the body using standard Python types, thanks to Pydantic.\n\n```Python hl_lines=\"2  7-10 23-25\"\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\n\nclass Item(BaseModel):\n    name: str\n    price: float\n    is_offer: bool | None = None\n\n\n@app.get(\"/\")\ndef read_root():\n    return {\"Hello\": \"World\"}\n\n\n@app.get(\"/items/{item_id}\")\ndef read_item(item_id: int, q: str | None = None):\n    return {\"item_id\": item_id, \"q\": q}\n\n\n@app.put(\"/items/{item_id}\")\ndef update_item(item_id: int, item: Item):\n    return {\"item_name\": item.name, \"item_id\": item_id}\n```\n\nThe `fastapi dev` server should reload automatically.\n\n### Interactive API docs upgrade\n\nNow go to [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs).\n\n* The interactive API documentation will be automatically updated, including the new body:\n\n![Swagger UI](https://fastapi.tiangolo.com/img/index/index-03-swagger-02.png)\n\n* Click on the button \"Try it out\", it allows you to fill the parameters and directly interact with the API:\n\n![Swagger UI interaction](https://fastapi.tiangolo.com/img/index/index-04-swagger-03.png)\n\n* Then click on the \"Execute\" button, the user interface will communicate with your API, send the parameters, get the results and show them on the screen:\n\n![Swagger UI interaction](https://fastapi.tiangolo.com/img/index/index-05-swagger-04.png)\n\n### Alternative API docs upgrade\n\nAnd now, go to [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc).\n\n* The alternative documentation will also reflect the new query parameter and body:\n\n![ReDoc](https://fastapi.tiangolo.com/img/index/index-06-redoc-02.png)\n\n### Recap\n\nIn summary, you declare **once** the types of parameters, body, etc. as function parameters.\n\nYou do that with standard modern Python types.\n\nYou don't have to learn a new syntax, the methods or classes of a specific library, etc.\n\nJust standard **Python**.\n\nFor example, for an `int`:\n\n```Python\nitem_id: int\n```\n\nor for a more complex `Item` model:\n\n```Python\nitem: Item\n```\n\n...and with that single declaration you get:\n\n* Editor support, including:\n    * Completion.\n    * Type checks.\n* Validation of data:\n    * Automatic and clear errors when the data is invalid.\n    * Validation even for deeply nested JSON objects.\n* <dfn title=\"also known as: serialization, parsing, marshalling\">Conversion</dfn> of input data: coming from the network to Python data and types. Reading from:\n    * JSON.\n    * Path parameters.\n    * Query parameters.\n    * Cookies.\n    * Headers.\n    * Forms.\n    * Files.\n* <dfn title=\"also known as: serialization, parsing, marshalling\">Conversion</dfn> of output data: converting from Python data and types to network data (as JSON):\n    * Convert Python types (`str`, `int`, `float`, `bool`, `list`, etc).\n    * `datetime` objects.\n    * `UUID` objects.\n    * Database models.\n    * ...and many more.\n* Automatic interactive API documentation, including 2 alternative user interfaces:\n    * Swagger UI.\n    * ReDoc.\n\n---\n\nComing back to the previous code example, **FastAPI** will:\n\n* Validate that there is an `item_id` in the path for `GET` and `PUT` requests.\n* Validate that the `item_id` is of type `int` for `GET` and `PUT` requests.\n    * If it is not, the client will see a useful, clear error.\n* Check if there is an optional query parameter named `q` (as in `http://127.0.0.1:8000/items/foo?q=somequery`) for `GET` requests.\n    * As the `q` parameter is declared with `= None`, it is optional.\n    * Without the `None` it would be required (as is the body in the case with `PUT`).\n* For `PUT` requests to `/items/{item_id}`, read the body as JSON:\n    * Check that it has a required attribute `name` that should be a `str`.\n    * Check that it has a required attribute `price` that has to be a `float`.\n    * Check that it has an optional attribute `is_offer`, that should be a `bool`, if present.\n    * All this would also work for deeply nested JSON objects.\n* Convert from and to JSON automatically.\n* Document everything with OpenAPI, that can be used by:\n    * Interactive documentation systems.\n    * Automatic client code generation systems, for many languages.\n* Provide 2 interactive documentation web interfaces directly.\n\n---\n\nWe just scratched the surface, but you already get the idea of how it all works.\n\nTry changing the line with:\n\n```Python\n    return {\"item_name\": item.name, \"item_id\": item_id}\n```\n\n...from:\n\n```Python\n        ... \"item_name\": item.name ...\n```\n\n...to:\n\n```Python\n        ... \"item_price\": item.price ...\n```\n\n...and see how your editor will auto-complete the attributes and know their types:\n\n![editor support](https://fastapi.tiangolo.com/img/vscode-completion.png)\n\nFor a more complete example including more features, see the <a href=\"https://fastapi.tiangolo.com/tutorial/\">Tutorial - User Guide</a>.\n\n**Spoiler alert**: the tutorial - user guide includes:\n\n* Declaration of **parameters** from other different places such as: **headers**, **cookies**, **form fields** and **files**.\n* How to set **validation constraints** such as `maximum_length` or `regex`.\n* A very powerful and easy to use **<dfn title=\"also known as components, resources, providers, services, injectables\">Dependency Injection</dfn>** system.\n* Security and authentication, including support for **OAuth2** with **JWT tokens** and **HTTP Basic** auth.\n* More advanced (but equally easy) techniques for declaring **deeply nested JSON models** (thanks to Pydantic).\n* **GraphQL** integration with [Strawberry](https://strawberry.rocks) and other libraries.\n* Many extra features (thanks to Starlette) such as:\n    * **WebSockets**\n    * extremely easy tests based on HTTPX and `pytest`\n    * **CORS**\n    * **Cookie Sessions**\n    * ...and more.\n\n### Deploy your app (optional)\n\nYou can optionally deploy your FastAPI app to [FastAPI Cloud](https://fastapicloud.com) with a single command. 🚀\n\n<div class=\"termy\">\n\n```console\n$ uv run fastapi deploy\n\nDeploying to FastAPI Cloud...\n\n✅ Deployment successful!\n\n🐔 Ready the chicken! Your app is ready at https://myapp.fastapicloud.dev\n```\n\n</div>\n\nThe CLI will automatically detect your FastAPI application and deploy it to the cloud. If you are not logged in, your browser will open to complete the authentication process.\n\nThat's it! Now you can access your app at that URL. ✨\n\n#### About FastAPI Cloud\n\n**[FastAPI Cloud](https://fastapicloud.com)** is built by the same author and team behind **FastAPI**.\n\nIt streamlines the process of **building**, **deploying**, and **accessing** an API with minimal effort.\n\nIt brings the same **developer experience** of building apps with FastAPI to **deploying** them to the cloud. 🎉\n\nFastAPI Cloud is the primary sponsor and funding provider for the *FastAPI and friends* open source projects. ✨\n\n#### Deploy to other cloud providers\n\nFastAPI is open source and based on standards. You can deploy FastAPI apps to any cloud provider you choose.\n\nFollow your cloud provider's guides to deploy FastAPI apps with them. 🤓\n\n## Performance\n\nIndependent TechEmpower benchmarks show **FastAPI** applications running under Uvicorn as [one of the fastest Python frameworks available](https://www.techempower.com/benchmarks/#section=test&runid=7464e520-0dc2-473d-bd34-dbdfd7e85911&hw=ph&test=query&l=zijzen-7), only below Starlette and Uvicorn themselves (used internally by FastAPI). (*)\n\nTo understand more about it, see the section [Benchmarks](https://fastapi.tiangolo.com/benchmarks/).\n\n## Dependencies\n\nFastAPI depends on Pydantic and Starlette.\n\n### `standard` Dependencies\n\nWhen you install FastAPI with `uv add \"fastapi[standard]\"` it comes with the `standard` group of optional dependencies:\n\nUsed by Pydantic:\n\n* [`email-validator`](https://github.com/JoshData/python-email-validator) - for email validation.\n\nUsed by Starlette:\n\n* [`httpx2`](https://pydantic.dev/docs/httpx2/) (or `httpx`) - Used by the `TestClient`.\n* [`jinja2`](https://jinja.palletsprojects.com) - Required if you want to use the default template configuration.\n* [`python-multipart`](https://github.com/Kludex/python-multipart) - Required if you want to support form <dfn title=\"converting the string that comes from an HTTP request into Python data\">\"parsing\"</dfn>, with `request.form()`.\n\nUsed by FastAPI:\n\n* [`uvicorn`](https://uvicorn.dev) - for the server that loads and serves your application. This includes `uvicorn[standard]`, which includes some dependencies (e.g. `uvloop`) needed for high performance serving.\n* `fastapi-cli[standard]` - to provide the `fastapi` command.\n    * This includes `fastapi-cloud-cli`, which allows you to deploy your FastAPI application to [FastAPI Cloud](https://fastapicloud.com).\n\n### Without `standard` Dependencies\n\nIf you don't want to include the `standard` optional dependencies, you can install with `uv add fastapi` instead of `uv add \"fastapi[standard]\"`.\n\n### Without `fastapi-cloud-cli`\n\nIf you want to install FastAPI with the standard dependencies but without the `fastapi-cloud-cli`, you can install with `uv add \"fastapi[standard-no-fastapi-cloud-cli]\"`.\n\n### Additional Optional Dependencies\n\nThere are some additional dependencies you might want to install.\n\nAdditional optional Pydantic dependencies:\n\n* [`pydantic-settings`](https://pydantic.dev/docs/validation/latest/concepts/pydantic_settings/) - for settings management.\n* [`pydantic-extra-types`](https://github.com/pydantic/pydantic-extra-types) - for extra types to be used with Pydantic.\n\nAdditional optional FastAPI dependencies:\n\n* [`orjson`](https://github.com/ijl/orjson) - Required if you want to use `ORJSONResponse`.\n* [`ujson`](https://github.com/ultrajson/ultrajson) - Required if you want to use `UJSONResponse`.\n\n## License\n\nThis project is licensed under the terms of the MIT license.\n",
+        "truncated": false
+      },
+      "contributing": null,
+      "prTemplate": null,
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE/questions.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE/translations.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/privileged.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/artifact-viewer.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/latest-changes.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/pr-push.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/pr-submit.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/actions.lock",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/add-to-project.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/build-docs.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/bump-pre-commit-hooks.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/coverage-status.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/create-draft-release.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/deploy-docs.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/detect-conflicts.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/guard-dependencies.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/issue-manager.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/pre-commit.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/prepare-release.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/publish.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/sponsors.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/test-redistribute.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/topic-repos.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/translate.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/zizmor.yml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".pre-commit-config.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".python-version",
+      "type": "file"
+    },
+    {
+      "path": "CITATION.cff",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "docs",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs/_llm-test.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/about",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs/about/index.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs/advanced/additional-responses.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/additional-status-codes.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/advanced-dependencies.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/advanced-python-types.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/async-tests.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/behind-a-proxy.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/custom-response.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/dataclasses.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/generate-clients.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/index.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/json-base64-bytes.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/lifespan.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/middleware.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/openapi-callbacks.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/openapi-webhooks.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/opentelemetry.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/path-operation-advanced-configuration.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/request-body-limits.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/response-change-status-code.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/response-cookies.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/response-directly.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/response-headers.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/security",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs/advanced/security/http-basic-auth.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/security/index.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/security/oauth2-scopes.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/settings.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/stream-data.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/strict-content-type.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/sub-applications.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/templates.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/testing-dependencies.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/testing-lifespan.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/testing-websockets.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/using-request-directly.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/websockets.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/advanced/wsgi.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/agent-banner.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/ai-development.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/alternatives.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/async.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/benchmarks.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment",
+      "type": "dir"
+    },
+    {
+      "path": "docs/de/docs/deployment/cloud.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/concepts.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/docker.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/fastapicloud.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/https.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/index.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/manually.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/server-workers.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/deployment/versions.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/editor-support.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/environment-variables.md",
+      "type": "file"
+    },
+    {
+      "path": "docs/de/docs/fastapi-cli.md",
+      "type": "file"
+    }
+  ]
+}

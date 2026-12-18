@@ -1,0 +1,130 @@
+{
+  "pipeline": "legacy",
+  "promptVersion": "v1-2026-10-01",
+  "provider": "gemini",
+  "runAt": "2026-12-18T18:11:56.543Z",
+  "snapshotsFetchedAt": {
+    "drizzle-team/drizzle-orm": "2026-12-17T17:29:20.345Z",
+    "TanStack/query": "2026-12-17T17:29:26.210Z",
+    "shadcn-ui/ui": "2026-12-17T17:29:32.754Z",
+    "colinhacks/zod": "2026-12-17T17:29:39.386Z",
+    "trpc/trpc": "2026-12-17T17:29:46.665Z",
+    "remix-run/remix": "2026-12-17T17:29:51.989Z",
+    "fastapi/fastapi": "2026-12-17T17:29:57.672Z",
+    "encode/httpx": "2026-12-17T17:30:05.477Z",
+    "prisma/prisma": "2026-12-17T17:30:12.281Z",
+    "vercel/next.js": "2026-12-17T17:30:23.344Z"
+  },
+  "repos": [
+    {
+      "repo": "drizzle-team/drizzle-orm",
+      "label": "ts-backend · drizzle-orm",
+      "scoredIssues": 2,
+      "failedIssues": 0,
+      "retrieved": [
+        1818,
+        1826
+      ],
+      "latencyMs": 101948,
+      "costCents": 0
+    },
+    {
+      "repo": "TanStack/query",
+      "label": "ts-react-mid · tanstack-query",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "label": "ts-react-mid · shadcn-ui",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "colinhacks/zod",
+      "label": "ts-backend · zod",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "trpc/trpc",
+      "label": "ts-react-mid · trpc",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "remix-run/remix",
+      "label": "ts-react-mid · remix",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "fastapi/fastapi",
+      "label": "python-mid · fastapi",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "encode/httpx",
+      "label": "python-mid · httpx",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "prisma/prisma",
+      "label": "ts-backend · prisma",
+      "scoredIssues": 0,
+      "failedIssues": 0,
+      "retrieved": [],
+      "latencyMs": 0,
+      "costCents": 0,
+      "note": "no issues with “good first issue” / “help wanted” labels"
+    },
+    {
+      "repo": "vercel/next.js",
+      "label": "ts-react-mid · nextjs",
+      "scoredIssues": 8,
+      "failedIssues": 0,
+      "retrieved": [
+        41281,
+        20924,
+        42846,
+        10900,
+        13653,
+        14244,
+        53473,
+        16660
+      ],
+      "latencyMs": 144620,
+      "costCents": 0
+    }
+  ]
+}

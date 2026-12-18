@@ -1,0 +1,2291 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:46.665Z",
+    "meta": {
+      "owner": "trpc",
+      "repo": "trpc",
+      "description": "🧙‍♀️  Move Fast and Break Nothing. End-to-end typesafe APIs made easy. ",
+      "stars": 40972,
+      "forks": 1793,
+      "openIssues": 46,
+      "openPullRequests": 69,
+      "defaultBranch": "main",
+      "topics": [
+        "typescript",
+        "api",
+        "nextjs",
+        "prisma",
+        "next",
+        "react"
+      ],
+      "homepageUrl": "https://tRPC.io",
+      "primaryLanguage": "TypeScript",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 5238070,
+        "percent": 99.4
+      },
+      {
+        "name": "CSS",
+        "bytes": 27174,
+        "percent": 0.5
+      },
+      {
+        "name": "Shell",
+        "bytes": 4820,
+        "percent": 0.1
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 116,
+        "percent": 0
+      }
+    ],
+    "beginnerLabels": [
+      "👉 good first issue",
+      "🙋‍♂️ help wanted"
+    ],
+    "candidates": [
+      {
+        "number": 1290,
+        "title": "👋 Who's using tRPC? ",
+        "body": "Drop your company name, svg logo, link to your website, and links to any repos using tRPC! 🙌\r\n\r\nSome companies I know myself\r\n\r\n\r\n- [cal.com](https://cal.com) - Scheduling startup, [it's open source!](https://github.com/calcom/cal.com)\r\n- [Google](https://google.com) 🦄 \r\n- [hidrb.com](https://hidrb.com/) - Healthcare / covid vaccination booking systems\r\n- [Interval.com](https://interval.com)\r\n- [inv.tech](https://inv.tech) \r\n- [memorylanegames.com](https://www.memorylanegames.com/) (uses tRPC in React Native 📱)\r\n- [napo.pet](https://www.napo.pet/) \r\n- [Netflix](https://netflix.com/) 🦄 \r\n- [Newfront.com](https://newfront.com) - Insurance startup (YC W18 & a [unicorn 🦄](https://www.crunchbase.com/organization/abe-4) )\r\n- [PayPal](https://paypal.com) 🦄 \r\n- [ping.gg](https://ping.gg) - A better way to stream with friends (YC W22)\r\n- [Pleo](https://www.pleo.io) 🦄 \r\n- [vembla.se](https://vembla.se) - Grocery delivery app (uses tRPC in React Native 📱)",
+        "labels": [
+          "🙋‍♂️ help wanted",
+          "👉 good first issue"
+        ],
+        "commentsCount": 23,
+        "authorLogin": "KATT",
+        "createdAt": "2021-11-19T12:46:16Z",
+        "updatedAt": "2026-01-30T11:56:19Z",
+        "url": "https://github.com/trpc/trpc/issues/1290",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 1963,
+        "title": "Add a way to access the `ctx` in the `input` parsers",
+        "body": "I want to transform a _slug_ or _id_ before passing it to the `resolve` function. Currently you cannot access the router `ctx` inside the `input` function which has the downside that you have to do transformations inside the `resolve` function (if the transformation requires the `ctx` object). \r\n\r\nFor example: You have a user profile page _(profile/{userId})_ that uses trpc to get the profile data of a user. You pass this _userId_ to trpc and want to convert the _userId_ into a _user object_ by utilizing some kind of `UserRepository` that is available on your `ctx` object. The `UserRepository` is an instance of a service, and cannot be accessed without the `ctx` object as you do not allow singletons. \r\n\r\nBy allowing the `input` to access the `ctx` we can utilize Zod's [transform](https://github.com/colinhacks/zod#transform) to convert a _slug_ or _id_ **before** it is passed to the `resolve` function. This way we can keep our `resolve` functions as clean as possible and keep any sort of input validation & transformation inside our `input` function.\r\n\r\nAccording to [the docs](https://trpc.io/docs/router) we can currently pass a _Zod_, _Yup_ or _superstruct_ object as input. I am not aware how this type is checked internally but if they all provide an `object` instead of a `function` we could allow a `function` as input with the `ctx` as an argument. \r\n\r\nThe end-result could look like:\r\n\r\n```ts\r\n.query('profile', {\r\n  input: ({ ctx }) => \r\n      yup.object({\r\n          user: yup.number().required(),\r\n      })\r\n      .transform((userId) => ctx.userRepository.findById(userId))\r\n      .refine((user) => !!user, {\r\n           message: 'User could not be found.',\r\n       }),\r\n      \r\n  resolve({ input }) {\r\n    return {\r\n      username: input.user.username,\r\n    };\r\n  },\r\n});\r\n\r\n```\n\n<sub>[T-71](https://linear.app/trpc/issue/T-71/add-a-way-to-access-the-ctx-in-the-input-parsers)</sub>",
+        "labels": [
+          "🙋‍♂️ help wanted",
+          "next-major/definite"
+        ],
+        "commentsCount": 34,
+        "authorLogin": "jrmyio",
+        "createdAt": "2022-06-07T10:56:39Z",
+        "updatedAt": "2026-11-02T19:26:03Z",
+        "url": "https://github.com/trpc/trpc/issues/1963",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 4423,
+        "title": "Dependency Dashboard",
+        "body": "This issue lists Renovate updates and detected dependencies. Read the [Dependency Dashboard](https://docs.renovatebot.com/key-concepts/dashboard/) docs to learn more.<br>[View this repository on the Mend.io Web Portal](https://developer.mend.io/github/trpc/trpc).\n\n## Repository Problems\n\nThese problems occurred while renovating this repository. [View logs](https://developer.mend.io//github/trpc/trpc).\n\n - ⚠️ WARN: Package lookup failures\n\n## Deprecations / Replacements\n> [!WARNING]\n> The following dependencies are either deprecated or have replacements available.\n\n| Datasource | Package | Replacement PR? |\n|------------|------|--------------|\n| npm | [@trpc/react-query](https://redirect.github.com/trpc/trpc) | ![Unavailable](https://img.shields.io/badge/unavailable-orange?style=flat-square) |\n| npm | [@tsconfig/esm](https://redirect.github.com/tsconfig/bases) | ![Unavailable](https://img.shields.io/badge/unavailable-orange?style=flat-square) |\n\n## Awaiting Schedule\n\nThe following updates are awaiting their schedule. To get an update now, click on a checkbox below.\n\n - [ ] <!-- unschedule-branch=renovate/glob13-15.x -->chore(deps): update dependency glob@13 to v15\n - [ ] <!-- unschedule-branch=renovate/node-26.x -->chore(deps): update dependency node to v26 (`node`, `@types/node`)\n - [ ] <!-- unschedule-branch=renovate/postcss-selector-parser6-7.x -->chore(deps): update dependency postcss-selector-parser@6 to v7\n - [ ] <!-- unschedule-branch=renovate/typescript6-7.x -->chore(deps): update dependency typescript6 to v7\n - [ ] <!-- unschedule-branch=renovate/unkey-ratelimit-3.x -->fix(deps): update dependency @unkey/ratelimit to v3\n - [ ] <!-- unschedule-branch=renovate/arktype-3.x -->fix(deps): update dependency arktype to v3\n - [ ] <!-- create-all-awaiting-schedule-prs -->🔐 **Create all awaiting schedule PRs at once** 🔐\n\n## Pending Status Checks\n\nThe following updates await pending status checks. To force their creation now, click on a checkbox below.\n\n - [ ] <!-- unpend-branch=renovate/vercel-functions-4.x -->fix(deps): update dependency @vercel/functions to v4\n\n\n---\n\n> [!WARNING]\n> Renovate failed to look up the following dependencies: `Failed to look up deno package https://deno.land/std: no-result`.\n> \n> Files affected: `examples/deno-deploy/deno.json`\n\n---\n\n\n## Open\n\nThe following updates have all been created. To force a retry/rebase of any, click on a checkbox below.\n\n - [ ] <!-- rebase-branch=renovate/npm-vite-vulnerability -->[chore(deps): update dependency vite to v8.3.7 [security]](../pull/8315)\n - [ ] <!-- rebase-branch=renovate/npm-ws-vulnerability -->[chore(deps): update dependency ws to v8.23.0 [security]](../pull/8271)\n - [ ] <!-- rebase-branch=renovate/all-minor-patch -->[fix(deps): update all non-major dependencies](../pull/8299) (`@clack/prompts`, `@cloudflare/workers-types`, `@effect/platform-node`, `@effect/vitest`, `@fastify/websocket`, `@fontsource/inter`, `@oxc-project/runtime`, `@sentry/tanstackstart-react`, `@shikijs/rehype`, `@shikijs/twoslash`, `@solidjs/start`, `@tanstack/intent`, `@tanstack/react-router`, `@tanstack/react-start`, `@types/aws-lambda`, `@types/react`, `@vitejs/plugin-react`, `arktype`, `astro`, `effect`, `fflate@0.7`, `hast-util-to-html`, `jscodeshift`, `lucide-react`, `oxc-transform-react`, `oxfmt`, `playwright-core`, `react-error-boundary`, `react-resizable-panels`, `react-router`, `recharts`, `satori`, `shadcn`, `shiki`, `srvx`, `superjson`, `tsdown`)\n - [ ] <!-- rebase-branch=renovate/major-testing-library-monorepo -->[chore(deps): update dependency @testing-library/jest-dom to v8](../pull/8300)\n - [ ] <!-- rebase-branch=renovate/lock-file-maintenance -->[chore(deps): lock file maintenance](../pull/8275)\n - [ ] <!-- rebase-all-open-prs -->**Click on this checkbox to rebase all open PRs at once**\n\n## PR Closed (Blocked)\n\nThe following updates are blocked by an existing closed PR. To recreate the PR, click on a checkbox below.\n\n - [ ] <!-- recreate-branch=renovate/typescript-7.x -",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "renovate",
+        "createdAt": "2023-05-25T21:35:43Z",
+        "updatedAt": "2026-12-17T13:15:44Z",
+        "url": "https://github.com/trpc/trpc/issues/4423",
+        "assignees": [],
+        "locked": true,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 8303,
+        "title": "CONTRIBUTING lists ./www/README.md, which no longer exists on main",
+        "body": "### Summary\n\n`CONTRIBUTING.md` has a section that says:\n\n> ### Contributing to the documentation\n>\n> See [`/www/README.md`](./www/README.md) for the documentation on how to contribute to the website.\n\n`www/README.md` does not exist on `main`, so the link 404s on GitHub. `www/` has `api-reference`, `blog`, `build`, `public`, `samples`, `src`, `v9`–`v11`, and several config files, but no README.\n\n### Evidence\n\n- The file is absent from a fresh `git clone --depth 1` of `main`; `ls www/README.md` fails.\n- The last commit that touched the path is #7771 (\"feat(www): port the v12 website onto main, with v11 content\"), which landed 2026-11-01 and removed v12-only paths and READMEs while moving the site into `www`.\n- A link audit over the clone reports `CONTRIBUTING.md -> ./www/README.md`. The same audit flags two example READMEs: `examples/.test/internal-types-export/README.md -> ../../../packages/server/src/internals.ts` and `examples/next-prisma-starter/README.md -> ./render.yaml`; neither target exists either. Its other hits are Next.js absolute routes (`/docs/v10/...`, `/sponsor`) that do resolve when the site is served, so they are not part of this report.\n\n### What I would like to know\n\nWhere should \"how to contribute to the website\" live now? Three options as I see them:\n\n1. A new `www/README.md` describing the site's structure (`build/` scripts, the docs under `www/v9`–`www/v11`, the Twoslash check) and the CONTRIBUTING link stays as it is.\n2. A short subsection in the root `CONTRIBUTING.md` itself, and the broken line goes away.\n3. The v12 branch (or `www/build/README.md`) already carries that guidance, and the sentence should point there.\n\nIf you tell me which one you want, I can open the documentation pull request; if the section is being rewritten anyway, feel free to close this.\n\nAI-assisted: an agent ran the link audit and found the dead target; I checked the file list, the commit history for the path and the surrounding section by hand before writing this.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Sergey-Bar",
+        "createdAt": "2026-12-14T20:23:08Z",
+        "updatedAt": "2026-12-14T20:23:08Z",
+        "url": "https://github.com/trpc/trpc/issues/8303",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8306
+        ]
+      },
+      {
+        "number": 4257,
+        "title": "feat(server): Stricter types for `AnyRouter` etc",
+        "body": "> Essentially, I want a generic AnyRouter for a function that accepts a router, but inside the fn impl I want to be able to inspect router config. I want to be able to list procedures and their types.\r\n>\r\n> Right now, if I pass <R extends AnyRouter> as a generic, then all values of _def are any. I wish it was something like `Record<string, ProecedureConfig>`  or some such. \r\n> \r\n> ![image](https://user-images.githubusercontent.com/491247/227983531-f37214c1-fbc6-4123-805d-a0c8b64724c1.png)\r\n> \r\n> In the actual router implementation, `_def.procedures` is an object, rather than any.\r\n\r\n> ![image](https://user-images.githubusercontent.com/491247/227983748-ca2eaa04-5599-46e7-9824-49c03d27cc8a.png)\r\n>\r\n>\r\n> To be clear, I understand that I cannot infer the actual router impl inside the fn with a generic type, but I wish there was just some resemblance of the procedure type, e.g. just having a generic `Record<string, Config>`\r\n>\r\n> Also asked on Discord: https://discord.com/channels/867764511159091230/1088066576303005786\r\n\r\n_Originally posted by @moltar in https://github.com/trpc/trpc/discussions/4093_\n\n<sub>[TRP-24](https://linear.app/trpc/issue/TRP-24/featserver-stricter-types-for-anyrouter-etc)</sub>",
+        "labels": [
+          "@trpc/server",
+          "🧙🏻  typescript wizardry",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "KATT",
+        "createdAt": "2023-04-26T21:25:15Z",
+        "updatedAt": "2026-12-12T13:21:06Z",
+        "url": "https://github.com/trpc/trpc/issues/4257",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8295
+        ]
+      },
+      {
+        "number": 4448,
+        "title": "docs: useQuery abortOnUnmount has more effects than the name and documentation suggest",
+        "body": "### Area of Improvement\n\nI had a computationally expensive (for the server) useQuery whose input was tied to what the user typed. I wanted my fetch requests to be cancelled as soon as possible if the input was changed, to keep the server from doing unnecessary work and also avoid caching a bunch of responses that weren't going to be used. From reading the [React Query docs](https://tanstack.com/query/latest/docs/react/guides/query-cancellation) (note the Default Behavior section, which I've quoted below), I knew I wanted tRPC to consume the signal from the query function; consuming the signal would cause react-query to cancel and throw away any in-flight requests for unused queries immediately. It took me a while, but I eventually found out about tRPC's `abortOnUnmount`, and correctly suspected that setting that option would cause tRPC to consume the signal as I wanted. \r\n\r\nSo the issue is that `abortOnUnmount` doesn't _just_ cause the query to abort on unmount. It causes tRPC to consume the signal from react-query, which has the additional effect of causing react-query to cancel the unfinished request for your previous query key if you change your useQuery to have a new query key mid-request (and this can happen whenever you change your tRPC input). The tRPC documentation on the website and in the JSDoc doesn't explicitly state that setting the flag will cause tRPC to consume the AbortSignal provided by react-query.\r\n\r\nFrom the react-query docs, emphasis mine:\r\n> By default, queries that unmount **or become unused** before their promises are resolved are not cancelled. This means that after the promise has resolved, the resulting data will be available in the cache. This is helpful if you've started receiving a query, but then unmount the component before it finishes. If you mount the component again and the query has not been garbage collected yet, data will be available.\r\n> \r\n > However, if you consume the AbortSignal, the Promise will be cancelled (e.g. aborting the fetch) and therefore, also the Query must be cancelled. Cancelling the query will result in its state being reverted to its previous state.\n\n### Link to related docs\n\nhttps://trpc.io/docs/reactjs/aborting-procedure-calls\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing the suggested changes!",
+        "labels": [
+          "📚 documentation / examples",
+          "next-major/definite",
+          "👋 free for all"
+        ],
+        "commentsCount": 6,
+        "authorLogin": "keanemind",
+        "createdAt": "2023-05-29T23:03:03Z",
+        "updatedAt": "2026-12-05T08:48:48Z",
+        "url": "https://github.com/trpc/trpc/issues/4448",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          7934,
+          8267
+        ]
+      },
+      {
+        "number": 5787,
+        "title": "feat(server): extending `.output()`s",
+        "body": "### Provide environment information\n\n```\r\n  System:\r\n    OS: macOS 14.5\r\n    CPU: (10) arm64 Apple M1 Max\r\n    Memory: 56.36 MB / 32.00 GB\r\n    Shell: 5.9 - /bin/zsh\r\n  Binaries:\r\n    Node: 20.11.1 - ~/.nvm/versions/node/v20.11.1/bin/node\r\n    npm: 10.2.4 - ~/.nvm/versions/node/v20.11.1/bin/npm\r\n    pnpm: 8.15.5 - ~/.nvm/versions/node/v20.11.1/bin/pnpm\r\n    Watchman: 2024.05.06.00 - /opt/homebrew/bin/watchman\r\n  Browsers:\r\n    Safari: 17.5\r\n  npmPackages:\r\n    react: ^18.3.1 => 18.3.1\r\n    typescript: 5.1.6 => 5.1.6\r\n```\n\n### Describe the bug\n\nI have a plugin that looks sort of like this:\r\n\r\n```typescript\r\nconst OutputData = z\r\n  .object({\r\n    some: z.string(),\r\n  });\r\n\r\nconst pluginT = initTRPC.create();\r\n\r\nconst pluginProc = pluginT.procedure.output(OutputData).use(async (opts) =>\r\n  opts.next({\r\n    ctx: {\r\n      additional: \"context\",\r\n    },\r\n  }),\r\n);\r\n```\r\n\r\nWhich I then use like this:\r\n\r\n```typescript\r\nprotectedUserProcedure\r\n  .unstable_concat(pluginProc)\r\n  .input(z.object({\r\n    some: z.number(),\r\n  }))\r\n  .output(z.object({\r\n    regular: z.literal(\"output\"),\r\n  }))\r\n  .query(...)\r\n```\r\n\r\nBut this throws:\r\n\r\n```\r\n ⨯ Error: Duplicate key output\r\n    at mergeWithoutOverrides (webpack-internal:///(api)/../../node_modules/.pnpm/@trpc+server@11.0.0-rc.374/node_modules/@trpc/server/dist/unstable-core-do-not-import/utils.mjs:19:23)\r\n    at createNewBuilder (webpack-internal:///(api)/../../node_modules/.pnpm/@trpc+server@11.0.0-rc.374/node_modules/@trpc/server/dist/unstable-core-do-not-import/procedureBuilder.mjs:18:77)\r\n    at Object.output (webpack-internal:///(api)/../../node_modules/.pnpm/@trpc+server@11.0.0-rc.374/node_modules/@trpc/server/dist/unstable-core-do-not-import/procedureBuilder.mjs:55:20)\r\n    at eval (webpack-internal:///(api)/../../packages/backend/src/trpc/routes/myRoute.ts:60:9)\r\n```\n\n### Link to reproduction\n\nhttps://stackblitz.com/edit/github-svr83h\n\n### To reproduce\n\nThe starter repo is broken for me, but it should do the trick.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR fixing this bug!",
+        "labels": [
+          "@trpc/server",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "martijnarts",
+        "createdAt": "2024-06-12T13:47:10Z",
+        "updatedAt": "2026-11-04T15:07:13Z",
+        "url": "https://github.com/trpc/trpc/issues/5787",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5625,
+        "title": "docs: Current cacheing docs are invalid for NextJS App Router ",
+        "body": "### Area of Improvement\r\n\r\nCurrently documented tRPC cacheing methods (https://trpc.io/docs/server/caching) won't work with Next.JS' app router as they rely on setting headers which Next.js now overrides (https://nextjs.org/docs/app/api-reference/next-config-js/headers#cache-control).\r\n\r\nAs such - **there is no documentation or examples (anywhere, as far as I can tell) for how to manage cacheing of tRPC endpoints running in a NextJS App Router environment.**\r\n\r\n### Link to related docs\r\n\r\nhttps://trpc.io/docs/server/caching\r\n\r\n# Update 30/7/24\r\n\r\nI was just revisiting this issue and the existing strategy of declaring cache-control headers for API routes within `next.config.js` works for TRPC endpoints.\r\n\r\n```js\r\n// next.config.js\r\n...\r\n  headers: async () => {\r\n    return [\r\n      {\r\n        source: \"/api/trpc/yourRouteName\",\r\n        headers: [\r\n          {\r\n            key: \"Cache-Control\",\r\n            value: \"public, s-maxage=15, max-age=15\",\r\n          },\r\n        ],\r\n      },\r\n    ];\r\n  },\r\n```",
+        "labels": [
+          "📚 documentation / examples"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "jeff-computers",
+        "createdAt": "2024-04-12T14:57:39Z",
+        "updatedAt": "2026-11-03T15:44:53Z",
+        "url": "https://github.com/trpc/trpc/issues/5625",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6306,
+        "title": "feat: Better structural sharing in tanstack-query",
+        "body": "### Describe the feature you'd like to request\n\nTRPC uses `superjson` by default to provide types beyond json-serializable ones, however this breaks default structural sharing in tanstack-query.\r\nThe most obvious impact is that any native `Date` field in a response object will cause the data object returned by a `useQuery` hook to have a different identity.\r\n\r\nDiscussion for context: https://github.com/TanStack/query/pull/6481\n\n### Describe the solution you'd like to see\n\nGiven that trpc uses `superjson` by default, I think I'd like to see a default `structuralSharing` function that handles equality for the types handled by superjson.\n\n### Describe alternate solutions\n\n* Userland functions\r\n* An external package that provides the functionality and can be easily dropped in. This might already exist but I was not able to find a suitable lib.\r\n* Lobby popular parsing packages (superjson, I use devalue) to add `replaceEqualDeep` equivalent functions, since the logic of the two operations are tightly related. Using two different algos could introduce very hard-to-detect bugs.\n\n### Additional information\n\nAdding a default function would be a breaking change :)\r\n\r\nI don't know what the performance impact of everything would be.\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 9,
+        "authorLogin": "aldebout",
+        "createdAt": "2024-12-10T16:39:15Z",
+        "updatedAt": "2026-11-03T10:32:29Z",
+        "url": "https://github.com/trpc/trpc/issues/6306",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5618,
+        "title": "feat: support Pusher/Ably/WSaaS for subscriptions",
+        "body": "### Describe the feature you'd like to request\n\nThe current implementation of subscriptions makes it hard to use in serverless environments as you need a dedicated websocket server to run for extended periods of time. I believe it would be nice to have an alternative means for subscriptions which can be routed via services like Pusher, which would support NextJS or other serverless environments better.\n\n### Describe the solution you'd like to see\n\nA couple of flaws with the current implementation (wrt serverless):\r\n- The unsubscribe function is currently a callback returned by the subscribe function in observable. This means that the execution run must exist for the duration of the subscription, which is not particularly ideal for long-running subscriptions in serverless environments\r\n- There is no real API around submitting events from the server to the subscription, and instead it exists simply as a custom event emitter that the developer must implement themselves\r\n\r\nNote that these are only flaws because serverless + WSaaS operates with different assumptions than normal subscriptions would.\r\n\r\nA possible API for implementing the above ideas:\r\n```ts\r\nonAdd: t.procedure.subscription(({ ctx }) => {\r\n    return channel<Post>(ctx.session.user.id);\r\n  }),\r\nadd: t.procedure\r\n    .input(\r\n      z.object({\r\n        id: z.string().uuid().optional(),\r\n        text: z.string().min(1),\r\n      }),\r\n    )\r\n    .mutation(async (opts) => {\r\n      const post = { ...opts.input }; /* [..] add to db */\r\n      await emitToChannel(opts.ctx.session.user.id, post);\r\n      return post;\r\n    }),\r\n```\r\n\r\nThis API would be able to wrap services like Pusher as well as barebones websockets. \r\n\r\nWhat this might look like under the hood is:\r\n- `onAdd` exposes 2 API endpoints, one for subscribing and one for unsubscribing. Each one handles their respective operations on the underlying channel implementation. For example, a subscribe call might create a Pusher channel called `trpc:onAdd:1234` (where 1234 is the user ID passed into the function), and unsubscribe would delete said channel.\r\n  - If the channel already exists, the user could be added to that channel's members list, and vice versa while unsubscribing.\r\n- `emitToChannel` would route the data to the channel with the respective user id, serializing the message with the existing protocols.\r\n\r\nThis code is obviously quite rough and would need tweaking, but the resulting API might make subscriptions nicer to work with in a way thats a bit more agnostic to the backing implementation than the current design.\n\n### Describe alternate solutions\n\nAn alternative might be a new procedure type that mimics subscriptions but is designed around the new APIs, which would effectively be the above implementation again (or something similar) but maybe as `t.procedure.channel` instead. The obvious upside is backwards compatibility is much easier, but the downside is that it is conceptually quite similar to subscriptions.\n\n### Additional information\n\nI wouldn't mind trying to write a PR for this, but it would take me quite some time to do because I am not familiar with the codebase or best practices of this repo, and I am also not sure what the best approaches for this particular problem would be.\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "Wundero",
+        "createdAt": "2024-04-09T06:31:22Z",
+        "updatedAt": "2026-11-02T23:59:50Z",
+        "url": "https://github.com/trpc/trpc/issues/5618",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6978,
+        "title": "feat: Bind return type of a procedure to the input type of the `output` schema",
+        "body": "### Describe the feature you'd like to request\n\nWith Zod V4.1 introducing [Codecs](https://zod.dev/codecs), we get a more \"lightweight\" option for encoding and decoding data (e.g., instead of using `Transformers`). However, the current implementation of the type inference binds the returned type of a procedure to the output type of the parse function, rather than the input.\n\nThis restricts the output schema in that it can't apply transformations and is only capable of validations 1:1.\n\nFor example, if I have a schema with a codec `stringToBigInt` (as per the docs) and would look to do something like the code below, I'll face type inference issues stating that `Type string is not assignable to bigint`, even though the underlying schema and runtime types would align.\n\n```ts\nfunction encode<TSchema extends z.ZodType>(schema: TSchema) {\n  return (value: unknown) => schema.encode(value as z.output<TSchema>) // as-coercion needed due to the input type of the `ParseFn` being `unknown`\n}\n\n//...\nprocedure.output(encode(z.object({x: stringToBigInt}))).query(() => ({x: 0n}))\n```\n\n### Describe the solution you'd like to see\n\nTo get this working, it seems like what's needed is to enable chained middlewares to align output types of prior middlewares as input types to the successors.\n\nThe [`MiddlewareOKResult`](https://github.com/trpc/trpc/blob/cd64ab3b9684b24ceec8bc8d5b247db3db23cd06/packages/server/src/unstable-core-do-not-import/middleware.ts#L21) could have a type parameter which defaults to `unknown` which then is set in [createOutputMiddleware](https://github.com/trpc/trpc/blob/cd64ab3b9684b24ceec8bc8d5b247db3db23cd06/packages/server/src/unstable-core-do-not-import/middleware.ts#L216) instead of leaving the `outputMiddleware` as an `AnyMiddlewareFunction`, which is used to narrow the type on the middleware output type.\n\nFrom what I can see, the `ParseFn` type would also need an argument type parameter `TInput` (default to `unknown`), e.g.,\n```ts\ntype ParseFn<TOutput, TInput = unknown> = (value: TInput) => Promise<TOutput> | TOutput\n```\nof which there are then some areas where types need to be updated to ensure it aligns well.\n\n\n### Describe alternate solutions\n\nRight now, I have to do type coercions that I don't necessarily like to make this work. The solution is to do the following (using the initial example):\n\n```ts\nfunction encode<TSchema extends z.ZodType>(schema: TSchema) {\n  return (value: unknown) => schema.encode(value as z.output<TSchema>) // as-coercion needed due to the input type of the `ParseFn` being `unknown`\n}\n\n//...\nconst schema = z.object({x: stringToBigInt})\nprocedure.output(encode(schema)).query(() => ({x: 0n}) as unknown as z.input<typeof schema>) // coerce to input type although it's the output shape to be encoded through the codec to be the input shape\n```\n\n### Additional information\n\nIf I have missed any requirements and this is a useful feature for others, please let me know how I can assist. \nIf there are other ways of going about this in a more typesafe way, do let me know as well! \n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 9,
+        "authorLogin": "felixnorden",
+        "createdAt": "2025-10-18T15:01:44Z",
+        "updatedAt": "2026-11-02T19:46:05Z",
+        "url": "https://github.com/trpc/trpc/issues/6978",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8228
+        ]
+      },
+      {
+        "number": 5004,
+        "title": "feat: publishing AppRouter without hassle",
+        "body": "### Describe the feature you'd like to request\n\nI am using trpc in bunch of projects that are spread across npm packages. E.g., I have a server `my-server` and a client `my-client`. In `my-client` code I am importing `AppRouter` like this:\r\n```ts\r\nimport type { AppRouter } from `my-server`;\r\n```\r\nI want to be able to publish `AppRouter` types on NPM without exposing any sensitive information like my server source code or `Context` of the `AppRouter`.\n\n### Describe the solution you'd like to see\n\nWhen generating .d.ts files via `tsc` or `vite`, .d.ts files contain all imported type definitions. Since `AppRouter` depends on `Context`, and `Context` usually contains all backend services (e.g., `UsersService`, `PaymentService`, etc), all the backend type declarations are also included in .d.ts files.\r\n\r\nI see at least two solutions:\r\n- Somehow replace `Context` object with `unknown` when generating .d.ts files\r\n- If `appRouter` is defined in `src/router.ts`, only include `dist/router.d.ts` in package.json `files` field.\r\n\r\nI hope trpc provides a recommended way to publish `AppRouter`, so developers do not need to think about it themselves.\n\n### Describe alternate solutions\n\nDon't provide a recommended way of publishing `AppRouter` and leave it to devs.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "⏭  major bump needed",
+          "next-major/maybe"
+        ],
+        "commentsCount": 10,
+        "authorLogin": "olehmisar",
+        "createdAt": "2023-11-05T20:41:41Z",
+        "updatedAt": "2026-11-02T19:26:05Z",
+        "url": "https://github.com/trpc/trpc/issues/5004",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5113,
+        "title": "feat: Ability to merge routers with different contexts",
+        "body": "### Describe the feature you'd like to request\n\nThe ability to merge routers that have different contexts into one client. For example a Fastify tRPC server + a Next.js tRPC server that have different purposes, but both need to be consumed by the Next.js app which is not possible at the moment.\n\n### Describe the solution you'd like to see\n\nKATT mentioned that really only error formatting needs to be the same, so some new merge routers method that merges any two routers as long as their error formatting is the same.\n\n### Describe alternate solutions\n\nThe only workaround I can think of off the top of my head is calling the secondary server (in my example, the Fastify server) with `createServerSideHelpers` and then proxying it with a new router inside the Next.js server, although this adds unneeded latency and complexity.\n\n### Additional information\n\nhttps://github.com/trpc/trpc/discussions/5111\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "ethndotsh",
+        "createdAt": "2023-11-28T05:15:47Z",
+        "updatedAt": "2026-11-02T19:19:25Z",
+        "url": "https://github.com/trpc/trpc/issues/5113",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6835,
+        "title": "feat: AppRouter Type Generation",
+        "body": "### Describe the feature you'd like to request\n\nSo one problem I've noticed that a bunch of people run into with MonoRepo Structures, they are trying to define their types in a module to import into their different services (backend, frontend, other packages) and end up with circular dependencies.\nThey end up importing the AppRouter as a Type from their backend, and since that backend depends on the types defined in their shared type package, they now have a circular dependency.\n\nI understand they could create a seperate package specifically for shared router type definition or import the router from the server in order to use in the other services to avoid this problem, but that can often be considered unpleasant in intra-package-dependencies.\n\nSo, I was thinking it would be nice if there was a seperate method for going about router definition.\n\n### Describe the solution you'd like to see\n\nSo I really see two ways to go about fixing this. I believe the easiest solution would constructing a CLI DevTool that allows the user to run a generate router definition command where you can specify a location to create a generated file for their router. This could mimic the way that Encore.dev goes about Client Generation, however a little more focused in on just the type (at least in an initial release of the tool).\n\nhttps://encore.dev/docs/ts/cli/client-generation\n\nThis also might not be easier than the second method due to the fact that you actually have to code a CLI...\n\n### Describe alternate solutions\n\nSo instead of a CLI, if @trpc/Server had a function or method exposed that allows the user to construct the Router Type by passing in constructed Object of Record<procedureName, ProcedureOpts> where you define the input & output types, type of procedure, and the Meta... That could prove very useful. Plus you can just define all these types in a shared Type Package, and the backend could take in the type and you wouldn't have to explicitly declare the input and output types of those endpoints. \n\nDoing it this way also would allow us to be able to use UnionType Routers for the backend, where we could create seperate Router Type Definitions to use with different clients to decide what endpoints are exposed to different clients and prevent overexposure of endpoints in more granular instances.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "ThreeCrown",
+        "createdAt": "2025-06-25T12:09:03Z",
+        "updatedAt": "2026-11-02T19:12:01Z",
+        "url": "https://github.com/trpc/trpc/issues/6835",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3958,
+        "title": "docs: recommendations on how to handle \"dependency injection\"",
+        "body": "### Area of Improvement\r\n\r\nA lot of new users are unsure how to get their services, orms, api clients, etc, into their procedures. There are only 2-3 vanilla tRPC options available and they're quite straight-forward to explain, so we should write this down.\r\n\r\nVanilla recommendations are:\r\n\r\n* singletons\r\n* createContext\r\n* middlewares with context swapping\r\n\r\n### Link to related docs\r\n\r\n_No response_\r\n\r\n### Additional information\r\n\r\n_No response_\r\n\r\n### 👨‍👧‍👦 Contributing\r\n\r\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing the suggested changes!\n\n<sub>[TRP-13](https://linear.app/trpc/issue/TRP-13/docs-recommendations-on-how-to-handle-dependency-injection)</sub>",
+        "labels": [
+          "📚 documentation / examples",
+          "next-major/definite"
+        ],
+        "commentsCount": 18,
+        "authorLogin": "Nick-Lucas",
+        "createdAt": "2023-03-09T15:59:14Z",
+        "updatedAt": "2026-11-02T19:11:58Z",
+        "url": "https://github.com/trpc/trpc/issues/3958",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 7030,
+        "title": "feat: Official tRPC Testing Harness Package",
+        "body": "### Describe the feature you'd like to request\n\ntRPC's core repository uses powerful internal helpers to spin up an in-process server and typed client for integration tests, but application developers have no stable, public way to do this. Introduce an official testing harness so users can write router-level integration tests without depending on internal test utilities.\n\n### Describe the solution you'd like to see\n\nImplement a dedicated testing package that exposes a single high-level helper to create a fully wired tRPC server and client pair for a given router. Ensure the helper infers router types, accepts optional context and link configuration, and actually routes calls through HTTP or WebSocket adapters. Preserve existing public APIs and behavior when the helper is not used. Errors thrown by procedures must surface as standard tRPC client errors on the caller side.\n\n### Describe alternate solutions\n\nExpose a new public module '@trpc/testing' exporting a function named 'testServerAndClient' used only in tests.\n\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "StarJnrDev",
+        "createdAt": "2025-12-02T16:35:25Z",
+        "updatedAt": "2026-11-02T19:11:56Z",
+        "url": "https://github.com/trpc/trpc/issues/7030",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6800,
+        "title": "feat: Support defining type maps as an escape hatch",
+        "body": "### Describe the feature you'd like to request\n\nI'm not sure whether this is possible or feasible, but if tRPC had a way of defining specific mappings for types between the client + server, it would make it really easy to work around scenarios where tRPC is unable to correctly infer types. For example tRPC does not correctly infer:\n- Branded types (https://github.com/trpc/trpc/issues/6500)\n- JsonObject types from https://github.com/sindresorhus/type-fest (this triggers a TS excessive stack depth warning)\n- likely others, but those are the 2 that I'm running into.\n\nI don't have the deep TS expertise to know whether this is feasible to implement. It feels like there might be a way to implement this using conditional types for branded types - but as TS is structurally typed, it might not be possible to implement any mapping that would allow matching of a type such as `JsonObject`. That said, even if this feature were to only support branded types, that would still be valuable and you could wrap any other types in a Brand if you choose to to still fix the case where other types aren't being inferred properly.\n\n### Describe the solution you'd like to see\n\nMy best attempt at a decent api for this would look something like this:\n\nStep 1: Define a map of server types to client types. \n```\ntype BrandedType = Tagged<string, 'customString'>;\n\ntype TypeOverrides = [\n  {serverType: BrandedType, clientType: BrandedType}\n]\n```\n\nStep 2: Pass the map to a specific trpc.procedure call.\n```\nexport const publicProcedure = t.procedure<Context, TypeOverrides>;\n```\n\n### Describe alternate solutions\n\nWhile I'm aware that I could solve this by implementing custom transforms - that would introduce unnecessary overhead to map over the entire payload, so I don't see that as a good solution when performance matters (and when does it ever not?)\n\nOtherwise I'm limited to using typescript type assertions, but that kind of defeats the whole purpose of using tRPC.\n\nI'm open to any other suggestions though.\n\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "alex-e-leon",
+        "createdAt": "2025-06-02T09:08:22Z",
+        "updatedAt": "2026-11-02T19:11:54Z",
+        "url": "https://github.com/trpc/trpc/issues/6800",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6999,
+        "title": "feat: allow users to customize http response more",
+        "body": "### Describe the feature you'd like to request\n\nWhy can not tRPC format the http response/methods/pathnames as one would like it to? What if users want to integrate with external service/external API? It is currently really hard to override/maybe not possible to change tRPC response structure. This is something that holding me back from implementing different errors responses and response payload.\n\nI believe the opinionated approach is not best way to go, this my biggest limiting factor with the library. \n\n### Describe the solution you'd like to see\n\nAllows user to defined their, pathnames, and HTTP methods. The most important for me is to allow the user to defined their payload response.\n\n### Describe alternate solutions\n\nNot relavent\n\n### Additional information\n\nFor example for `200` response allow the user to change the \"template\" of the response, from:\n```json\n[{ \"result\": { \"data\": { \"data\": { \"key\": \"value\" } } } }]\n```\n\nTo allow the user to specify things like this for example (or whatever they decide to do):\n```json\n{ \"data\": { \"key\": \"value\" } }\n```\n\n\nAnd this worst with errors:\n```json\n[\n  {\n    \"error\": {\n      \"message\": \"Invalid email or password\",\n      \"code\": -32603,\n      \"data\": {\n        \"code\": \"INTERNAL_SERVER_ERROR\",\n        \"httpStatus\": 500,\n        \"path\": \"auth.login\"\n      }\n    }\n  }\n]\n```\n\nI do not want to have error messages, because my app is internationalized and I do not have use of them. I only require errorCode, it would be nice if I could be able to specify my own format.\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "hamza512b",
+        "createdAt": "2025-11-06T20:25:09Z",
+        "updatedAt": "2026-11-02T19:03:47Z",
+        "url": "https://github.com/trpc/trpc/issues/6999",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5581,
+        "title": "feat: Client side error transformation",
+        "body": "### Describe the feature you'd like to request\n\nSometimes TRPC calls don't directly go to the TRPC server. Sometimes they go through proxies that process the request against rules including checking the authorization header.\r\n\r\nIf you don't control these proxies, they can return JSON that isn't in the format that TRPC expects which results in a formatting error. \r\n\r\nFor example, Supabase's edge functions return the following response on an invalid JWT.\r\n```json\r\n{\"msg\": \"Invalid JWT\"}\r\n```\r\n\r\nThis line fails because `result.type` doesn't exist in the json. The TRPC `loggerLink` then logs it like this.\r\n\r\n```\r\n ERROR   << mutation #1 recipes.create '{\"context\": {}, \"elapsedMs\": 203, \"input\": {\"recipe\": {\"description\": \"\", \"ingredients\": [Array], \"name\": \"test\", \"steps\": [Array]}}, \"result\": [TRPCClientError: Unable to transform response from server]}'\r\n```\n\n### Describe the solution you'd like to see\n\nWhat I'd like to do is\r\n1. Recover from the error if possible\r\n2. Make it easier to debug when it happens\r\n\r\nIn service of that, it would be nice to have one of the following\r\n1. Ability to transform the json parsed without completely overhauling deserialization\r\n3. Ability to introspect the json parsed for logging/debugging purposes\n\n### Describe alternate solutions\n\nI attempted to use a custom link, but this error happens inside of the `httpBatchLink` itself and doesn't expose the json or error in what is returned down the chain.\r\n\r\nI also looked at using the [transformer](https://trpc.io/docs/client/links/httpBatchLink#httpbatchlink-options) option, but this isn't defined as of `@trpc/client@10.45.2`.\r\n\r\nI considered overriding the `fetch` function that was used by TRPC, but it would be hard to transform the response since [TRPC parses the json itself](https://github.com/trpc/trpc/blob/9a7ae5d8f52fa33cea4f4d40769357bf797bd783/packages/client/src/links/internals/httpUtils.ts#L210) without giving the option for transformation\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "RyanClementsHax",
+        "createdAt": "2024-03-24T16:41:40Z",
+        "updatedAt": "2026-11-02T19:03:45Z",
+        "url": "https://github.com/trpc/trpc/issues/5581",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8246
+        ]
+      },
+      {
+        "number": 4066,
+        "title": "feat: Allow middlewares to intercept and override procedure result",
+        "body": "### Describe the feature you'd like to request\n\nHi 👋\r\nAs I mentioned [here](https://github.com/trpc/trpc/discussions/586#discussioncomment-5385152), I'm using `createCaller` with Next.js `/app` to perform server-side queries. Because Next.js might expect to run multiple queries on page or layout, like `generateMetadata` and React Server Components, I need to implement a cache of some sort, so that I can deduplicate database calls. To solve this problem, I decided to write a middleware that will cache results from `query` procedures and add `cache` instance if I'd need manual control for it (like updating cached results from mutations). If called procedure has cached value, the middleware must return it without calling the actual procedure.\n\n### Describe the solution you'd like to see\n\nWhile technically it is possible to override the result, it'a a bit tricky and not documented: Middleware must return not just the result, but an object assignable to `MiddlewareResult` type, so I think it need to be simplified. How this might be done:\r\n\r\n- Add some helper function, like maybe `overrideResult` which takes a value for `data` property and always returns `MiddlewareOKResult` type, like this:\r\n\r\n```ts\r\nconst withCache = t.middleware(({\r\n  ctx,\r\n  next,\r\n  path,\r\n  rawInput,\r\n  meta,\r\n  type,\r\n  overrideResut // <- Maybe as part of middleware parameters, so it will borrow same typings as middleware itself?\r\n}) => {\r\n  const cached = cache.get({path, rawInput, meta})\r\n\r\n  if (cached) {\r\n    return overrideResult(cached)\r\n  }\r\n\r\n  return next({ctx})\r\n})\r\n```\r\n\r\n- Or make it possible to return just the `data` from middleware (I think the first variant would be more safe, if tRPC needs data from `MiddlewareResult`)\r\n- Because `MiddlewareResult` is a union of `MiddlewareOKResult` and `MiddlewareErrorResult`, add type guards, so developers can check for specific result type. In my case I need to check if next middleware returns `MiddlewareOKResult`, and if so - cache the result.\r\n- Document how procedure result can be intercepted and overwritten by middlewares\r\n- Parse and validate the result **after** all middlewares attached to procedure is called, so that cache might store raw procedure result. In my case, this will allow me to avoid mandatory result validation when I call [`cache.revalidate`](https://codesandbox.io/p/sandbox/next-js-13-trpc-procedure-cache-example-g2vi0s?file=%2Fsrc%2Fserver%2Ftrpc%2Froute%2Fnote%2Fupdate.ts&selection=%5B%7B%22endColumn%22%3A40%2C%22endLineNumber%22%3A42%2C%22startColumn%22%3A40%2C%22startLineNumber%22%3A42%7D%5D) in mutations.\r\n\r\nThat way middlewares will work similarly to [type-graphql](https://typegraphql.com/docs/middlewares.html#intercepting-the-execution-result) middlewares, and I think this case is not the only where result interception and overriding will be useful.\n\n### Describe alternate solutions\n\nI checked tRPC documentation and haven't found anything about server-side caching, aside from [API Response caching](https://trpc.io/docs/server/caching#api-response-caching). In my case, I don't use network for procedure calls on server-side, because I don't see why would I need to call the server itself through `fetch` in the first place. Though Next.js should cache `fetch` queries by default, so this might be an alternative for someone.\n\n### Additional information\n\nAs @KATT asked me in the discussion mentioned above, I made an [example](https://codesandbox.io/p/sandbox/next-js-13-trpc-procedure-cache-example-g2vi0s) for my use case, which is mostly consists of the code from my [next-app-mikro-orm-trpc-template](https://github.com/octet-stream/next-app-mikro-orm-trpc-template/tree/feature/procedure-cache) project.\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!\n\n<sub>[TRP-15](https://linear.app/trpc/issue/TRP-15/feat-allow-middlewares-to-intercept-and-override-procedure-result)</sub>",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "octet-stream",
+        "createdAt": "2023-03-23T15:33:16Z",
+        "updatedAt": "2026-11-02T19:03:43Z",
+        "url": "https://github.com/trpc/trpc/issues/4066",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5846,
+        "title": "feat: support for Streaming responses to be reflected in useMutation data",
+        "body": "### Describe the feature you'd like to request\r\n\r\nHi, I'm very grateful that trpc supports streaming!\r\n\r\nI have read the HTTP Batch Stream Link documentation and implemented the query as it was written and was able to confirm that useQuery works fine.\r\n\r\nHowever, when I implement mutation as well, the value of data in useMutation is AsyncGenerator.\r\n\r\n```ts\r\n// @filename: server.ts\r\nimport { publicProcedure, router } from './trpc';\r\n \r\nconst appRouter = router({\r\n  examples: {\r\n    iterable: publicProcedure.query(async function* () {\r\n      for (let i = 0; i < 3; i++) {\r\n        await new Promise((resolve) => setTimeout(resolve, 500));\r\n        yield i;\r\n      }\r\n    }),\r\n    iterable2: publicProcedure.mutation(async function* () {\r\n      for (let i = 0; i < 10; i++) {\r\n        await new Promise((resolve) => setTimeout(resolve, 500));\r\n        yield i;\r\n      }\r\n    }),\r\n  },\r\n});\r\n \r\nexport type AppRouter = typeof appRouter;\r\n \r\n \r\n// @filename: client.tsx\r\nimport { createTRPCClient, unstable_httpBatchStreamLink } from '@trpc/client';\r\nimport type { AppRouter } from './server';\r\n \r\nconst trpc = createTRPCClient<AppRouter>({\r\n  links: [\r\n    unstable_httpBatchStreamLink({\r\n      url: 'http://localhost:3000',\r\n    }),\r\n  ],\r\n});\r\n\r\n// iterable.data is number[] | undefined\r\nconst iterable = trpc.examples.iterable.useQuery();\r\n \r\n// iterable2.data is AsyncGenerator<number, void, unknown> | undefined\r\nconst iterable2 = trpc.examples.iterable2.useMutation();\r\n```\r\n\r\nI would like useMutation to reflect the streaming response in the data as well as useQuery.\r\n\r\n### Describe the solution you'd like to see\r\n\r\nI checked the https://github.com/trpc/trpc/pull/5741 to see if I could somehow determine the cause myself, but I could not figure out what the difference is between query and mutation.\r\n\r\nI tried to change useMutation as well as useQuery but could not get it to work.\r\nPlease see comments on code.\r\n\r\n```ts\r\n    const hook = __useMutation(\r\n      {\r\n        ...opts,\r\n        mutationKey: mutationKey,\r\n        mutationFn: async (input) => {\r\n          const result = await client.mutation(\r\n            ...getClientArgs([path, { input }], opts),\r\n          );\r\n\r\n          if (isAsyncIterable(result)) {\r\n\r\n            // is this correct?\r\n            const mutationCache = queryClient.getMutationCache();\r\n            const mutation = mutationCache.build(queryClient, {\r\n              mutationKey,\r\n            });\r\n\r\n            // error: setState is not exist\r\n            await mutation.setState({\r\n              data: [],\r\n              status: 'success',\r\n            });\r\n\r\n            const aggregate: unknown[] = [];\r\n            for await (const value of result) {\r\n              aggregate.push(value);\r\n\r\n              // error: setState is not exist\r\n              mutation.setState({\r\n                data: [...aggregate],\r\n              });\r\n            }\r\n            return aggregate;\r\n          }\r\n          return result;\r\n        },\r\n        onSuccess(...args) {\r\n          const originalFn = () =>\r\n            opts?.onSuccess?.(...args) ?? defaultOpts?.onSuccess?.(...args);\r\n\r\n          return mutationSuccessOverride({\r\n            originalFn,\r\n            queryClient,\r\n            meta: opts?.meta ?? defaultOpts?.meta ?? {},\r\n          });\r\n        },\r\n      },\r\n      queryClient,\r\n    ) as UseTRPCMutationResult<unknown, TError, unknown, unknown>;\r\n```\r\n\r\n### Describe alternate solutions\r\n\r\nAs a workaround, it is still possible to handle AsyncGenerator on the client side as follows.\r\n\r\n```.tsx\r\n  const [text, setText] = useState<string>('');\r\n  const iterable = trpc.examples.iterable.useMutation();\r\n  const callMutation = async () => {\r\n    iterable.mutate(\r\n      { text: inputText },\r\n      {\r\n        onSuccess: async (data) => {\r\n          for await (const val of data) {\r\n            setText((prev) => prev + val);\r\n          }\r\n        },\r\n      },\r\n    );\r\n  };\r\n```\r\n\r\n### Additional information\r\n\r\nDiscord Link: https://discord.",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "mikan3rd",
+        "createdAt": "2024-07-01T02:33:04Z",
+        "updatedAt": "2026-11-02T19:03:40Z",
+        "url": "https://github.com/trpc/trpc/issues/5846",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 4876,
+        "title": "feat: TRPC Proxy Client's context type",
+        "body": "### Describe the feature you'd like to request\r\n\r\nCurrently TRPC Proxy Client context is of type `ClientContext` and is not an extendable interface like [`OperationContext`](https://github.com/trpc/trpc/issues/4518).\r\n\r\n### Describe the solution you'd like to see\r\n\r\nCan TRPC Proxy client's context follow `OperationContext`? Or make it an `interface` so we can extend on it.\r\n\r\n### Describe alternate solutions\r\n\r\nI am not sure why Proxy Client did not use OperationContext but the terminating link is using it. Would be good if both types are synced.\r\n\r\n### Additional information\r\n\r\n```typescript\r\ntype ClientContext = Record<string, unknown>;\r\n\r\n/**\r\n * @internal\r\n */\r\nexport interface ProcedureOptions {\r\n  /**\r\n   * Client-side context\r\n   */\r\n  context?: ClientContext;\r\n  signal?: AbortSignal;\r\n}\r\n```\r\n\r\n### 👨‍👧‍👦 Contributing\r\n\r\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "yikkwongwong",
+        "createdAt": "2023-10-04T12:17:33Z",
+        "updatedAt": "2026-11-02T18:56:40Z",
+        "url": "https://github.com/trpc/trpc/issues/4876",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 4757,
+        "title": "feat: createCaller alternative for single procedure",
+        "body": "### Describe the feature you'd like to request\n\nHello,\r\nI write unit test for my project and trying to mitigate long spinup process I decided to switch from\r\n```ts\r\nconst caller = appRouter.createCaller(ctx);\r\nexpect(await caller.foo.bar.baz()).toEqual(...);\r\n```\r\n..to something that will not require importing all the router files for a unit test.\r\nCurrently there is no option for that.\n\n### Describe the solution you'd like to see\n\nIt seems sensible for me to have something like that:\r\n```ts\r\nconst procedure = t.procedure.query(() => 'hello');\r\nconst caller = procedure.createCaller();\r\nconst result = await caller();\r\nconsole.log(result); // \"hello\"\r\n```\n\n### Describe alternate solutions\n\nCurrently, I use a workaround:\r\n```ts\r\nconst router = t.router({ procedure });\r\nconst caller = router.createCaller(ctx);\r\nexpect(await caller.procedure()).toEqual(...);\r\n```\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "luixo",
+        "createdAt": "2023-08-28T03:07:15Z",
+        "updatedAt": "2026-11-02T18:56:37Z",
+        "url": "https://github.com/trpc/trpc/issues/4757",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5455,
+        "title": "feat: better `cacheTag` control in next app dir layouts",
+        "body": "### Describe the feature you'd like to request\n\n<details>\r\n  <summary>TLDR</summary>\r\n  \r\n  `ctx` in queries is often being used as inputs when some are defined in the middlewares.\r\n\r\n   This is not taken in account with experimental app dir support, as the `cacheTag` only caches the inputs, but never the context.\r\n\r\n   Therefore, I am suffering a bug when a query that just uses `ctx` to retrieve user-specific data from `ctx.session`, is being cached with no inputs `[]`, and I am able to see the cached data of another user.\r\n</details>\r\n\r\n# Introduction\r\n\r\nExperimental tRPC's NextJS AppRouter layout support involves caching of query inputs, and is implemented in the next way:\r\nhttps://github.com/trpc/trpc/blob/b72c7aa729cdd303ea86dc4b04153224ed0a27c6/packages/next/src/app-dir/links/nextCache.ts#L34-L43\r\n\r\n# Problem\r\nWhile it works for most of the cases, problems arise when your query logic depends on trpc's `middleware`s.\r\n\r\nHere's an example implementation of a *protected procedure* taken from the tRPC's documentation:\r\n```typescript\r\nimport { initTRPC, TRPCError } from '@trpc/server';\r\n\r\nexport const t = initTRPC.context<Context>().create();\r\n\r\n// you can reuse this for any procedure\r\nexport const protectedProcedure = t.procedure.use(async function isAuthed(\r\n  opts,\r\n) {\r\n  const { ctx } = opts;\r\n  // `ctx.user` is nullable\r\n  if (!ctx.user) {\r\n    //     ^?\r\n    throw new TRPCError({ code: 'UNAUTHORIZED' });\r\n  }\r\n\r\n  return opts.next({\r\n    ctx: {\r\n      // ✅ user value is known to be non-null now\r\n      user: ctx.user,\r\n      // ^?\r\n    },\r\n  });\r\n});\r\n\r\nt.router({\r\n  // this is accessible for everyone\r\n  hello: t.procedure\r\n    .input(z.string().nullish())\r\n    .query((opts) => `hello ${opts.input ?? opts.ctx.user?.name ?? 'world'}`),\r\n  admin: t.router({\r\n    // this is accessible only to admins\r\n    secret: protectedProcedure.query((opts) => {\r\n      return {\r\n        secret: 'sauce',\r\n      };\r\n    }),\r\n  }),\r\n});\r\n```\r\nAs you can see, the `ctx.user?.name` in this example is **implicitly** becoming an input, because you use it in the query implementation, yet it's not being included in the `cacheKey`!\r\n\r\nIn this particular case, which is taken from the docs, the consequence is that the first user querying the `hello` query, would make it cache the response `hello alice` (i.e), then when the second user queries the same procedure (bob i.e.), he would see `hello alice` as it was cached with a `cacheKey` of `[]` as inputs to the functions simply don't exist.\n\n### Describe the solution you'd like to see\n\n`contextCache` or similar to be implemented in the options of `experimental_nextCacheLink` to specify which fields from the context should be cached, to still make use of caching.\r\nThis would also involve changing the way the `cacheTag` is generated. Specifically, it would need to have the `cachedContextValues` (or similar) as input, to pass the values that should be cached.\r\nAlso, due to the nature of NextJS caching, the `cacheTag` should not be longer than 256 characters, therefore the `cacheTag` should rely on a **hash** of all inputs, instead of passing the stringified data.\r\n\r\nA hacky patch is implemented at https://github.com/trpc/trpc/discussions/5447\n\n### Describe alternate solutions\n\n> `noCache` procedure middleware to opt out from caching, which then would be used in `protectedProcedure`'s by default, as a developer might depend on `ctx` data.\r\n> @KATT, https://discord.com/channels/867764511159091230/1204483271342301264/1204483291701317732\n\n### Additional information\n\nDiscussions ref: https://github.com/trpc/trpc/discussions/5447\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "dalechyn",
+        "createdAt": "2024-02-06T17:57:46Z",
+        "updatedAt": "2026-11-02T18:54:32Z",
+        "url": "https://github.com/trpc/trpc/issues/5455",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          7920
+        ]
+      },
+      {
+        "number": 3708,
+        "title": "feat: Client router support for API context",
+        "body": "### Describe the feature you'd like to request\n\nIt's currently \"impossible\" to get the request's cookies in the tRPC client router (`createTRPCProxyClient`) in Next.js\r\n\r\nIn order to setup Auth inside `getServerSideProps` with tRPC we need to be able to forward the initial requests headers to that proxy client.\r\n\r\nFor now I found that this works, but is not ideal\r\n```typescript\r\nexport const createClient = (ctx?: Pick<NextPageContext, 'req' | 'res'>) => {\r\n  const headers = getServerHeaders(ctx);\r\n\r\n  return createTRPCProxyClient<AppRouter>({\r\n    transformer: superjson,\r\n    links: [\r\n      splitLink({\r\n        condition(op) {\r\n          // check for context property `skipBatch`\r\n          return op.context.skipBatch === true;\r\n        },\r\n        // when condition is true, use normal request\r\n        true: httpLink({\r\n          url: `${getBaseUrl()}/api/trpc`,\r\n          headers: () => headers,\r\n        }),\r\n        // when condition is false, use batching\r\n        false: httpBatchLink({\r\n          url: `${getBaseUrl()}/api/trpc`,\r\n          headers: () => headers,\r\n        }),\r\n      }),\r\n    ],\r\n  })\r\n};\r\n```\r\n\r\n```typescript\r\nexport const getServerSideProps = getSSRProps(async (ctx) => {\r\n  const client = createClient(ctx);\r\n  const user = await client.auth.getUser.query();\r\n```\n\n### Describe the solution you'd like to see\n\nLike `createTRPCNext` where we can get the `ctx.req` from the config callback like so\r\n\r\n```typescript\r\nexport const trpc = createTRPCNext<AppRouter>({\r\n  config: ({ ctx }) => ({ /* Insert custom config */ })\r\n});\r\n```\n\n### Describe alternate solutions\n\nAn alternate solution would be to pass the next gssp context in the query params\r\n```typescript\r\nconst foo = client.some.router.query({/* some params */}, { ctx: nextContext }); // Note I see that `context` already exists in there, but couldn't figure out what it does/how it works\r\n```\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!\n\n<sub>[TRP-53](https://linear.app/trpc/issue/TRP-53/feat-client-router-support-for-api-context)</sub>",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "jessypouliot98",
+        "createdAt": "2023-02-02T00:56:05Z",
+        "updatedAt": "2026-11-02T18:54:30Z",
+        "url": "https://github.com/trpc/trpc/issues/3708",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 4978,
+        "title": "feat: support lambda@edge in AWS Lambda adapter",
+        "body": "### Describe the feature you'd like to request\n\nSupport the lambda@edge [events](https://docs.aws.amazon.com/lambda/latest/dg/lambda-edge.html) and their [structures](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/lambda-event-structure.html).\r\n\r\n\n\n### Describe the solution you'd like to see\n\nCreate additional event mappings in https://github.com/trpc/trpc/blob/main/packages/server/src/adapters/aws-lambda/index.ts\n\n### Describe alternate solutions\n\nCreating a separate `lambda@edge` adapter instead of extending the `aws-lambda` adapter.  \n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "jlarmstrongiv",
+        "createdAt": "2023-10-29T22:23:12Z",
+        "updatedAt": "2026-11-02T18:54:28Z",
+        "url": "https://github.com/trpc/trpc/issues/4978",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6950,
+        "title": "feat: support using fetchEventSource for subscriptions",
+        "body": "### Describe the feature you'd like to request\n\nEventSource is lacking a ton of functionality that makes auth a giant PITA\n\n- headers are not supported\n- cross origin cookies are not supported.\n\n\n\n### Describe the solution you'd like to see\n\n[fetchEventSource](https://www.npmjs.com/package/@microsoft/fetch-event-source) fixes these shortcomings of EventSource.\n\nWould be awesome to be able to utilize this out of the box in tRPC.\n\n### Describe alternate solutions\n\nWe use tRPC with header auth, but now to use subscriptions we have to either expose our tokens via a get param or implement a subscription specific token process.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "goleary",
+        "createdAt": "2025-09-17T22:39:55Z",
+        "updatedAt": "2026-11-02T18:47:34Z",
+        "url": "https://github.com/trpc/trpc/issues/6950",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8230,
+          8246,
+          8247
+        ]
+      },
+      {
+        "number": 6664,
+        "title": "feat: Expose client contexts",
+        "body": "### Describe the feature you'd like to request\n\nWhen using R3F and (specifically [Drei's Html component](https://drei.docs.pmnd.rs/misc/html#html)), we need to have access to the client context so that we can pass it to the [useContextBridge](https://drei.docs.pmnd.rs/misc/use-context-bridge) hook. Without access to the client contexts, it seems impossible to use our tRPC hooks inside components nested under the `Html` component.\n\n### Describe the solution you'd like to see\n\nCurrently, the React client contexts are in the `src/internals` directory (see [Context.tsx](https://github.com/trpc/trpc/blob/f6efa479190996c22bc1e541fdb1ad6a9c06f5b1/packages/tanstack-react-query/src/internals/Context.tsx#L25)). Exporting the `TRPCClientContext` and `TRPCContext` would allow the contexts to be used in the `useContextBridge` hook.\n\n### Describe alternate solutions\n\nIf we can't get access to the context, we will likely need to patch package or fork and use our own package. (Neither solution is ideal.)\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "🔎 needs more investigation/info",
+          "next-major/definite"
+        ],
+        "commentsCount": 5,
+        "authorLogin": "mrmattrc",
+        "createdAt": "2025-04-03T16:10:53Z",
+        "updatedAt": "2026-11-02T18:47:31Z",
+        "url": "https://github.com/trpc/trpc/issues/6664",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6862,
+        "title": "Bug: useInfiniteQuery causes 400 Bad Request after .invalidate() due to auto-injected cursor: undefined",
+        "body": "### Provide environment information\n\nnothing\n\n### Describe the bug\n\n\n\n### ❗ Problem\n\nUsing `trpc.studio.getMany.useSuspenseInfiniteQuery({ limit: 5 })` works correctly **on first render**, but after a mutation followed by `utils.studio.getMany.invalidate()`, tRPC triggers a refetch that causes a **400 Bad Request** error.\n\n---\n\n### 🔍 Logs\n\n```\nGET /api/trpc/studio.getMany?batch=1&input=%7B%220%22%3A%7B%22limit%22%3A5%2C%22direction%22%3A%22forward%22%7D%7D 400\n```\n\nDecoded input:\n\n```json\n{\n  \"0\": {\n    \"limit\": 5,\n    \"direction\": \"forward\"\n  }\n}\n```\n\nExpected input:\n\n```ts\n{\n  limit: number;\n  direction?: \"forward\" | \"backward\";\n  cursor?: {\n    id: string;\n    updateAt: Date;\n  } | null;\n}\n```\n\n---\n\n### ✅ Steps to Reproduce\n\n1. Use `useSuspenseInfiniteQuery({ limit: 5 })` on the client\n2. Set up schema like:\n\n   ```ts\n   .input(z.object({\n     limit: z.number(),\n     cursor: z.object({\n       id: z.string().uuid(),\n       updateAt: z.coerce.date()\n     }).optional().nullable(),\n     direction: z.enum([\"forward\", \"backward\"]).optional(),\n   }))\n   ```\n3. Trigger a mutation\n4. Call `utils.studio.getMany.invalidate()`\n5. Observe 400 error\n\n---\n\n### ✅ Expected Behavior\n\n* `invalidate()` should **refetch the query** without producing a Zod validation error.\n* `cursor: undefined` and `direction: \"forward\"` should be supported by default, as they are **internally used by `useInfiniteQuery()`**.\n\n---\n\n### 🧠 Additional Notes\n\n* This issue occurs because React Query internally passes `cursor: undefined` even if the user doesn’t specify it.\n* Only `.optional().nullable()` allows this without throwing a Zod error.\n\n---\n\n### 🛠️ Workaround\n\nUpdating the schema like this resolves the issue:\n\n```ts\ncursor: z.object({\n  id: z.string().uuid(),\n  updateAt: z.coerce.date(),\n}).optional().nullable()\n```\n\n\n\n### Link to reproduction\n\nhttps://github.com/devlopermitesh/Youtube\n\n### To reproduce\n\n\n## 🐛 Bug\n\n```bash\ngit clone '<repo>'\n```\n\nThen click on the `Create` button →\n✅ I see:\n`POST /api/trpc/video.create?batch=1`\n\nBut immediately after:\n❌ I get an error:\n`GET /api/trpc/studio.getMany?batch=1&input=%7B%220%22%3A%7B%22limit%22%3A5%2C%22direction%22%3A%22forward%22%7D%7D` → 400 Bad Request\n\n\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR fixing this bug!",
+        "labels": [
+          "next-major/definite",
+          "🐛 bug: unconfirmed"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "devlopermitesh",
+        "createdAt": "2025-07-16T11:44:32Z",
+        "updatedAt": "2026-11-02T18:47:28Z",
+        "url": "https://github.com/trpc/trpc/issues/6862",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6772,
+        "title": "feat: Support enhancing the context",
+        "body": "### Describe the feature you'd like to request\n\nIn some situation, e.g. when using an awsLambdaRequestHandler, it is necessary to pass information from context generation to other parts of the application, e.g. to add specific headers in responseMeta. At the moment, there is no real way to pass that information without changing the router implementation itself, which would then couple the router to implementation details (e.g. in this case to the detail that the router is used via http or another transport that supports headers).\n\n### Describe the solution you'd like to see\n\nExport a type `EnhanceContext` as follows:\n```ts\ntype EnhanceContext<\n  Router,\n  EnhancedContext extends Partial<Context>,\n> = Router & {\n  _def: {\n    _config: {\n      $types: {\n        ctx: EnhancedContext;\n      };\n    };\n  };\n};\n```\n\nThis way, the router can be enhanced with additional context as needed without polluting the router and without sacrificing type safety:\n```ts\nexport const handler =  awsLambdaRequestHandler({\n    // Will fail if {foo: string} is not compatible with the Context type\n    router: router as EnhanceContext<Router, {foo: string}>,\n    createContext: async ({ event }: { event: APIGatewayEvent }) => {\n      // Will fail if either createContext doesn't create the context of the router or foo isn't in the enhanced context\n      return { ...createContext(event), foo: \"bar\" };\n    },\n    responseMeta: ({ ctx }) => {\n      const headers = new Headers({\n        // Will fail if ctx isn't actually enhanced with foo\n        \"Foo-Header\": ctx.foo,\n      });\n      return { headers };\n    },\n  }),\n);\n```\n\nThe implementation of this is straight-forward, the main drawback is that the type needs to be kept up-to-date if the internal implementation changes (which is unlikely I would assume as so much depends on it, and even if it happens, changing it is again straight-forward).\n\n### Describe alternate solutions\n\nOne alternative could be to add another property to the parameter for createContext and responseMeta that isn't tied to the router at all. But that's a lot more implementation effort without any real benefits.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "dbartholomae",
+        "createdAt": "2025-05-21T08:42:24Z",
+        "updatedAt": "2026-11-02T18:46:27Z",
+        "url": "https://github.com/trpc/trpc/issues/6772",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 7064,
+        "title": "feat: Controlling retry behavior of `useSubscription`",
+        "body": "### Describe the feature you'd like to request\n\nAllow controlling retry behavior for `httpSubscriptionLink` on a per-request basis via the `useSubscription` hook options. Currently, `httpSubscriptionLink` automatically retries on certain error codes (INTERNAL_SERVER_ERROR, BAD_GATEWAY, SERVICE_UNAVAILABLE, GATEWAY_TIMEOUT) without any way to opt out. This retry logic seems to be hardcoded in the link and happens before `onError` is called, making it impossible to prevent from the call site. For subscriptions that trigger side effects (e.g., sending a message to an AI conversation), automatic retries can cause duplicate operations on the backend. \n\n### Describe the solution you'd like to see\n\nMaybe add a retry option directly to `useSubscription`:\n\n```ts\napi.conversation.streamMessages.useSubscription(\n  { conversationId },\n  {\n    onData: (data) => { /* ... */ },\n    onError: (error) => { /* ... */ },\n    retry: false // or a function: (error) => boolean\n  }\n);\n```\n\n### Describe alternate solutions\n\nI tried a few things without finding success.\n\n1. Using the `retryLink` and checking for an error code. I updated my backend (what the subscription ends up calling) to simply respond with a 500 for testing and the `retryLink` wasn't even hit. So I don't think I can control it? The event source data contains:\n```\nevent: connected\ndata: {}\n\nevent: serialized-error\ndata: { /* a big ol json blob */ }\n```\n\nHere is what my `retryLink`:\n```ts\nsplitLink({\n    condition: (op) => op.type === 'subscription',\n    true: [\n        retryLink({\n            retry: (opts) => {\n                console.log('retrying'); // This is not logged\n                opts.op.type;\n                const code = opts.error.data?.code;\n                if (!code) {\n                    console.error('No error code found, retrying');\n                    return true;\n                }\n                if (code === 'INTERNAL_SERVER_ERROR') {\n                    return false;\n                }\n                return false;\n            }\n        }),\n        httpSubscriptionLink({\n            url: `${getBaseUrl()}/api/trpc`,\n            transformer: superjson\n        })\n    ],\n    false: httpBatchLink({\n        url: `${getBaseUrl()}/api/trpc`,\n        transformer: superjson\n    })\n})\n```\n\n2. I also attempted to use a `useEffect` in the component where my `useSubscription` is established. I'm able to prevent retries here, but I don't seem to be able to discern the error code to check for only INTERNAL_SERVER_ERROR. This might be user error on my part, but inspected everything about the error and didn't see access to a code.\n```ts\n    useEffect(() => {\n        if (subscription.status === 'connecting' && subscription.error) {\n            subscription.reset();\n            resetStreamingState(subscription.error.message || 'An error occurred while processing your message.');\n        }\n    }, [subscription, resetStreamingState]);\n```\n\n### Additional information\n\nMy use case here is:\n- React page uses a subscription to send a message to a chat bot backend type thing. Works great\n- If an error occurs during the request (you close your laptop or the server responds with a 500), the subscription retries automatically and the message is sent to the chat again\n- I want to prevent retrying in certain cases\n\nAs far as I can tell, the event source `event: serialized-error` prevents me from using the existing tooling tRPC provides for controlling this.\n\nThanks so much for your time and attention! Huge fan of the library and appreciate all you do :)\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "nfadili",
+        "createdAt": "2025-12-20T04:28:39Z",
+        "updatedAt": "2026-11-02T18:46:24Z",
+        "url": "https://github.com/trpc/trpc/issues/7064",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          7934,
+          8230,
+          8246
+        ]
+      },
+      {
+        "number": 6892,
+        "title": "feat: overwrite input in middleware",
+        "body": "### Describe the feature you'd like to request\n\nThe middlewares can currently extend/overwrite the context. They can technically modify the input with `return next({ input: newInput })` in the same manner, but that's not reflected in types in the downstream procedures.\n\nI would like the input type change to be reflected in types, the same way as it happens with the context.\n\nConsider the example:\n\n```ts\nconst orgProcedure = procedure\n  .input(v.object({\n    orgId: v.pipe(v.string(), v.uuid()),\n    orgAccessKey: v.string(), // Imaginary data\n  }))\n  .use(async ({ input: { orgId, orgAccessKey, ...input }, next }) => {\n    const org = await db.org.findOptional(orgId).select(\"id\", \"name\")\n      .where({ orgAccessKey }) // Imaginary access check\n    assertHttp404NotFound(org, \"Org not found\")\n    return next({\n      ctx: { org }, // Add org object to context\n      input, // Remove orgId and orgAccessKey from input\n    })\n  })\n\nconst editAccount = orgProcedure\n  .input(v.object({\n    accountId: v.pipe(v.string(), v.uuid()),\n    name: v.string(),\n    balance: v.number(),\n  }))\n  .mutation(async ({ ctx: { org }, input: { accountId, ...input } }) => {\n    // Here input is { name, balance } in runtime,\n    // but it's typed as { orgId, orgAccessKey, name, balance }.\n    //\n    // The query builder errors because of the extra fields in the type.\n    await db.account.find(accountId).where({ orgId: org.id }).update(input)\n  })\n```\n\nCurrently, doing the above is not possible (it works in runtime, but it leads to type errors). As such, currently user can not really alter the input alongside the middleware chain; they must always deal with all input fields.\n\n### Describe the solution you'd like to see\n\nIn the example above, I would like the `editAccount` input to properly infer its new shape as coming from the upstream middleware.\n\n### Describe alternate solutions\n\nCurrently, all procedures must deal with the entire input object. That means two alternatives:\n\n### 1. Extract parent input as unused vars\n\n```ts\nconst editAccount = orgProcedure\n  .input(v.object({\n    accountId: v.pipe(v.string(), v.uuid()),\n    name: v.string(),\n    balance: v.number(),\n  }))\n  .mutation(async ({ ctx: { org }, input: { orgId, orgAccessKey, accountId, ...input } }) => {\n    await db.account.find(accountId).where({ orgId: org.id }).update(input)\n  })\n```\n\nProblems:\n- Unused vars are not cool.\n- If I add a new field to the upstream middleware, I will have to update ALL derived procedures that use the whole input.\n\n### 2. Explicitly extract all needed fields\n\n```ts\nconst editAccount = orgProcedure\n  .input(v.object({\n    accountId: v.pipe(v.string(), v.uuid()),\n    name: v.string(),\n    balance: v.number(),\n  }))\n  .mutation(async ({ ctx: { org }, input: { accountId, name, balance } }) => {\n    await db.account.find(accountId).where({ orgId: org.id }).update({ name, balance })\n  })\n```\n\nThis is more reliable, but then each field must be repeated thrice:\n1. in the validator\n2. in input extractor\n3. in update call\n\nSo for 20 fields, that gives 40 extra words. \n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "IlyaSemenov",
+        "createdAt": "2025-08-14T06:30:08Z",
+        "updatedAt": "2026-11-02T18:46:21Z",
+        "url": "https://github.com/trpc/trpc/issues/6892",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 7183,
+        "title": "feat: ReactQueryOptions doesnt infer select from data selectors",
+        "body": "### Describe the feature you'd like to request\n\nBy using this example in v11.10.0\n<img width=\"958\" height=\"267\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/3f2225e8-b5d0-460e-8559-f7e7e1fddfc1\" />\n`ReactQueryOptions['post']['byId']` doesnt have `select` property, whereas `options` in `trpc.post.byId.useQuery(input, options)` does have it  \n\n### Describe the solution you'd like to see\n\n`ReactQueryOptions['post']['byId']` include `select` property\n\n### Describe alternate solutions\n\nadd a custom`select (data)` fn type to options in `trpc.post.byId.useQuery(input, options)`",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "alvinlys",
+        "createdAt": "2026-02-22T10:34:37Z",
+        "updatedAt": "2026-11-02T18:46:18Z",
+        "url": "https://github.com/trpc/trpc/issues/7183",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6936,
+        "title": "feat: customize lastEventId input field name",
+        "body": "### Describe the feature you'd like to request\n\nCurrently `lastEventId`, an input schema field, is hardcoded through the project:\nhttps://github.com/trpc/trpc/blob/1c357635d60278bd89cb1148bb483817d82554f3/packages/client/src/internals/inputWithTrackedEventId.ts#L11-L14\n\nThis is not clear from the documentation that this name is hardcoded to have special meaning and not just a generic example.\n\nI propose to make this a configurable setting per subscription. Examples where it makes sense:\n1. Most of the time, the subscriptions return objects of a particular type, and the code becomes more clear if the input field could be named `lastPostId`, `lastMessageId`, etc. (both server and client side!)\n2. I have a project where the entire naming is snake_case, and `lastEventId` looks alien in the input schema.\n\n### Describe the solution you'd like to see\n\n`subscription()` could have an overload accepting options, such as:\n\n```ts\nconst subscribeToMessages = procedure\n  .input(v.object({\n    lastMessageId: v.optional(v.pipe(v.string(), v.uuid())),\n  }))\n  .subscription({ lastEventIdField: \"lastMessageId\" }, async function* ({\n    input: { lastMessageId },\n    signal,\n  }) {\n    // Implementation\n```\n\n\n### Describe alternate solutions\n\nAt the very least, it should be very clearly documented that the field must be named exactly `lastEventId` and this is not just an example. Currently, the documentation only mentions that _\"this is part of the [EventSource-spec](https://html.spec.whatwg.org/multipage/server-sent-events.html#the-last-event-id-header)\"_ but the said spec field is `Last-Event-ID` (an HTTP header), which doesn't really imply that `lastEventId` is also hardcoded (because unlike the standard HTTP header, there is no real reason to do so).\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [x] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "IlyaSemenov",
+        "createdAt": "2025-09-13T08:02:21Z",
+        "updatedAt": "2026-11-02T18:46:15Z",
+        "url": "https://github.com/trpc/trpc/issues/6936",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8246
+        ]
+      },
+      {
+        "number": 5995,
+        "title": "TCP adapter",
+        "body": "### Describe the feature you'd like to request\n\nAdd raw TCP adapter. tRPC shines in context of http servers, but there is no ability to use it with raw TCP.\r\nThis feature would allow to use tRPC with microservices written in typescript.\n\n### Describe the solution you'd like to see\n\nFor http adapters tRPC router receives all data from http post body or get query params. With tcp I believe there could be just raw json body without http overhead.\n\n### Describe alternate solutions\n\nI do not see any alternatives for now, except just not using trpc.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "valerii15298",
+        "createdAt": "2024-09-14T12:03:14Z",
+        "updatedAt": "2026-11-02T18:37:01Z",
+        "url": "https://github.com/trpc/trpc/issues/5995",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6388,
+        "title": "feat: Adapter for firebase callable functions",
+        "body": "### Describe the feature you'd like to request\n\nAn adapter such that web clients can call a type safe client API routed to firebase callable functions (a single function instance) that is then implemented in the backend in the usual way but wrapping the callable functions specification (e.g. use firebase's context for context etc.)\n\n### Describe the solution you'd like to see\n\nActually, I don't expect a solution from the core team - I'm offering to write it myself\n\n### Describe alternate solutions\n\nCurrently rolling my own RPC framework around zod - but why maintain that wheel when trpc exists\n\n### Additional information\n\nPer above, I'm up for doing the implementation if noone else has done anything. Purpose of me filing this ticket is to ask what consideration has been given to this before and whether I'm likely to run into any gotchas if I go down this road or it should be as simple as another adapter. Also, pointing me to the most relevant existing adapter would be helpful to me.\n\n### 👨‍👧‍👦 Contributing\n\n- [X] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 5,
+        "authorLogin": "glorat",
+        "createdAt": "2025-01-12T11:35:56Z",
+        "updatedAt": "2026-11-02T18:36:45Z",
+        "url": "https://github.com/trpc/trpc/issues/6388",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6891,
+        "title": "feat: tanstack db adapter",
+        "body": "### Describe the feature you'd like to request\n\nIt might be too early because the project is in active development but I am looking into integrating  https://github.com/TanStack/db into an existing trpc project.\n\ntanstack DB is a new project that aims to keep a client data store so the app has local state for previous API calls, it would allow the app to load instantly with stale data and fetch the latest data in the background, similar to staleTime, keepPreviousData and other options that exist in tanstack query but designed for the use case of allowing the app to feel offline first.\n\nfrom the quickstart example for tanstack query you see:\n\n```\nimport { createCollection, eq, useLiveQuery } from '@tanstack/react-db'\nimport { queryCollectionOptions } from '@tanstack/query-db-collection'\n\n// Define a collection that loads data using TanStack Query\nconst todoCollection = createCollection(\n  queryCollectionOptions({\n    queryKey: ['todos'],\n    queryFn: async () => {\n      const response = await fetch('/api/todos')\n      return response.json()\n    },\n    getKey: (item) => item.id,\n    onUpdate: async ({ transaction }) => {\n      const { original, modified } = transaction.mutations[0]\n      await fetch(`/api/todos/${original.id}`, {\n        method: 'PUT',\n        body: JSON.stringify(modified),\n      })\n    },\n  })\n)\n```\n\nThis is outside the React component. The key one can get with `getQueryKey`, it's unclear to me when a query has params, like `useQuery({ foo: 'foo', bar: 'bar' })` where they would go in this collection setup.\n\nThe benefits of the project are somewhat clear:\n* a list of records that exist in server would exist in your local app\n* when doing updates/inserts you could do optimistic ones (making the app feel faster)\n\nIdeally this would be a client-side only solution with the server side receiving little to no modification.\n\n### Describe the solution you'd like to see\n\nExpose an adapter so you can `createCollection` from a trpc query, you can call the mutation outside the hook on `onInsert`, `onUpdate`, `onDelete`. The query may expose a schema that is passed to `createCollection` as well.\n\n### Describe alternate solutions\n\nRight now it would be to use `isPending` instead of `isLoading` from a query, to render stale data that is being refetched in the background, it would still cause the data to be completely refetched on a refresh of the page but it would allow navigation to look fast.\n\n### Additional information\n\nI attempted to build a proof of concept with an existing project but I am not familiar with the trpc internals that would allow me to pass the right params when creating a collection.\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "cabello",
+        "createdAt": "2025-08-13T19:03:27Z",
+        "updatedAt": "2026-11-02T18:36:43Z",
+        "url": "https://github.com/trpc/trpc/issues/6891",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6779,
+        "title": "feat: support tanstack solid query",
+        "body": "### Describe the feature you'd like to request\n\ntRPC is awesome, so is TanStack and SolidJS. The tanstack query package supports multiple frameworks. It would be great if tanstack solid query can be supported.\n\n### Describe the solution you'd like to see\n\nSolid implementation would be very similar to the react as they don’t differ much in terms of API. I gave it a quick shot and the only hiccups am facing are with respect to type definition differences. I am stuck on solid query not having `UnusedSkipTokenInfiniteOptions`.\n\n### Describe alternate solutions\n\n.\n\n### Additional information\n\n_No response_\n\n### 👨‍👧‍👦 Contributing\n\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing this feature!",
+        "labels": [
+          "next-major/maybe"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "microdev1",
+        "createdAt": "2025-05-24T13:12:54Z",
+        "updatedAt": "2026-11-02T18:36:41Z",
+        "url": "https://github.com/trpc/trpc/issues/6779",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 3629,
+        "title": "Generic TanStack Query Adapters",
+        "body": "> It would be very helpful to support TanStack Query in a library-agnostic way instead of react specific way.\r\n> \r\n> _Originally posted by @ozum in https://github.com/trpc/trpc/issues/3496#issuecomment-1384953410_\r\n>             \n\n<sub>[TRP-57](https://linear.app/trpc/issue/TRP-57/generic-tanstack-query-adapters)</sub>",
+        "labels": [
+          "next-major/definite"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "KATT",
+        "createdAt": "2023-01-17T13:13:47Z",
+        "updatedAt": "2026-11-02T18:36:37Z",
+        "url": "https://github.com/trpc/trpc/issues/3629",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6203,
+        "title": "Extending Meta with middlewares / concat / plugins",
+        "body": "### Discussed in https://github.com/trpc/trpc/discussions/6199\r\n\r\n<div type='discussions-op-text'>\r\n\r\n<sup>Originally posted by **HamishBuckmaster** November  7, 2024</sup>\r\n# Context \r\n\r\nLet's set the scene of the problem and some ideas of what could be done. \r\nLet's say we have a base product that is just for authenticating users and we have multiple contexts that can change and you may want to allow for adjusting the context / meta of the request by what products. Say you want the Base Meta to look something like this \r\n\r\n```typescript \r\ntype BaseMeta = {\r\n   application: \"application-xyz\" | \"application-abc\"\r\n}\r\n```\r\n\r\nNow it would be great if we could create a plugin called \"permissionPlugin\" that could be \"hooked\" in to allow the base meta to be extended to look something like this: \r\n\r\n```typescript \r\ntype PermissionPluginMeta = {\r\n  permissions: string;\r\n} & BaseMeta;\r\n```\r\n\r\nSo that when we use said plugin using `concat` it would require the developer to update the meta of the router to include this \r\n\r\n```typescript \r\nfoo: protectedProcedure\r\n    .unstable_concat(permissionPlugin.pluginProc)\r\n    .meta({ \r\n       application: \"application-xyz\"\r\n       permission: \"foo:bar\"  // <- This would come into the picture when using the permissionPlugin that has extended the meta\r\n    })\r\n    // etc\r\n```\r\n\r\nBe great to get some other ideas on how others have done this in the past other then creating heaps of procedures, this would allow for a more of a \"plug & play\" what you need into the router \r\n\r\nCurrently when doing this approach the meta can't be extended because of \"meta\" mismatch\r\n\r\n\r\n\r\n</div>",
+        "labels": [
+          "@trpc/server"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "KATT",
+        "createdAt": "2024-11-08T15:35:16Z",
+        "updatedAt": "2026-09-20T11:00:15Z",
+        "url": "https://github.com/trpc/trpc/issues/6203",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 5883,
+        "title": "docs: WebSocket docs improvements",
+        "body": "### Area of Improvement\r\n\r\nWhen following the WebSocket configuration guide, I found it lacking of some information that I think would be a good addition:\r\n\r\n- How to setup WebSocket client along the standard HTTP client\r\n- How to setup WebSocket server for a nested router\r\n\r\n\r\nAnother thing is, when defining a WebSocket handler for an already existing router in Express.js, I could not reuse the following `createContext` function as the types mismatch:\r\n\r\n```ts\r\nconst createContext = ({ req, res }: CreateExpressContextOptions) => {\r\n    const jwt = validateToken(req.cookies['token']);\r\n\r\n    return {\r\n        jwt,\r\n    };\r\n};\r\n```\r\n\r\nIn some examples I've noticed the type `CreateExpressContextOptions | CreateWSSContextFnOptions` being applied on the argument. The problem is, I am accessing `res.cookies` property that is omitted in the union. What confuses me is whether this is a TypeScript problem or an implementation problem. Should I type the `createContext` properly? Should I adjust it to handle both the Express middleware and the WebSocket handler? Or should I create a separate one for both? Some coverage on this topic would also be welcome.\r\n\r\n### Link to related docs\r\n\r\nhttps://trpc.io/docs/websockets\r\n\r\n### Additional information\r\n\r\n_No response_\r\n\r\n### 👨‍👧‍👦 Contributing\r\n\r\n- [ ] 🙋‍♂️ Yes, I'd be down to file a PR implementing the suggested changes!",
+        "labels": [
+          "📚 documentation / examples",
+          "✅ accepted-PRs-welcome"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "kzuraniewski",
+        "createdAt": "2024-07-09T11:37:02Z",
+        "updatedAt": "2026-09-12T18:49:46Z",
+        "url": "https://github.com/trpc/trpc/issues/5883",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          8251
+        ]
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 8312,
+        "title": "docs(examples): remove stale Render instructions",
+        "createdAt": "2026-12-15T22:10:44Z",
+        "mergedAt": "2026-12-17T13:11:09Z",
+        "authorLogin": "sakaintp",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8297,
+        "title": "fix(client): abort HTTP requests while waiting for headers",
+        "createdAt": "2026-12-13T10:15:48Z",
+        "mergedAt": "2026-12-17T13:11:08Z",
+        "authorLogin": "VIOLETee0",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8296,
+        "title": "fix(server): stop pending SSE connections on abort",
+        "createdAt": "2026-12-13T08:56:23Z",
+        "mergedAt": "2026-12-17T13:11:09Z",
+        "authorLogin": "VIOLETee0",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8298,
+        "title": "fix(react-query): run the procedure lazily in RSC prefetch",
+        "createdAt": "2026-12-13T11:24:22Z",
+        "mergedAt": "2026-12-17T12:59:19Z",
+        "authorLogin": "ynaamane",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8302,
+        "title": "fix(next): resolve the action hook's mutateAsync with the output",
+        "createdAt": "2026-12-14T07:21:10Z",
+        "mergedAt": "2026-12-17T12:59:19Z",
+        "authorLogin": "yuvrajtiwary-bitmesraece",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8301,
+        "title": "fix(tanstack-react-query): let reset() win in useSubscription callbacks",
+        "createdAt": "2026-12-14T05:09:18Z",
+        "mergedAt": "2026-12-17T12:59:19Z",
+        "authorLogin": "dielenol",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8231,
+        "title": "docs: add a Custom links page and list the links like v12 does",
+        "createdAt": "2026-11-28T15:48:29Z",
+        "mergedAt": "2026-12-13T23:12:09Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8292,
+        "title": "fix(tanstack-react-query): reset useSubscription to idle when it is disabled",
+        "createdAt": "2026-12-11T08:57:03Z",
+        "mergedAt": "2026-12-13T23:12:09Z",
+        "authorLogin": "yuvrajtiwary-bitmesraece",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8250,
+        "title": "fix(openapi): leave any/unknown output properties optional",
+        "createdAt": "2026-12-01T04:01:20Z",
+        "mergedAt": "2026-12-12T13:10:06Z",
+        "authorLogin": "BlueX888",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8290,
+        "title": "fix(openapi): keep the JSON content type on bodyless hey-api POSTs",
+        "createdAt": "2026-12-11T06:35:46Z",
+        "mergedAt": "2026-12-11T20:26:12Z",
+        "authorLogin": "vibecodooor",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8289,
+        "title": "test(openapi): rewrite the test suite as colocated correctness and transformer specs",
+        "createdAt": "2026-12-10T23:27:22Z",
+        "mergedAt": "2026-12-11T15:18:00Z",
+        "authorLogin": "Nick-Lucas",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8288,
+        "title": "fix(openapi): document FormData and octet inputs by content type",
+        "createdAt": "2026-12-10T16:52:55Z",
+        "mergedAt": "2026-12-11T16:02:11Z",
+        "authorLogin": "kukanggg89",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8269,
+        "title": "fix(openapi): describe what toJSON() returns for output types",
+        "createdAt": "2026-12-05T15:48:45Z",
+        "mergedAt": "2026-12-11T08:17:39Z",
+        "authorLogin": "Indra55",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8282,
+        "title": "fix(next): serialize experimental_nextCacheLink results with the output transformer",
+        "createdAt": "2026-12-09T12:29:13Z",
+        "mergedAt": "2026-12-11T08:30:05Z",
+        "authorLogin": "yuvrajtiwary-bitmesraece",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8291,
+        "title": "fix(server): skip cancelled SSE reconnects after async setup",
+        "createdAt": "2026-12-11T07:02:08Z",
+        "mergedAt": "2026-12-11T08:30:05Z",
+        "authorLogin": "dsmolchanov",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8285,
+        "title": "perf(server): split only the new chunk when reading jsonl lines",
+        "createdAt": "2026-12-10T03:06:27Z",
+        "mergedAt": "2026-12-11T08:30:05Z",
+        "authorLogin": "wabicai",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8277,
+        "title": "fix(server): keep a Vary: * a middleware set",
+        "createdAt": "2026-12-08T08:05:37Z",
+        "mergedAt": "2026-12-09T21:04:36Z",
+        "authorLogin": "sagarrsharmaa",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8280,
+        "title": "fix(server): keep the status a procedure sets on the Fastify reply",
+        "createdAt": "2026-12-08T10:59:39Z",
+        "mergedAt": "2026-12-09T21:04:36Z",
+        "authorLogin": "SaneSanders",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8278,
+        "title": "fix(react-query): pass the cursor to RSC prefetchInfinite",
+        "createdAt": "2026-12-08T09:26:47Z",
+        "mergedAt": "2026-12-09T21:04:36Z",
+        "authorLogin": "Razepriv",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8276,
+        "title": "fix(react-query): pass reset()'s options to resetQueries",
+        "createdAt": "2026-12-08T07:30:11Z",
+        "mergedAt": "2026-12-08T09:04:10Z",
+        "authorLogin": "Razepriv",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8274,
+        "title": "fix(server): settle nodeHTTPRequestHandler when the client disconnects",
+        "createdAt": "2026-12-06T16:36:44Z",
+        "mergedAt": "2026-12-07T08:54:30Z",
+        "authorLogin": "sagarrsharmaa",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8270,
+        "title": "fix(server): report lazy router load errors to createCaller's onError",
+        "createdAt": "2026-12-05T20:59:53Z",
+        "mergedAt": "2026-12-06T14:20:05Z",
+        "authorLogin": "imssurya",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8232,
+        "title": "refactor(openapi): pass the procedure to the success envelope helper",
+        "createdAt": "2026-11-28T16:00:10Z",
+        "mergedAt": "2026-12-05T14:58:55Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8266,
+        "title": "fix(server): read the procedure from a trailing path parameter in the AWS Lambda adapter",
+        "createdAt": "2026-12-05T02:55:54Z",
+        "mergedAt": "2026-12-05T08:48:11Z",
+        "authorLogin": "gentil93",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8265,
+        "title": "fix(server): keep success headers off an error from serializing the response",
+        "createdAt": "2026-12-04T11:01:19Z",
+        "mergedAt": "2026-12-05T08:48:11Z",
+        "authorLogin": "Razepriv",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8262,
+        "title": "fix(client): leave out headers whose value is undefined",
+        "createdAt": "2026-12-03T08:47:29Z",
+        "mergedAt": "2026-12-04T09:21:52Z",
+        "authorLogin": "Razepriv",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8256,
+        "title": "test(openapi): give every test router an openapi.json snapshot and hey-api client",
+        "createdAt": "2026-12-02T22:05:09Z",
+        "mergedAt": "2026-12-03T18:14:54Z",
+        "authorLogin": "Nick-Lucas",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8257,
+        "title": "fix(openapi): allow null for undefined array and tuple elements in responses",
+        "createdAt": "2026-12-02T22:45:39Z",
+        "mergedAt": "2026-12-03T18:26:16Z",
+        "authorLogin": "Nick-Lucas",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8255,
+        "title": "fix(server): accept a trailing slash in the AWS Lambda adapter",
+        "createdAt": "2026-12-02T09:06:13Z",
+        "mergedAt": "2026-12-03T08:49:16Z",
+        "authorLogin": "Razepriv",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8245,
+        "title": "feat(server): allow per-subscription SSE options",
+        "createdAt": "2026-11-30T16:01:50Z",
+        "mergedAt": "2026-12-02T15:59:59Z",
+        "authorLogin": "AhmedBaset",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8252,
+        "title": "docs: add trpc-otel to awesome tRPC extensions",
+        "createdAt": "2026-12-01T13:26:20Z",
+        "mergedAt": "2026-12-01T17:50:57Z",
+        "authorLogin": "Siltonn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8244,
+        "title": "fix(client): report subscription errors to onError with their original code in localLink",
+        "createdAt": "2026-11-30T15:40:32Z",
+        "mergedAt": "2026-12-01T17:50:57Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8221,
+        "title": "feat(client): take the router type as `router: routerType<AppRouter>()`",
+        "createdAt": "2026-11-27T15:58:47Z",
+        "mergedAt": "2026-11-30T12:31:32Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8235,
+        "title": "feat(client): declare the `context` the built-in links read",
+        "createdAt": "2026-11-29T16:01:31Z",
+        "mergedAt": "2026-11-30T12:31:32Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8222,
+        "title": "feat(client): type call options from what the links declare",
+        "createdAt": "2026-11-27T16:04:43Z",
+        "mergedAt": "2026-11-30T12:31:32Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8236,
+        "title": "feat(client): take a per-call retry function in `context.retry`",
+        "createdAt": "2026-11-29T16:01:40Z",
+        "mergedAt": "2026-11-30T12:51:32Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8237,
+        "title": "feat(client): declare `splitLink`'s context with defaults",
+        "createdAt": "2026-11-29T16:01:43Z",
+        "mergedAt": "2026-11-30T12:51:32Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8223,
+        "title": "feat(next): declare the `revalidate` context the Next.js links read",
+        "createdAt": "2026-11-27T16:06:57Z",
+        "mergedAt": "2026-11-30T12:51:34Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8238,
+        "title": "feat(tanstack-react-query): `createTRPCContext({ router: routerType<AppRouter>() })`",
+        "createdAt": "2026-11-29T16:01:46Z",
+        "mergedAt": "2026-11-30T13:13:10Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8226,
+        "title": "feat(tanstack-react-query): type `trpc.context` from the client's links",
+        "createdAt": "2026-11-27T16:18:19Z",
+        "mergedAt": "2026-11-30T13:13:10Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8225,
+        "title": "feat(client): deprecate `createTRPCClient<AppRouter>()`",
+        "createdAt": "2026-11-27T16:12:42Z",
+        "mergedAt": "2026-11-30T13:13:10Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8234,
+        "title": "perf(server): count open jsonl controllers instead of rescanning",
+        "createdAt": "2026-11-29T15:33:43Z",
+        "mergedAt": "2026-11-30T15:08:15Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8240,
+        "title": "fix(server): accept a trailing slash in the express adapter",
+        "createdAt": "2026-11-30T11:11:26Z",
+        "mergedAt": "2026-11-30T15:08:15Z",
+        "authorLogin": "betselot49",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8241,
+        "title": "ci: block merging while a PR body has the agent callout",
+        "createdAt": "2026-11-30T14:54:22Z",
+        "mergedAt": "2026-11-30T15:35:50Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8229,
+        "title": "docs: name `resolveHTTPResponse` and `resolveResponse` in the v11 migration guide",
+        "createdAt": "2026-11-28T13:38:08Z",
+        "mergedAt": "2026-11-28T16:19:28Z",
+        "authorLogin": "PRIMITIFA",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8213,
+        "title": "fix(client): don't serialize a POST-overridden query's input in the URL",
+        "createdAt": "2026-11-27T10:53:32Z",
+        "mergedAt": "2026-11-27T12:13:48Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8212,
+        "title": "feat(tanstack-react-query): `useLoadHandles()` loads handles on a page without a loader",
+        "createdAt": "2026-11-27T10:51:26Z",
+        "mergedAt": "2026-11-27T12:33:23Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8184,
+        "title": "chore(deps): bump mdast-util-to-hast from 13.2.0 to 13.2.2",
+        "createdAt": "2026-11-24T00:39:48Z",
+        "mergedAt": "2026-11-27T13:01:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 8178,
+        "title": "chore(deps): bump @rvf/set-get from 7.0.1 to 7.0.4",
+        "createdAt": "2026-11-24T00:13:39Z",
+        "mergedAt": "2026-11-27T13:01:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 8177,
+        "title": "chore(deps): bump lodash from 4.17.21 to 4.18.1",
+        "createdAt": "2026-11-24T00:12:36Z",
+        "mergedAt": "2026-11-27T13:01:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 8215,
+        "title": "docs: point the Codecov badge at `main`",
+        "createdAt": "2026-11-27T12:51:55Z",
+        "mergedAt": "2026-11-27T13:31:28Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8218,
+        "title": "docs: clean up the README",
+        "createdAt": "2026-11-27T14:51:03Z",
+        "mergedAt": "2026-11-27T15:39:09Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8219,
+        "title": "fix(openapi): don't require an input that accepts void",
+        "createdAt": "2026-11-27T15:43:25Z",
+        "mergedAt": "2026-11-27T16:24:49Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8216,
+        "title": "fix(server): keep the Vary header a middleware set",
+        "createdAt": "2026-11-27T13:44:30Z",
+        "mergedAt": "2026-11-27T16:24:49Z",
+        "authorLogin": "sagarrsharmaa",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8217,
+        "title": "fix(server): keep Set-Cookie headers set before responseMeta",
+        "createdAt": "2026-11-27T13:44:33Z",
+        "mergedAt": "2026-11-27T16:24:49Z",
+        "authorLogin": "sagarrsharmaa",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8220,
+        "title": "fix(openapi): don't require the data of a response that may be undefined",
+        "createdAt": "2026-11-27T15:43:34Z",
+        "mergedAt": "2026-11-27T16:51:09Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8209,
+        "title": "fix(server): report createContext errors to onError and rethrow Next.js ones in nextAppDirCaller",
+        "createdAt": "2026-11-27T02:45:10Z",
+        "mergedAt": "2026-11-27T11:12:51Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8211,
+        "title": "docs: fix typo initally -> initially (v10 getting started)",
+        "createdAt": "2026-11-27T10:16:11Z",
+        "mergedAt": "2026-11-27T11:12:51Z",
+        "authorLogin": "ZiadtahaM",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8205,
+        "title": "fix(openapi): don't require the input of a procedure that accepts undefined",
+        "createdAt": "2026-11-25T16:11:01Z",
+        "mergedAt": "2026-11-26T19:26:51Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8202,
+        "title": "fix(client,server): keep a non-plain-object input intact when resuming a subscription",
+        "createdAt": "2026-11-24T21:51:04Z",
+        "mergedAt": "2026-11-26T19:26:51Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8208,
+        "title": "fix(openapi): don't require an object property whose type includes undefined",
+        "createdAt": "2026-11-26T07:14:50Z",
+        "mergedAt": "2026-11-26T19:26:51Z",
+        "authorLogin": "itisrmk",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8193,
+        "title": "fix(client): back off in lazy mode when the server rejects a websocket connection",
+        "createdAt": "2026-11-24T03:30:18Z",
+        "mergedAt": "2026-11-26T20:36:34Z",
+        "authorLogin": "aliamanatali",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8203,
+        "title": "fix(server): accept binary inputs in the Fastify plugin",
+        "createdAt": "2026-11-25T11:22:54Z",
+        "mergedAt": "2026-11-26T20:36:34Z",
+        "authorLogin": "sagarrsharmaa",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8207,
+        "title": "docs: fix the recursive proxy link in the tiny client article",
+        "createdAt": "2026-11-26T04:55:06Z",
+        "mergedAt": "2026-11-26T17:10:58Z",
+        "authorLogin": "Caf3z1n",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8206,
+        "title": "fix(client): run observable subscriptions in localLink",
+        "createdAt": "2026-11-25T23:07:37Z",
+        "mergedAt": "2026-11-26T17:10:58Z",
+        "authorLogin": "dfedoryshchev",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8199,
+        "title": "fix(client): keep wsLink's lastEventId at an event without an id",
+        "createdAt": "2026-11-24T18:22:12Z",
+        "mergedAt": "2026-11-24T19:26:43Z",
+        "authorLogin": "mark1russell7",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8200,
+        "title": "chore(examples): delete the lambda-url and lambda-api-gateway examples",
+        "createdAt": "2026-11-24T19:23:57Z",
+        "mergedAt": "2026-11-24T21:26:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8185,
+        "title": "chore(deps): update vulnerable sub-dependencies within their ranges",
+        "createdAt": "2026-11-24T00:51:23Z",
+        "mergedAt": "2026-11-24T21:26:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8187,
+        "title": "chore(examples): update start-server-and-test to v3 from the catalog",
+        "createdAt": "2026-11-24T00:51:34Z",
+        "mergedAt": "2026-11-24T21:26:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8189,
+        "title": "chore(deps): resolve next's postcss and typography's selector parser to patched versions",
+        "createdAt": "2026-11-24T00:51:44Z",
+        "mergedAt": "2026-11-24T21:45:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8191,
+        "title": "chore(deps): resolve minimatch 10 to 11 and glob 13 to 14",
+        "createdAt": "2026-11-24T00:51:54Z",
+        "mergedAt": "2026-11-24T21:45:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8190,
+        "title": "chore(deps): resolve exact-pinned turbo-stream, fflate and js-yaml to patched versions",
+        "createdAt": "2026-11-24T00:51:49Z",
+        "mergedAt": "2026-11-24T21:45:00Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8195,
+        "title": "fix(client): release a streamed batch once a call's deferred values settle",
+        "createdAt": "2026-11-24T11:53:22Z",
+        "mergedAt": "2026-11-24T12:56:13Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8194,
+        "title": "fix(client): stop a finished query from holding a streamed batch open",
+        "createdAt": "2026-11-24T06:56:32Z",
+        "mergedAt": "2026-11-24T11:52:27Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8171,
+        "title": "chore(deps): bump velocityjs from 2.0.6 to 2.1.7",
+        "createdAt": "2026-11-23T23:40:04Z",
+        "mergedAt": "2026-11-24T00:32:00Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 8181,
+        "title": "chore: add t3.json with project icon",
+        "createdAt": "2026-11-24T00:35:23Z",
+        "mergedAt": "2026-11-24T00:38:41Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7608,
+        "title": "feat(server): add `broadcastReconnectNotification` to the fastify adapter",
+        "createdAt": "2026-09-20T22:07:11Z",
+        "mergedAt": "2026-11-24T00:54:02Z",
+        "authorLogin": "Emmanuelzyronis",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8158,
+        "title": "docs(skills): add merge-main for syncing main into v12",
+        "createdAt": "2026-11-23T15:41:37Z",
+        "mergedAt": "2026-11-23T21:14:26Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8157,
+        "title": "docs: stop asking agents to port v11 changes to v12",
+        "createdAt": "2026-11-23T15:40:02Z",
+        "mergedAt": "2026-11-23T15:41:33Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7909,
+        "title": "docs: show output schema composition for plugins",
+        "createdAt": "2026-11-04T17:11:38Z",
+        "mergedAt": "2026-11-23T21:50:27Z",
+        "authorLogin": "jiangyuer018",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7418,
+        "title": "docs(www): add create-faster bootstrapper",
+        "createdAt": "2026-06-19T09:14:46Z",
+        "mergedAt": "2026-11-23T21:50:27Z",
+        "authorLogin": "plvo",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7768,
+        "title": "fix(server): send early error responses as json",
+        "createdAt": "2026-11-01T18:32:17Z",
+        "mergedAt": "2026-11-23T21:50:27Z",
+        "authorLogin": "10kartik",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7720,
+        "title": "docs: add fate to awesome tRPC collection",
+        "createdAt": "2026-10-23T00:51:01Z",
+        "mergedAt": "2026-11-23T21:50:27Z",
+        "authorLogin": "yangshun",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8058,
+        "title": "feat(server): type the ws adapter's server and clients structurally",
+        "createdAt": "2026-11-16T02:44:36Z",
+        "mergedAt": "2026-11-23T22:15:44Z",
+        "authorLogin": "sakaintp",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8161,
+        "title": "docs: prune abandoned and pre-v11 entries from Awesome tRPC",
+        "createdAt": "2026-11-23T21:42:46Z",
+        "mergedAt": "2026-11-23T22:15:44Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7936,
+        "title": "fix(server): keep a streamed batch alive when errorFormatter throws",
+        "createdAt": "2026-11-05T00:29:47Z",
+        "mergedAt": "2026-11-23T22:44:02Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8160,
+        "title": "docs: use TanStack Query's non-deprecated query() and infiniteQuery()",
+        "createdAt": "2026-11-23T21:37:10Z",
+        "mergedAt": "2026-11-23T22:44:02Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7938,
+        "title": "fix(server): give onError the call of an error streamed over httpBatchStreamLink",
+        "createdAt": "2026-11-05T00:29:50Z",
+        "mergedAt": "2026-11-23T22:44:02Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7935,
+        "title": "fix(server): report an SSE body that fails after its headers with its call",
+        "createdAt": "2026-11-05T00:29:45Z",
+        "mergedAt": "2026-11-23T23:22:22Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7701,
+        "title": "fix(client): mark package as side-effect free",
+        "createdAt": "2026-10-19T22:34:44Z",
+        "mergedAt": "2026-11-23T23:22:22Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7927,
+        "title": "fix(client): treat an undecodable wsLink frame as a lost connection",
+        "createdAt": "2026-11-04T22:17:02Z",
+        "mergedAt": "2026-11-23T23:22:22Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8162,
+        "title": "docs(examples): use one subscription for all channels in the SSE chat",
+        "createdAt": "2026-11-23T21:44:27Z",
+        "mergedAt": "2026-11-23T23:37:38Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7708,
+        "title": "fix(tanstack-react-query): make createTRPCOptionsProxy importable from react-server environments",
+        "createdAt": "2026-10-20T00:56:33Z",
+        "mergedAt": "2026-11-23T23:37:38Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7937,
+        "title": "fix(server): fail only its own call when a streamed JSONL value can't be serialized",
+        "createdAt": "2026-11-05T00:29:48Z",
+        "mergedAt": "2026-11-23T23:37:38Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 7914,
+        "title": "fix(client): reconnect right away when a wsLink keepAlive pong times out",
+        "createdAt": "2026-11-04T19:55:28Z",
+        "mergedAt": "2026-11-24T00:04:56Z",
+        "authorLogin": "KATT",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8147,
+        "title": "fix(client): release the SSE consumer's abort listener when its stream reconnects",
+        "createdAt": "2026-11-21T21:22:45Z",
+        "mergedAt": "2026-11-23T13:20:38Z",
+        "authorLogin": "pengzh1",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8152,
+        "title": "fix(openapi): describe tuple rest elements as repeated items",
+        "createdAt": "2026-11-23T03:24:06Z",
+        "mergedAt": "2026-11-23T13:20:38Z",
+        "authorLogin": "BlueX888",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8150,
+        "title": "fix(server): retry a lazy router load after it rejects",
+        "createdAt": "2026-11-22T23:24:15Z",
+        "mergedAt": "2026-11-23T13:20:38Z",
+        "authorLogin": "Kulraj69",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8148,
+        "title": "docs: add HyperFetch to awesome tRPC library adapters",
+        "createdAt": "2026-11-22T09:29:13Z",
+        "mergedAt": "2026-11-23T13:35:45Z",
+        "authorLogin": "prc5",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 8126,
+        "title": "fix(server): route FormData normalization errors through onError in nextAppDirCaller",
+        "createdAt": "2026-11-18T13:26:02Z",
+        "mergedAt": "2026-11-23T13:35:45Z",
+        "authorLogin": "Manan1801",
+        "authorIsBot": false,
+        "labels": []
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "KATT",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/459267?u=3cabbc9b4739fa20d06b154410198d0ac13592c6&v=4",
+        "reviewsLast30d": 2,
+        "mergesLast30d": 29
+      },
+      {
+        "login": "Nick-Lucas",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/8896153?u=57d6a81ed502185800634b5f0f040a56c882d8bc&v=4",
+        "reviewsLast30d": 5,
+        "mergesLast30d": 8
+      },
+      {
+        "login": "kodiakhq",
+        "avatarUrl": "https://avatars.githubusercontent.com/in/29196?v=4",
+        "reviewsLast30d": 4,
+        "mergesLast30d": 0
+      },
+      {
+        "login": "Alexis98MG",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/295058817?v=4",
+        "reviewsLast30d": 1,
+        "mergesLast30d": 0
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".agents",
+        "type": "dir"
+      },
+      {
+        "path": ".claude",
+        "type": "dir"
+      },
+      {
+        "path": ".coderabbit.yaml",
+        "type": "file"
+      },
+      {
+        "path": ".dockerignore",
+        "type": "file"
+      },
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".kodiak.toml",
+        "type": "file"
+      },
+      {
+        "path": ".nvmrc",
+        "type": "file"
+      },
+      {
+        "path": ".oxfmtrc.json",
+        "type": "file"
+      },
+      {
+        "path": ".oxlintrc.json",
+        "type": "file"
+      },
+      {
+        "path": ".superset",
+        "type": "dir"
+      },
+      {
+        "path": ".tool-versions",
+        "type": "file"
+      },
+      {
+        "path": ".ts-prunerc",
+        "type": "file"
+      },
+      {
+        "path": ".vscode",
+        "type": "dir"
+      },
+      {
+        "path": "AGENTS.md",
+        "type": "file"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "SECURITY.md",
+        "type": "file"
+      },
+      {
+        "path": "codecov.yml",
+        "type": "file"
+      },
+      {
+        "path": "examples",
+        "type": "dir"
+      },
+      {
+        "path": "next",
+        "type": "dir"
+      },
+      {
+        "path": "package.json",
+        "type": "file"
+      },
+      {
+        "path": "packages",
+        "type": "dir"
+      },
+      {
+        "path": "paseo.json",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "type": "file"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "skills-lock.json",
+        "type": "file"
+      },
+      {
+        "path": "t3.json",
+        "type": "file"
+      },
+      {
+        "path": "tooling",
+        "type": "dir"
+      },
+      {
+        "path": "tsconfig.build.json",
+        "type": "file"
+      },
+      {
+        "path": "tsconfig.json",
+        "type": "file"
+      },
+      {
+        "path": "turbo.json",
+        "type": "file"
+      },
+      {
+        "path": "vitest.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "vitest.shared.ts",
+        "type": "file"
+      },
+      {
+        "path": "www",
+        "type": "dir"
+      },
+      {
+        "path": "packages/client",
+        "type": "dir"
+      },
+      {
+        "path": "packages/next",
+        "type": "dir"
+      },
+      {
+        "path": "packages/openapi",
+        "type": "dir"
+      },
+      {
+        "path": "packages/react-query",
+        "type": "dir"
+      },
+      {
+        "path": "packages/server",
+        "type": "dir"
+      },
+      {
+        "path": "packages/tanstack-react-query",
+        "type": "dir"
+      },
+      {
+        "path": "packages/tests",
+        "type": "dir"
+      },
+      {
+        "path": "packages/upgrade",
+        "type": "dir"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "<a href=\"https://trpc.io/\" target=\"_blank\" rel=\"noopener\">\n  <picture>\n    <source media=\"(prefers-color-scheme: dark)\" srcset=\"https://assets.trpc.io/www/trpc-readme-dark.png\" />\n    <img alt=\"tRPC\" src=\"https://assets.trpc.io/www/trpc-readme.png\" />\n  </picture>\n</a>\n\n<div align=\"center\">\n  <h1>tRPC</h1>\n  <h3>Move fast and break nothing.<br />End-to-end typesafe APIs made easy.</h3>\n  <a href=\"https://codecov.io/gh/trpc/trpc\">\n    <img alt=\"codecov\" src=\"https://codecov.io/gh/trpc/trpc/branch/main/graph/badge.svg?token=KPPS918B0G\">\n  </a>\n  <a href=\"https://npmcharts.com/compare/@trpc/server?interval=30\">\n    <img alt=\"weekly downloads\" src=\"https://img.shields.io/npm/dm/%40trpc/server.svg\">\n  </a>\n  <a href=\"https://github.com/trpc/trpc/blob/main/LICENSE\">\n    <img alt=\"MIT License\" src=\"https://img.shields.io/github/license/trpc/trpc\" />\n  </a>\n  <a href=\"https://trpc.io/discord\">\n    <img alt=\"Discord\" src=\"https://img.shields.io/discord/867764511159091230?color=7389D8&label&logo=discord&logoColor=ffffff\" />\n  </a>\n  <a href=\"https://x.com/trpcio\">\n    <img alt=\"Follow @trpcio on X\" src=\"https://img.shields.io/badge/%40trpcio-000000?logo=x&logoColor=ffffff\" />\n  </a>\n  <br />\n  <br />\n  <figure>\n    <img src=\"https://assets.trpc.io/www/v10/v10-dark-landscape.gif\" alt=\"Demo\" />\n    <figcaption>\n      <p align=\"center\">\n        The client above is <strong>not</strong> importing any code from the server, only its type declarations.\n      </p>\n    </figcaption>\n  </figure>\n</div>\n\n<br />\n\n## Intro\n\ntRPC lets you build and consume fully typesafe APIs without schemas or code generation.\n\n### Features\n\n- 🧙‍♂️&nbsp; Full static typesafety and autocompletion on the client, for inputs, outputs, and errors.\n- 🐎&nbsp; No code generation, runtime bloat, or build pipeline.\n- 🍃&nbsp; Zero dependencies and a tiny client-side footprint.\n- 🐻&nbsp; Easy to add to an existing project.\n- 🔋&nbsp; Adapters for Next.js, Express, Fastify, AWS Lambda, Fetch and more, plus TanStack Query integration. Not tied to React; see the [community add-ons](https://trpc.io/docs/community/awesome-trpc).\n- 🥃&nbsp; Subscriptions over SSE and WebSockets.\n- ⚡️&nbsp; Request batching: queries made at the same time can be combined into one request, and so can mutations.\n- ✅&nbsp; Well-tested and production ready.\n\n## Quickstart\n\nBootstrap a full-stack Next.js app from the [`next-prisma-starter`](./examples/next-prisma-starter) example:\n\n```sh\nnpx create-next-app --example https://github.com/trpc/trpc --example-path examples/next-prisma-starter trpc-prisma-starter\n```\n\nSwap `npx create-next-app` for `pnpm create next-app`, `yarn create next-app` or `bunx create-next-app` if you prefer. More starters are in [`./examples`](./examples) and on the [example apps](https://trpc.io/docs/example-apps) page.\n\n**👉 Read the full documentation on [trpc.io](https://trpc.io/docs). 👈**\n\n## Contributing\n\nRead the [Contributing Guidelines](./CONTRIBUTING.md) before opening an issue or PR; they cover the branching strategy and local setup. Questions are welcome on [Discord](https://trpc.io/discord).\n\n<a href=\"https://github.com/trpc/trpc/graphs/contributors\">\n  <p align=\"center\">\n    <img width=\"720\" src=\"https://contrib.rocks/image?repo=trpc/trpc\" alt=\"A table of avatars from the project's contributors\" />\n  </p>\n</a>\n\n## Sponsors\n\nIf you enjoy working with tRPC and want to support us, consider giving a token appreciation by [GitHub Sponsors](https://trpc.io/sponsor)!\n\n<!-- SPONSORS:LIST:START -->\n<!-- oxfmt-ignore-start -->\n<!-- markdownlint-disable -->\n\n<p align=\"center\">\n  <a href=\"https://trpc.io/sponsor#sponsors\"><img src=\"https://trpc.io/og/_/sponsor-cloud.png\" width=\"600\" alt=\"tRPC's sponsors, each drawn bigger the more they've given\"/></a>\n</p>\n\n### Silver partners\n\n<table>\n  <tr>\n   <td align=\"center\"><a href=\"https://www.coderabbit.ai/?utm_source=github&amp;utm_medium=referral&amp;ref=trpc&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/132028505?v=4&amp;s=300\" width=\"150\" alt=\"CodeRabbit\"/><br />CodeRabbit</a></td>\n   <td align=\"center\"><a href=\"https://greptile.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/140149887?v=4&amp;s=300\" width=\"150\" alt=\"Greptile\"/><br />Greptile</a></td>\n   <td align=\"center\"><a href=\"https://serpapi.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://github.com/serpapi.png?s=300\" width=\"150\" alt=\"SerpApi\"/><br />SerpApi</a></td>\n  </tr>\n</table>\n\n### Backers\n\n<table>\n  <tr>\n   <td align=\"center\"><a href=\"https://unkey.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/138932600?v=4&amp;s=200\" width=\"100\" alt=\"Unkey\"/><br />Unkey</a></td>\n   <td align=\"center\"><a href=\"https://github.com/hidrb\"><img src=\"https://avatars.githubusercontent.com/u/77294655?v=4&amp;s=200\" width=\"100\" alt=\"Dr. B\"/><br />Dr. B</a></td>\n   <td align=\"center\"><a href=\"https://github.com/ryanmagoon\"><img src=\"https://avatars.githubusercontent.com/u/5327290?v=4&amp;s=200\" width=\"100\" alt=\"Ryan Magoon\"/><br />Ryan Magoon</a></td>\n   <td align=\"center\"><a href=\"https://proxidize.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/70805857?v=4&amp;s=200\" width=\"100\" alt=\"Proxidize\"/><br />Proxidize</a></td>\n   <td align=\"center\"><a href=\"https://liminity.se/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/179804668?v=4&amp;s=200\" width=\"100\" alt=\"Liminity AB\"/><br />Liminity AB</a></td>\n   <td align=\"center\"><a href=\"https://bestkru.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/159320286?v=4&amp;s=200\" width=\"100\" alt=\"BestKru\"/><br />BestKru</a></td>\n  </tr>\n  <tr>\n   <td align=\"center\"><a href=\"https://maxgreenwald.me/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/2615374?u=4c1402dd1e4e8ff7514f2e300adfe9b75ae76e85&amp;v=4&amp;s=200\" width=\"100\" alt=\"Max Greenwald\"/><br />Max Greenwald</a></td>\n   <td align=\"center\"><a href=\"https://github.com/dmaykov\"><img src=\"https://avatars.githubusercontent.com/u/6147048?u=8ae662ac99e91917062164de0d9404002b99cf2e&amp;v=4&amp;s=200\" width=\"100\" alt=\"Dmitry Maykov\"/><br />Dmitry Maykov</a></td>\n   <td align=\"center\"><a href=\"https://chrisbradley.dev/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/11767079?u=e64f67faffd350af19aa896ff89a0708829e9a2a&amp;v=4&amp;s=200\" width=\"100\" alt=\"Chris Bradley\"/><br />Chris Bradley</a></td>\n   <td align=\"center\"><a href=\"https://www.fanvue.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/72873652?v=4&amp;s=200\" width=\"100\" alt=\"fanvue\"/><br />fanvue</a></td>\n   <td align=\"center\"><a href=\"https://aerius.se/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/107723282?u=2639caa14ce293a0b6202c5766a40bb99ac9697e&amp;v=4&amp;s=200\" width=\"100\" alt=\"Aerius Ventilation AB\"/><br />Aerius Ventilation AB</a></td>\n   <td align=\"center\"><a href=\"https://automatio.ai/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/1984909?u=b7bf5bc40ed49df3c22f69d2da7b8d78709c49ed&amp;v=4&amp;s=200\" width=\"100\" alt=\"Stefan Smiljkovic\"/><br />Stefan Smiljkovic</a></td>\n  </tr>\n  <tr>\n   <td align=\"center\"><a href=\"https://iamkhan.io/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/6490268?u=59a369dc23fca0ed9943e5f020ff27ca968704d9&amp;v=4&amp;s=200\" width=\"100\" alt=\"Kalle\"/><br />Kalle</a></td>\n   <td align=\"center\"><a href=\"https://drizzle.team/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/108468352?v=4&amp;s=200\" width=\"100\" alt=\"Drizzle Team\"/><br />Drizzle Team</a></td>\n   <td align=\"center\"><a href=\"https://www.spencermckenney.com/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/15722950?u=e9b60ab93918fb2352b6357571cd67b9004d91e6&amp;v=4&amp;s=200\" width=\"100\" alt=\"Spencer McKenney\"/><br />Spencer McKenney</a></td>\n   <td align=\"center\"><a href=\"https://github.com/infodusha\"><img src=\"https://avatars.githubusercontent.com/u/5677047?u=d503fccc70c9a66524639691b62853994335af0b&amp;v=4&amp;s=200\" width=\"100\" alt=\"Andrei Karushev\"/><br />Andrei Karushev</a></td>\n   <td align=\"center\"><a href=\"https://www.venue.ink/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://images.opencollective.com/venue-ink/49dbae6/logo.png?height=200\" width=\"100\" alt=\"Venue.ink\"/><br />Venue.ink</a></td>\n   <td align=\"center\"><a href=\"https://usevault.app/?ref=trpc&amp;utm_source=github&amp;utm_medium=referral&amp;utm_campaign=trpc\"><img src=\"https://avatars.githubusercontent.com/u/203708130?v=4&amp;s=200\" width=\"100\" alt=\"Vault\"/><br />Vault</a></td>\n  </tr>\n</table>\n\n<!-- markdownlint-restore -->\n<!-- oxfmt-ignore-end -->\n\n<!-- SPONSORS:LIST:END -->\n",
+        "truncated": false
+      },
+      "contributing": {
+        "path": "CONTRIBUTING.md",
+        "text": "# Contributing\n\nSo excited to have you here! If you want **any** guidance whatsoever with contributing to tRPC, don't hesitate to reach out on [Discord](https://trpc.io/discord)!\n\n## Development workflow\n\nWe use [pnpm](https://pnpm.io) as our package manager, so make sure to [install](https://pnpm.io/installation) it first.\n\n```bash\ngit clone git@github.com:trpc/trpc.git\ncd trpc\npnpm install\npnpm build\n```\n\n### Get it running\n\n**Terminal 1:**\n\n```bash\n# in project root directory\npnpm dev\n```\n\nThis will start a watcher in parallel which builds all `packages/*` on any file change.\n\n**Terminal 2:**\n\nIn another terminal, you can for instance navigate to `examples/next-prisma-starter` and run `pnpm dev` & it will update whenever code is changed in the packages.\n\n### Testing\n\nOpen one terminal and run:\n\n```bash\npnpm dev\n```\n\nIn a second terminal, you can run the tests in watch mode using\n\n```bash\npnpm test\n\n# example if you want to test a specific test file:\npnpm test react\n\n# run only a regression test while fixing a bug\npnpm test 3085\n```\n\nTest are mainly coalesced in [./packages/tests](./packages/tests); we import the different libs from here, this makes it easier for us to do integration testing.\n\n### Linting\n\n```bash\npnpm lint-fix\n```\n\n### Troubleshooting\n\nIf you get any cryptic errors you can usually get past them by doing `pnpm clean && pnpm install`; if this doesn't work, feel free to open an issue.\n\n### Contributing to the documentation\n\nSee [`/www/README.md`](./www/README.md) for the documentation on how to contribute to the website.\n\n## Project overview\n\nThis project is a monorepo of packages with well-defined purposes. All of the following are packages are located in the [packages/\\*](packages/) directory.\n\n### `@trpc/server`\n\nThis package contains the core and server-side functionality. If something is shared between the client and server, it should be here.\n\n#### Building a Router\n\nThis is where tRPC has the most interaction with users, so it should be treated with a great deal of importance. We care about offering a simple, intuitive API in which the HTTP layer disappears for the user. Here the user's entrypoint is [`initTRPC`](packages/server/src/unstable-core-do-not-import/initTRPC.ts) where root configuration such as a [data transformer](https://trpc.io/docs/data-transformers) is set and factory functions for router, procedure, middleware, etc. creation are returned.\n\nThe most complex types are also in this area because we must keep track of the context, meta, middleware, and each procedure and its inputs and outputs. If you are ever struggling to understand a type, feel free to ask for help on [Discord](https://trpc.io/discord).\n\n#### Handling a Request and Forming a Response\n\nThe core implementation for HTTP handling is contained in [`resolveResponse`](packages/server/src/unstable-core-do-not-import/http/resolveResponse.ts) where [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request)s are handled and a [`Response`-object](https://developer.mozilla.org/en-US/docs/Web/API/Response) is created. This function deals with handling different methods (`query` and `mutation` have different specs), batching, streaming, etc. so it is an excellent place to get an overview of the complete process of handling a request and forming a response. If you want to learn more about the specification that we implement, read [this docs page](https://trpc.io/docs/rpc).\n\n#### Adapting Requests and Responses\n\nAdapters are what connect our framework-agnostic HTTP handling into a server response. We offer official adapters for some popular frameworks, although adapters can also be third-party. Adapters \"adapt\" their framework's request object into a common format and the object response from `resolveResponse` into their framework-specific responses. This keeps tRPC framework-agnostic, an important principle that allows it to be used in any environment.\n\n### `@trpc/client`\n\nThis is where we use the router types to build a typesafe _vanilla_ client that makes requests to a tRPC API. Client packages (`@trpc/client`, `@trpc/react-query`) infer types from the server using the `Router` generic. In this package, users pass it to `createTRPCClient`.\n\n#### Proxy API\n\nIn our client packages, we use [proxies](https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Proxy) to offer the most intuitive API for users. They simply type the path of the procedure that they created in their `Router` and it is called as transparently as a regular function, enabling TypeScript features like jump to definition and easy refactors.\n\n#### Links\n\nThe client is extensible via a \"link\" architecture. Links handle the parts of a request's lifecycle and hook into them using our observable implementation. By default, we make fetch requests using `httpBatchLink`, but we offer other useful official links, such as one for WebSockets, and links can also be third-party.\n\n### `@trpc/react-query`\n\nHere we build on top of React Query, using `@trpc/client` to create fetchers. Working similarly to `@trpc/client`, we wrap all React Query functions to make them typesafe, inferring them from the `Router` generic that users pass to `createReactQueryHooks`. Additionally, it includes some functionality needed for SSR.\n\nWe also use proxies here to provide a similar API to `@trpc/client`.\n\n#### React Query vs. tRPC Domain\n\nSometimes it can be confusing to determine if an issue or feature is React Query or tRPC's responsibility. React Query is the library that tRPC builds on top of to gain features like query caching in a way that is familiar to many users. tRPC can be thought of as nothing more than a light wrapper over it, only changing it by adding types for the user's tRPC API and automatically providing a key and fetcher. However this does get more complicated if you factor in SSR.\n\n### `@trpc/next`\n\nThis is where SSR magic for Next.js happens. If SSR is enabled in the config, all `@trpc/react-query` queries are fetched on the server using a prepass render of the component tree. We wrap [`getInitialProps`](https://nextjs.org/docs/api-reference/data-fetching/get-initial-props) to hook into the response process and perform a prepass render of the app. This package is subject to change in the future as Next.js improves their page and routing system.\n",
+        "truncated": false
+      },
+      "prTemplate": {
+        "path": ".github/PULL_REQUEST_TEMPLATE.md",
+        "text": "<!--\nWrite plainly, as Orwell would:\n- Use short, common words. Cut any word you can.\n- Prefer active voice. Avoid jargon and stock phrases.\n- Use bullet points, not paragraphs.\nKeep it under 200 words, not counting code blocks and links. Put detail in code comments, commit messages or docs. See AGENTS.md.\nKeep credits: `Co-authored-by:` lines, contributor credit and AI disclosures. Drop thank-you notes and review history.\n-->\n\n## Why\n\n<!--\nThe problem, in a line or two.\nThen each closing keyword on its own bullet, never several issues on one line:\n- Closes #123\n-->\n\n## What\n\n<!--\nUp to five bullets on what changes, not a file-by-file list.\nIf the public API changes, show it in a short code block: before and after, or a usage example.\n-->\n\n## Links\n\n<!--\nOne bullet per docs page or example route this changes, linking this PR's Vercel preview, never trpc.io: `[Page › Section](<preview URL>/docs/<path>#<anchor>): what changed`.\nThe preview URL comes from the branch name, so you can write it before Vercel builds: run `pnpm preview-urls` on the branch (or `pnpm preview-urls <branch> [fork-owner]`) and use its `www` line for docs. Write the links when you open the PR, not \"pending\" or \"to follow\". `www/v11/docs/<path>.md` is at `/docs/<path>`.\nIf a project builds no preview, say so and link the page's file in this PR's diff instead.\nWrite \"None\" if no page or route changes.\n-->\n\n## Alternatives considered\n\n<!-- One line each: another way to solve this, such as what oRPC does, and why it lost. Write \"None\" if there was only one sensible way. -->\n\n## Testing\n\n<!-- The regression check: the test that fails without this change, in one line. Or how you checked it by hand. Don't list every test you ran; CI shows that. -->\n\n## AI model\n\n<!-- The AI model that wrote or helped with this change, with its effort level if it has one: \"Claude Opus 5.5 High\". Write \"None\" if you used none. -->\n",
+        "truncated": false
+      },
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".agents",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/NOTICE-pstack.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/pr-agent-callout",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/pr-agent-callout/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/pr-agent-callout/callout.sh",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/principle-boundary-discipline",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/principle-boundary-discipline/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/principle-encode-lessons-in-structure",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/principle-encode-lessons-in-structure/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/principle-type-system-discipline",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/principle-type-system-discipline/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/tdd",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/tdd/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/trpc-conventions",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/trpc-conventions/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/typescript-best-practices",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/typescript-best-practices/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".agents/skills/typescript-best-practices/references",
+      "type": "dir"
+    },
+    {
+      "path": ".agents/skills/typescript-best-practices/references/patterns.md",
+      "type": "file"
+    },
+    {
+      "path": ".claude",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills/pr-agent-callout",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/principle-boundary-discipline",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/principle-encode-lessons-in-structure",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/principle-type-system-discipline",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/tdd",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/trpc-conventions",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/typescript-best-practices",
+      "type": "file"
+    },
+    {
+      "path": ".coderabbit.yaml",
+      "type": "file"
+    },
+    {
+      "path": ".dockerignore",
+      "type": "file"
+    },
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/CODEOWNERS",
+      "type": "file"
+    },
+    {
+      "path": ".github/FUNDING.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/1.bug_report.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/2.feature_request.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/3.docs.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "type": "file"
+    },
+    {
+      "path": ".github/labeler.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/renovate.json",
+      "type": "file"
+    },
+    {
+      "path": ".github/setup",
+      "type": "dir"
+    },
+    {
+      "path": ".github/setup/action.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/agent-callout.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/codeql-analysis.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/dependabot-approve.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/labeler.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/lint.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/lock-issues.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/main.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/semantic-pr.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/sponsors.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/subtree.yml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".kodiak.toml",
+      "type": "file"
+    },
+    {
+      "path": ".nvmrc",
+      "type": "file"
+    },
+    {
+      "path": ".oxfmtrc.json",
+      "type": "file"
+    },
+    {
+      "path": ".oxlintrc.json",
+      "type": "file"
+    },
+    {
+      "path": ".superset",
+      "type": "dir"
+    },
+    {
+      "path": ".superset/config.json",
+      "type": "file"
+    },
+    {
+      "path": ".tool-versions",
+      "type": "file"
+    },
+    {
+      "path": ".ts-prunerc",
+      "type": "file"
+    },
+    {
+      "path": ".vscode",
+      "type": "dir"
+    },
+    {
+      "path": ".vscode/extensions.json",
+      "type": "file"
+    },
+    {
+      "path": ".vscode/settings.json",
+      "type": "file"
+    },
+    {
+      "path": "AGENTS.md",
+      "type": "file"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "SECURITY.md",
+      "type": "file"
+    },
+    {
+      "path": "codecov.yml",
+      "type": "file"
+    },
+    {
+      "path": "examples",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/.env",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/.gitignore",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/README.md",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/next.config.ts",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/package.json",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/playwright.config.ts",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/postcss.config.mjs",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components/client-ui.ts",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components/json-block.tsx",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components/latest-post.tsx",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components/link-item.tsx",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/_components/page-header.tsx",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/auth",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/auth/[...nextauth]",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/auth/[...nextauth]/route.ts",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/trpc",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/trpc/[trpc]",
+      "type": "dir"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/trpc/[trpc]/route.ts",
+      "type": "file"
+    },
+    {
+      "path": "examples/.experimental/next-app-dir/src/app/api/trpc/revalidate",
+      "type": "dir"
+    }
+  ]
+}

@@ -1,0 +1,2439 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:32.754Z",
+    "meta": {
+      "owner": "shadcn-ui",
+      "repo": "ui",
+      "description": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
+      "stars": 130880,
+      "forks": 11100,
+      "openIssues": 732,
+      "openPullRequests": 1074,
+      "defaultBranch": "main",
+      "topics": [
+        "components",
+        "nextjs",
+        "radix-ui",
+        "react",
+        "tailwindcss",
+        "ui",
+        "shadcn",
+        "base-ui",
+        "laravel",
+        "tanstack",
+        "vite",
+        "react-aria",
+        "react-aria-components",
+        "ai",
+        "gen-ui",
+        "generative-ai",
+        "generative-ui"
+      ],
+      "homepageUrl": "https://ui.shadcn.com",
+      "primaryLanguage": "TypeScript",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 19791871,
+        "percent": 87
+      },
+      {
+        "name": "MDX",
+        "bytes": 2183528,
+        "percent": 9.6
+      },
+      {
+        "name": "CSS",
+        "bytes": 740746,
+        "percent": 3.3
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 27161,
+        "percent": 0.1
+      },
+      {
+        "name": "Astro",
+        "bytes": 1873,
+        "percent": 0
+      },
+      {
+        "name": "Dockerfile",
+        "bytes": 1200,
+        "percent": 0
+      },
+      {
+        "name": "Shell",
+        "bytes": 1021,
+        "percent": 0
+      },
+      {
+        "name": "HTML",
+        "bytes": 719,
+        "percent": 0
+      }
+    ],
+    "beginnerLabels": [
+      "good first issue",
+      "help wanted"
+    ],
+    "candidates": [
+      {
+        "number": 13015,
+        "title": "[bug]: ui-sdk styles: popup content lags behind its trigger while scrolling (duration-100 transitions its position)",
+        "body": "### Describe the bug\n\nIn the `ui-sdk-vega` style, the content classes of `SelectContent`, `PopoverContent`, `DropdownMenuContent` and `ComboboxContent` include `duration-100`. These templates are still current in the registry (for example `https://ui.shadcn.com/r/styles/ui-sdk-vega/popover.json`).\n\n`duration-100` sets `transition-duration: 100ms` (and `--tw-duration`). Nothing sets `transition-property`, so it stays at the CSS default, `all`. When UI SDK places the popup with its JavaScript fallback (`position: fixed` plus an inline `top`/`left` it updates on scroll), the browser animates every position change over 100 ms. While the page scrolls, the popup trails its trigger and catches up afterwards.\n\nMeasured on a bare page with only `@ui-sdk/react` 0.1.0-beta.24 and these classes: on a 160 px scroll, the Popover's inline `top` changed from 466px to 306px, but 22 ms later its visible top was still at 374px. Select behaves the same. I didn't measure Dropdown Menu or Combobox separately, but their content has the same classes.\n\nAdding `transition-none` next to `duration-100` fixes it. So does `transition-property: opacity, scale`. With `transition-none`, the `animate-in`/`animate-out` keyframes still run, because they use `animation`, not `transition`.\n\nRelated but separate: `SelectContent` defaults to `alignItemWithTrigger = true`. In that mode, UI SDK's press-drag-release gesture picks the item under the pointer when a press on the trigger is released after 200 ms or more, or after moving more than 4 px. The selected item sits right under the pointer, so a slow click picks the current value and the list closes, which reads as \"the Select won't open\". That is UI SDK working as designed, but it may be worth defaulting to `false` in the template.\n\n### Affected component/components\n\nSelect, Popover, Dropdown Menu, Combobox (ui-sdk-vega style)\n\n### How to reproduce\n\n1. In a project using the `ui-sdk-vega` style, run `npx shadcn@latest add popover select`.\n2. Put a Popover or Select on a page tall enough to scroll, and open it.\n3. Scroll with the mouse wheel. The popup lags behind its trigger and settles about 100 ms later.\n4. In DevTools, the content's computed `transition` is `all 0.1s`. Add `transition-none` to the content's `className` and the lag is gone.\n\n### Codesandbox/StackBlitz link\n\nhttps://stackblitz.com/edit/bxktrxjn\n\nOpen the Popover or the Select, then scroll. Tick \"Add transition-none\" and scroll again: the lag is gone.\n\n### System Info\n\n```bash\nshadcn 4.24.1, @ui-sdk/react and @ui-sdk/core 0.1.0-beta.24, React 19.3.0, Tailwind CSS 4.3.3, tw-animate-css 1.4.0, Chrome on macOS (also reproduced in headless Chrome 158)\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "sitefinitysteve",
+        "createdAt": "2026-12-05T20:52:59Z",
+        "updatedAt": "2026-12-17T15:52:22Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13015",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13016
+        ]
+      },
+      {
+        "number": 13222,
+        "title": "[bug]: ui-sdk NavigationMenu: the viewport keeps the first panel's width, so a wider panel opened next is cut off",
+        "body": "### Describe the bug\n\n`NavigationMenu`'s viewport keeps the width of the first panel opened. A wider panel opened after it is cut off at that width, and a narrower one sits in a box wider than itself.\n\nUI SDK's Navigation Menu page, under Styling, Contents in the Viewport: \"Place contents at the viewport's corner, with their own width: `position: absolute; top: 0; inset-inline-start: 0`, and a width like `400px` or `max-content`. Contents of different widths make the viewport resize as it switches.\" (`docs/components/navigation-menu.md` in `@ui-sdk/react` 0.1.0-beta.25)\n\nThe registry's `NavigationMenuContent` has `h-full w-auto`. In the viewport its computed `position` is `static` and its width is the viewport's.\n\nWith the page below, in a 1280 × 800 window:\n\n| Steps | Viewport width | Panel's list | Outside the viewport |\n| --- | --- | --- | --- |\n| Click Narrow | 278 px | 256 px | 0 |\n| Then click Wide | 278 px | 500 px | 232 px |\n| Reload, click Wide | 522 px | 500 px | 0 |\n| Then click Narrow | 522 px | 256 px | 0 |\n\nThe six `ui-sdk` styles in the registry have `h-full w-auto` on `NavigationMenuContent`. I measured `ui-sdk-luma` only.\n\n### Affected component/components\n\nNavigation Menu (`ui-sdk` styles)\n\n### How to reproduce\n\n1. In a project on the `ui-sdk-luma` style, run `npx shadcn@latest add navigation-menu`.\n2. Render this page:\n\n```tsx\nimport {\n  NavigationMenu,\n  NavigationMenuContent,\n  NavigationMenuItem,\n  NavigationMenuLink,\n  NavigationMenuList,\n  NavigationMenuTrigger,\n} from \"@/components/ui/navigation-menu\"\n\nconst links = (count: number) =>\n  Array.from({ length: count }, (_, i) => `Link ${i + 1}`)\n\nexport default function Page() {\n  return (\n    <NavigationMenu aria-label=\"Main\">\n      <NavigationMenuList>\n        <NavigationMenuItem>\n          <NavigationMenuTrigger>Narrow</NavigationMenuTrigger>\n          <NavigationMenuContent>\n            <ul className=\"grid w-64 gap-1\">\n              {links(3).map((label) => (\n                <li key={label}>\n                  <NavigationMenuLink href=\"#\">{label}</NavigationMenuLink>\n                </li>\n              ))}\n            </ul>\n          </NavigationMenuContent>\n        </NavigationMenuItem>\n        <NavigationMenuItem>\n          <NavigationMenuTrigger>Wide</NavigationMenuTrigger>\n          <NavigationMenuContent>\n            <ul className=\"grid w-[500px] grid-cols-2 gap-1\">\n              {links(6).map((label) => (\n                <li key={label}>\n                  <NavigationMenuLink href=\"#\">{label}</NavigationMenuLink>\n                </li>\n              ))}\n            </ul>\n          </NavigationMenuContent>\n        </NavigationMenuItem>\n      </NavigationMenuList>\n    </NavigationMenu>\n  )\n}\n```\n\n3. Click Narrow, then click Wide: the Wide panel shows its first column (Link 1, 3 and 5) and the first letter of the second.\n4. Reload, click Wide, then click Narrow: the Narrow panel sits in a box almost twice its width.\n\n### Codesandbox/StackBlitz link\n\nNone: the page above is the whole reproduction.\n\n### System Info\n\n```bash\nshadcn 4.24.1, ui-sdk-luma items from the registry on 2026-12-17\n@ui-sdk/react and @ui-sdk/core 0.1.0-beta.25 (newest), React 19.3.0\nTailwind CSS 4.3.3, tw-animate-css 1.4.0\nChrome 156, headless, macOS. Safari and Firefox not tried.\nMeasured twice, same widths both times.\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "lucien-loua",
+        "createdAt": "2026-12-17T15:52:21Z",
+        "updatedAt": "2026-12-17T15:52:21Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13222",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 13221,
+        "title": "[bug]: ui-sdk Toast: Toaster ignores side=\"top\" and align=\"start\", and align=\"center\" moves it half its width to the left",
+        "body": "### Describe the bug\n\n`Toaster` passes `side` and `align` to UI SDK's `ToastRegion`, but the toast doesn't show where they say:\n\n- `side=\"top\"`: the toast shows at the bottom.\n- `align=\"start\"`: the toast shows at the bottom right from `sm` up.\n- `align=\"center\"`: the toast shows half its width to the left of the bottom right corner from `sm` up. Below `sm`, the same shift puts its left part outside the window.\n\nUI SDK's Toast page says \"Set the region's `side` to `top` or `bottom`, and `align` to `start`, `center` or `end`.\" (Position), and lists \"The region sits on its side and alignment.\" under Tested Behavior (`docs/components/toast.md` in `@ui-sdk/react` 0.1.0-beta.25).\n\nWhere the toast lands with the page below:\n\n| `Toaster` props | 1280 × 800 window | 390 × 800 window |\n| --- | --- | --- |\n| none (`data-side=\"bottom\"`, `data-align=\"end\"`) | x 880–1264, 16 px from the bottom | x 16–374, 16 px from the bottom |\n| `align=\"start\"` | x 880–1264 | x 16–374 |\n| `align=\"center\"` | x 688–1072 | x −163–195 |\n| `side=\"top\"` | 16 px from the bottom | 16 px from the bottom |\n\nWith `align=\"center\"` the region's computed `translate` is `-50%`; with the other values it is `none`. UI SDK's `ToastRegion` without the registry's classes (only `width: 356px`) and with `align=\"center\"` sits at x 462–818 in the 1280 px window, centred.\n\nThe six `ui-sdk` styles in the registry (luma, vega, nova, maia, lyra, mira) have the same `ToastRegion` classes. I measured `ui-sdk-luma` only.\n\n### Affected component/components\n\nToast (`ui-sdk` styles)\n\n### How to reproduce\n\n1. In a project on the `ui-sdk-luma` style, run `npx shadcn@latest add toast`.\n2. Render this page:\n\n```tsx\nimport { Toaster, toast } from \"@/components/ui/toast\"\n\nexport default function Page() {\n  return (\n    <>\n      <button type=\"button\" onClick={() => toast(\"Event created\")}>\n        Create Event\n      </button>\n      <Toaster align=\"center\" />\n    </>\n  )\n}\n```\n\n3. In a 390 px wide window, press Create Event: the toast's left 163 px are outside the window.\n4. In a 1280 px wide window, press it again: the toast sits 192 px left of the bottom right corner, not centred.\n5. Change the `Toaster` to `align=\"start\"`, then to `side=\"top\"`, and press Create Event each time: the toast shows at the bottom right both times.\n\n### Codesandbox/StackBlitz link\n\nNone: the page above is the whole reproduction.\n\n### System Info\n\n```bash\nshadcn 4.24.1, ui-sdk-luma items from the registry on 2026-12-17\n@ui-sdk/react and @ui-sdk/core 0.1.0-beta.25 (newest), React 19.3.0\nTailwind CSS 4.3.3, tw-animate-css 1.4.0\nChrome 156, headless, macOS. Safari and Firefox not tried.\nMeasured twice, same positions both times.\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "lucien-loua",
+        "createdAt": "2026-12-17T15:52:19Z",
+        "updatedAt": "2026-12-17T15:52:19Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13221",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9185,
+        "title": "[bug]: Shadcn transform style, not transforming input-otp's containerClassName",
+        "body": "### Describe the bug\n\ncn-input-otp is not applying to containerClassName\n\nshould it apply?\n\n### Affected component/components\n\ninput-otp\n\n### How to reproduce\n\nclass in  .cn-input-otp\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\n.\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "mtergel",
+        "createdAt": "2025-12-23T07:55:41Z",
+        "updatedAt": "2026-12-17T11:06:38Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9185",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 13219,
+        "title": "[feat]: let a namespace point at a GitHub registry (owner/repo) and use its auth",
+        "body": "### Feature description\n\nGitHub registries (`owner/repo/item`) install from a private repository with the person's `gh` login, or `GH_TOKEN` in CI. Namespaces (`@acme/item`) give short, stable addresses, but a namespace only takes a URL template, so it can't front a GitHub registry. To get both a short address and a private registry today, a team has to build and host the registry, and give every app a token through an environment variable.\n\nProposal: let a namespace's value be a GitHub registry source.\n\n```json\n{\n  \"registries\": {\n    \"@acme\": \"acme/ui\"\n  }\n}\n```\n\n`@acme/button` would then resolve as `acme/ui/button`: the same auth (`gh`, then `GH_TOKEN`/`GITHUB_TOKEN`), the same reading of the unbuilt `registry.json`, and the same ref handling, with a default ref in the value (`\"acme/ui#v1.2.0\"`) and a ref on the item (`@acme/button#v1.3.0`) taking precedence. Items in that registry could then name each other as `@acme/<item>` in `registryDependencies`, instead of the full `owner/repo/item`.\n\nIt shouldn't clash with anything: a registry value must contain `{name}` today, so `owner/repo` is rejected, and `resolveGitHubRegistrySource` already parses that form (for `search`).\n\n### Affected component/components\n\nCLI: `init`, `add`, `view`, `search`; the `registries` config.\n\n### Additional context\n\nRead on `main` at a934a52 (4.24.1): a namespaced item resolves to the `namespace` scheme and is fetched as a URL (`registry/address.ts`, `registry/builder.ts`); only the `github` scheme reaches the `gh`/token auth (`registry/github-auth.ts`). A namespace's headers take literal values and `${VAR}` from the environment, so they can't use the `gh` login.\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues and PRs\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "simonsegatin",
+        "createdAt": "2026-12-17T10:32:33Z",
+        "updatedAt": "2026-12-17T10:32:33Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13219",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9108,
+        "title": "[bug]: Base ui select with large items keeps moving",
+        "body": "### Describe the bug\n\nwhen you try to use the select (base ui) with large number of options and try to go to the end of the list the whole select content keeps on moving. The bug is clearly visible on the [shadcn Create](https://ui.shadcn.com/create?item=select-example&base=base) also. The video is attached below:\nhttps://github.com/user-attachments/assets/ad5d7813-1d56-45dc-9b5c-a952b83ddd43\n\n### Affected component/components\n\nSelect\n\n### How to reproduce\n\n1. Go to [shadcn create](https://ui.shadcn.com/create?item=select-example&base=base)\n2. Select Base UI as component library\n3. Go to select component preview\n4. Click on large list select\n5. Try to click on the arrow on the bottom to go the last value\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nOs: Mac Os\nBrowser: Brave\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "saimarshadsaim31",
+        "createdAt": "2025-12-16T15:20:11Z",
+        "updatedAt": "2026-12-16T23:42:41Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9108",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9112
+        ]
+      },
+      {
+        "number": 9097,
+        "title": "[bug]: Font selector dropdown lacks visual scroll indicators",
+        "body": "### Describe the bug\n\nThe font selector dropdown in `shadcn/create` lacks visual affordances to indicate scrollability, creating a discoverability issue where users may not realize additional font options exist beyond the initially visible items.\n\n**Current behavior:** The dropdown appears as a static list with no scrollbar, gradient fade, or other visual cues suggesting more content is available.\n\n**Impact:** Users unfamiliar with the interface may incorrectly assume the visible fonts represent the complete set of options.\n\n## Proposed Solution\n\nAdd one or more visual scroll indicators:\n- **Scrollbar** (primary recommendation): Always visible or appears on hover\n- **Gradient fade**: Bottom fade-out effect indicating more content below\n- **Chevron/arrow indicator**: Positioned at the bottom of the visible area\n- **Combination approach**: Gradient + scrollbar for maximum clarity\n\n### Affected component/components\n\nNone\n\n### How to reproduce\n\n1. Navigate to [`shadcn/create`](https://ui.shadcn.com/create) interface\n2. Click to open the font selector dropdown\n3. Observe the dropdown list - no visual scroll indicators are present\n4. Scroll within the dropdown to discover additional fonts\n5. **Expected**: Visual indication of scrollability (scrollbar, gradient, or chevron)\n6. **Actual**: No scroll affordances visible; scrolling only discoverable by accident\n\n<img width=\"510\" height=\"404\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/8d7ea6ec-f0dd-4b0d-b203-d95159593118\" />\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\nNo console errors. This is a UX/visual design issue rather than a functional error.\n```\n\n### System Info\n\n```bash\n- Browser: Chrome (latest version)\n- OS: Windows 11\n- shadcn-ui version: [latest]\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 5,
+        "authorLogin": "ufraaan",
+        "createdAt": "2025-12-16T08:22:28Z",
+        "updatedAt": "2026-12-16T23:42:39Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9097",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9062,
+        "title": "[bug]:",
+        "body": "### Describe the bug\n\nCan solve this I can't initialize the Mono repo with bun I gettting err  even the I don't have  File exist as it said \n\nPS C:\\Users\\saima\\OneDrive\\Desktop> bunx --bun shadcn@latest init\n√ The path C:\\Users\\saima\\OneDrive\\Desktop does not contain a package.json file.\n  Would you like to start a new project? » Next.js (Monorepo)\n√ What is your project named? ... kkkk\n✖ Something went wrong creating a new Next.js monorepo.\n\nSomething went wrong. Please check the error below for more details.\nIf the problem persists, please open an issue on GitHub.\n\nEEXIST: file already exists, mkdir 'C:\\Users\\saima\\OneDrive\\Desktop'\n\nPS C:\\Users\\saima\\OneDrive\\Desktop> bun x --bun shadcn@latest init\n√ The path C:\\Users\\saima\\OneDrive\\Desktop does not contain a package.json file.\n  Would you like to start a new project? » Next.js (Monorepo)\n√ What is your project named? ... kkkk\n✖ Something went wrong creating a new Next.js monorepo.\n\nSomething went wrong. Please check the error below for more details.\nIf the problem persists, please open an issue on GitHub.\n\nEEXIST: file already exists, mkdir 'C:\\Users\\saima\\OneDrive\\Desktop'\n\nPS C:\\Users\\saima\\OneDrive\\Desktop>\n\n\n### Affected component/components\n\nEntire Repo\n\n### How to reproduce\n\nclick on nextjs(monorepo) with bun \n\n\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nWindows 11\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "manideep1428",
+        "createdAt": "2025-12-14T08:30:47Z",
+        "updatedAt": "2026-12-16T23:42:36Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9062",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 7736,
+        "title": "[bug]: Components are exporting constants and functions causing Fast Refresh lint issue",
+        "body": "### Describe the bug\n\nI am raising this issue as the previous issue #1534 became stale.\n\nSome components, like the badge and the button, are exporting constants and maybe even functions. This causes ESLint to throw the following error\n`Fast refresh only works when a file only exports components. Use a new file to share constants or functions between components. (react-refresh/only-export-components)`\n\nAlthough the ESLint error can be silenced using the config, the issue with Fast Refresh will still remain.\n\n### Affected component/components\n\nButton, Badge, Navigation Menu and probably others\n\n### How to reproduce\n\n1. Create a new Vite based React project using the guide provided and add any of Button, Badge or Navigation Menu component.\n2. Either run ESLint or go to the component file in your ESLint compatible IDE to see the error.\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nWindows 11, Jetbrains Webstorm\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "SayakMukhopadhyay",
+        "createdAt": "2025-07-04T18:40:01Z",
+        "updatedAt": "2026-12-16T23:42:22Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/7736",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          11556
+        ]
+      },
+      {
+        "number": 13215,
+        "title": "Questionnaire: \"Maximum update depth exceeded\" under React Strict Mode in development (@shadcn/react 0.3.1)",
+        "body": "Any `Questionnaire` rendered in a Next.js app crashes in `next dev` with \"Maximum update depth exceeded\" — even a single item, with or without the root `items` prop. Reproduced on Next 16.4.5 and 16.4.6 (React 19.2.3 and 19.3.0). Production builds render it fine.\n\n**Versions:** `@shadcn/react` 0.3.1 (base-nova `questionnaire` at shadcn-ui/ui c666d3c), Next 16.4.5 / 16.4.6, React 19.2.3 / 19.3.0.\n\n**Repro** (in `next dev`):\n\n```tsx\n\"use client\"\nimport { Questionnaire, QuestionnaireChoice, QuestionnaireChoices, QuestionnaireItem, QuestionnaireTitle } from \"@/components/ui/questionnaire\"\n\nexport default function Page() {\n  return (\n    <Questionnaire>\n      <QuestionnaireItem name=\"focus\">\n        <QuestionnaireTitle>What should the agent work on?</QuestionnaireTitle>\n        <QuestionnaireChoices>\n          <QuestionnaireChoice value=\"docs\">Documentation</QuestionnaireChoice>\n          <QuestionnaireChoice value=\"tests\">Tests</QuestionnaireChoice>\n        </QuestionnaireChoices>\n      </QuestionnaireItem>\n    </Questionnaire>\n  )\n}\n```\n\n**Likely cause**\n- `useRender` composes a render element's refs with `composeRefs(props.ref, element.props.ref)`, which returns a new callback on every render, so React detaches and reattaches the ref each commit.\n- `useQuestionnaireChoice` passes a state setter (`setInputElement`) as that ref.\n- Making the composed ref stable removes that loop but exposes a second one: `registerItem` re-runs and updates state each render.\n\nUnder Strict Mode's double invocation, these updates never settle.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "matmac",
+        "createdAt": "2026-12-16T21:43:02Z",
+        "updatedAt": "2026-12-16T21:43:02Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13215",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 13214,
+        "title": "[bug]: Sheet animation direction is not reversed in RTL mode",
+        "body": "### Describe the bug\n\n### Bug Description\n\nThe Sheet component does not correctly reverse its slide-in animation when used in RTL (Right-to-Left) mode.\n\nBy default, when the Sheet opens in LTR mode, it slides in from the right side of the screen, which is the expected behavior.\n\nHowever, when using RTL mode, the Sheet appears on the left side of the screen, but its opening animation still moves from right to left instead of reversing the direction.\n\n### Expected Behavior\n\nThe Sheet animation should respect the document's text direction:\n\n- **LTR:** The Sheet should slide in from right to left.\n- **RTL:** The Sheet should slide in from left to right.\n\nThe closing animation should also follow the corresponding reverse direction.\n\n### Actual Behavior\n\nIn RTL mode, although the Sheet is positioned on the left side of the screen, its opening animation still uses the LTR animation direction (right to left).\n\n\n\n### Expected Result\n\nThe Sheet should slide in from the left side of the screen towards the right, respecting the RTL layout direction.\n\n### Actual Result\n\nThe Sheet still slides from right to left, as it does in LTR mode.\n\n### Affected component/components\n\nSheet\n\n### How to reproduce\n\n1. Set the document direction to `rtl` (`<html dir=\"rtl\">`).\n2. Render the Sheet component using its default side.\n3. Open the Sheet.\n4. Observe the sliding animation.\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nLinux, Firefox\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 0,
+        "authorLogin": "tarikbenaouda",
+        "createdAt": "2026-12-16T21:11:01Z",
+        "updatedAt": "2026-12-16T21:11:01Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13214",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13217
+        ]
+      },
+      {
+        "number": 13205,
+        "title": "[bug]: Base UI ToggleGroup ignores ArrowUp/ArrowDown with orientation=\"vertical\"",
+        "body": "### Describe the bug\n\nIn the Base UI styles (`base-*`), `ToggleGroup` with `orientation=\"vertical\"` stacks its items vertically but keeps horizontal keyboard navigation: ↑/↓ do nothing, ←/→ move focus.\n\n`apps/v4/registry/bases/base/ui/toggle-group.tsx` destructures `orientation` and only sets it as `data-orientation`:\n\n```tsx\nfunction ToggleGroup({ orientation = \"horizontal\", ...props }) {\n  return (\n    <ToggleGroupPrimitive\n      data-orientation={orientation}\n      ...\n```\n\nSo Base UI's `ToggleGroup` never receives the prop and falls back to its default `\"horizontal\"`, which it passes to its composite root for arrow-key handling. The styling works, because the hand-set `data-orientation=\"vertical\"` matches the `data-vertical:` custom variant.\n\nA fix would be to pass the prop through instead (Base UI sets `data-orientation` from it itself):\n\n```diff\n-      data-orientation={orientation}\n+      orientation={orientation}\n```\n\nThe Radix bases have the same `data-orientation`-only pattern, but Radix's roving focus accepts both arrow axes when no orientation is given, so they aren't affected in practice.\n\n### Affected component/components\n\nToggleGroup (Base UI styles)\n\n### How to reproduce\n\n1. In a project using a Base UI style (e.g. `base-vega`), run `npx shadcn@latest add toggle-group`.\n2. Render:\n   ```tsx\n   <ToggleGroup orientation=\"vertical\">\n     <ToggleGroupItem value=\"a\">A</ToggleGroupItem>\n     <ToggleGroupItem value=\"b\">B</ToggleGroupItem>\n   </ToggleGroup>\n   ```\n3. Tab to \"A\" and press ↓: focus stays on \"A\".\n4. Press →: focus moves to \"B\".\n\nThe same steps as a Testing Library test pass on the current registry version (↓ keeps focus on \"A\", → moves it to \"B\").\n\n### Codesandbox/StackBlitz link\n\nNone; the snippet above is the full reproduction.\n\n### Logs\n\n```bash\nNo errors are logged.\n```\n\n### System Info\n\n```bash\nmacOS, Chrome\nshadcn 4.24.1, @base-ui/react 1.9.0, react 19.3.1, tailwindcss 4.3.3\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "madisvain",
+        "createdAt": "2026-12-16T18:08:43Z",
+        "updatedAt": "2026-12-16T18:08:43Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13205",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13210
+        ]
+      },
+      {
+        "number": 13200,
+        "title": "[bug]: Sidebar does not scroll when collapsed to icons",
+        "body": "### Describe the bug\n\nWith `collapsible=\"icon\"`, a collapsed Sidebar cannot be scrolled with the mouse wheel or by touch. When the list is taller than the window, the last items are out of reach. Only Tab gets to them. Expanded, the same list scrolls fine, and the docs describe `SidebarContent` as scrollable.\n\nThe cause is `group-data-[collapsible=icon]:overflow-hidden` on `SidebarContent`, which turns off both axes. Changing it to `overflow-x-hidden` fixes it:\n\n```diff\n- overflow-auto group-data-[collapsible=icon]:overflow-hidden\n+ overflow-auto group-data-[collapsible=icon]:overflow-x-hidden\n```\n\nMeasured with 30 items in a 1280x720 window, with the Sidebar collapsed:\n\n| Input | Now | With the change |\n| --- | --- | --- |\n| Mouse wheel | stays on items 1 to 22 | reaches item 30 |\n| Touch swipe | stays on items 1 to 22 | reaches item 30 |\n| Tab | reaches item 30 | reaches item 30 |\n\nI ran this on the `base` version. `radix`, `aria`, `ui-sdk` and `new-york-v4` have the same classes on `main`.\n\nOne thing to watch: `new-york-v4` does not hide its scrollbar like the newer styles do with `no-scrollbar`. With that class removed from the `base` version, a scrollbar that is always visible takes 15px of the 48px rail and cuts the icons, so `new-york-v4` would need to hide it too.\n\nRelated: #8594 proposed this same change and was closed by the stale bot, with no review. #12491 also mentions the problem, inside a larger feature request.\n\n### Affected component/components\n\nSidebar\n\n### How to reproduce\n\n1. Create a project and add the Sidebar:\n\n```bash\nnpx shadcn@latest init -t vite -b base -p nova -n repro --no-monorepo\ncd repro\nnpx shadcn@latest add sidebar\n```\n\n2. Replace `src/App.tsx` with:\n\n```tsx\nimport { HomeIcon } from \"lucide-react\"\nimport {\n  Sidebar,\n  SidebarContent,\n  SidebarGroup,\n  SidebarInset,\n  SidebarMenu,\n  SidebarMenuButton,\n  SidebarMenuItem,\n  SidebarProvider,\n  SidebarTrigger,\n} from \"@/components/ui/sidebar\"\nimport { TooltipProvider } from \"@/components/ui/tooltip\"\n\nconst items = Array.from({ length: 30 }, (_, index) => `Item ${index + 1}`)\n\nexport default function App() {\n  return (\n    <TooltipProvider>\n      <SidebarProvider>\n        <Sidebar collapsible=\"icon\">\n          <SidebarContent>\n            <SidebarGroup>\n              <SidebarMenu>\n                {items.map((item) => (\n                  <SidebarMenuItem key={item}>\n                    <SidebarMenuButton tooltip={item}>\n                      <HomeIcon />\n                      <span>{item}</span>\n                    </SidebarMenuButton>\n                  </SidebarMenuItem>\n                ))}\n              </SidebarMenu>\n            </SidebarGroup>\n          </SidebarContent>\n        </Sidebar>\n        <SidebarInset>\n          <SidebarTrigger />\n        </SidebarInset>\n      </SidebarProvider>\n    </TooltipProvider>\n  )\n}\n```\n\n3. Run `npm run dev` in a window about 720px tall.\n4. Scroll over the Sidebar. It reaches Item 30.\n5. Scroll back to the top, collapse it with the trigger and scroll over the icons. It stays on the first 22 items.\n\n### Codesandbox/StackBlitz link\n\nNo link. The commands and the full src/App.tsx are in the steps above.\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nmacOS 26.5.2\nChromium 159\nshadcn 4.24.1\n@base-ui/react 1.9.0\nreact 19.3.1\ntailwindcss 4.3.5\nvite 8.4.4\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "guidominguesnk",
+        "createdAt": "2026-12-16T15:09:58Z",
+        "updatedAt": "2026-12-16T17:09:50Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13200",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13204,
+          13206
+        ]
+      },
+      {
+        "number": 13202,
+        "title": "[bug]: SidebarRail and Carousel stop working when you pass a handler",
+        "body": "### Describe the bug\n\n`SidebarRail`, `CarouselPrevious` and `CarouselNext` stop doing their job when they receive an `onClick`. Your handler runs, but the Sidebar does not toggle and the slide does not change. The same happens to the arrow keys when `Carousel` receives an `onKeyDownCapture`.\n\nThis gets in the way of common cases, like tracking a click or stopping an autoplay. Passing `undefined` breaks them too, as in `onClick={enabled ? track : undefined}`.\n\nThe cause is `{...props}` coming after the component's own handler, so the one you pass replaces it. `SidebarTrigger`, in the same file as `SidebarRail`, already calls both:\n\n```tsx\nonClick={(event) => {\n  onClick?.(event)\n  toggleSidebar()\n}}\n```\n\nI tried the same pattern on the four components, and both handlers run:\n\n| Action, with a handler passed | Now | With the change |\n| --- | --- | --- |\n| Click `SidebarTrigger` | toggles the Sidebar | not changed |\n| Click `SidebarRail` | nothing happens | toggles the Sidebar |\n| Click `CarouselNext` | nothing happens | goes to the next slide |\n| Click `CarouselPrevious` | nothing happens | goes to the previous slide |\n| Press ArrowRight in `Carousel` | nothing happens | goes to the next slide |\n\nI ran this on the `base` version. On `main`, `radix` and `new-york-v4` have the same code. `aria` does too, with `onPress` on the Carousel buttons. In `ui-sdk`, only `SidebarRail` has it.\n\n### Affected component/components\n\nSidebar, Carousel\n\n### How to reproduce\n\n1. Create a project and add the components:\n\n```bash\nnpx shadcn@latest init -t vite -b base -p nova -n repro --no-monorepo\ncd repro\nnpx shadcn@latest add sidebar carousel\n```\n\n2. Replace `src/App.tsx` with:\n\n```tsx\nimport {\n  Carousel,\n  CarouselContent,\n  CarouselItem,\n  CarouselNext,\n  CarouselPrevious,\n} from \"@/components/ui/carousel\"\nimport {\n  Sidebar,\n  SidebarContent,\n  SidebarInset,\n  SidebarProvider,\n  SidebarRail,\n  SidebarTrigger,\n} from \"@/components/ui/sidebar\"\n\nexport default function App() {\n  return (\n    <SidebarProvider>\n      <Sidebar collapsible=\"icon\">\n        <SidebarContent />\n        <SidebarRail onClick={() => console.log(\"rail\")} />\n      </Sidebar>\n      <SidebarInset>\n        <SidebarTrigger onClick={() => console.log(\"trigger\")} />\n        <Carousel\n          className=\"mx-20 mt-8 w-64\"\n          onKeyDownCapture={() => console.log(\"key\")}\n        >\n          <CarouselContent>\n            {[1, 2, 3].map((slide) => (\n              <CarouselItem key={slide}>Slide {slide}</CarouselItem>\n            ))}\n          </CarouselContent>\n          <CarouselPrevious onClick={() => console.log(\"previous\")} />\n          <CarouselNext onClick={() => console.log(\"next\")} />\n        </Carousel>\n      </SidebarInset>\n    </SidebarProvider>\n  )\n}\n```\n\n3. Run `npm run dev` and open the browser console.\n4. Click the trigger. It logs `trigger` and the Sidebar collapses.\n5. Click the rail, the thin strip on the edge of the Sidebar. It logs `rail`, and the Sidebar stays collapsed.\n6. Click the next button of the Carousel. It logs `next`, and Slide 1 stays.\n7. With that button focused, press ArrowRight. It logs `key`, and Slide 1 stays.\n8. Remove the four handlers from `SidebarRail`, `Carousel`, `CarouselPrevious` and `CarouselNext`, and repeat steps 5 to 7. The rail toggles the Sidebar and the slide changes.\n\n### Codesandbox/StackBlitz link\n\nNo link. The commands and the full src/App.tsx are in the steps above.\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nmacOS 26.5.2\nChromium 159\nshadcn 4.24.1\n@base-ui/react 1.9.0\nreact 19.3.1\ntailwindcss 4.3.5\nvite 8.4.4\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "guidominguesnk",
+        "createdAt": "2026-12-16T16:13:41Z",
+        "updatedAt": "2026-12-16T16:19:53Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13202",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13203,
+          13208
+        ]
+      },
+      {
+        "number": 12549,
+        "title": "[bug]: MessageScroller: Space/arrow keys typed in an input inside the viewport release follow mode",
+        "body": "### Describe the bug\n\nThe viewport's `onKeyDown` treats every bubbling scroll key (Space, arrows, Home, End, PageUp, PageDown) as reader scroll intent, including keys typed into an editable element inside the transcript. If a chat renders an input in a message, for example a free-text answer field in a question card, typing a space while the reply streams switches the scroller to `free-scrolling`. Auto-follow stops, and new output grows below the visible area.\n\nThe cause, as we read it: [`components.tsx#L172-L192`](https://github.com/shadcn-ui/ui/blob/b8d7baa15b1dca5716f13153e63795fc3d741f6b/packages/react/src/message-scroller/components.tsx#L172-L192) (main at b8d7baa) calls `userScrollIntent` for those keys without checking whether `event.target` is editable (`input`, `textarea`, `[contenteditable]`, `role=\"textbox\"`). A Space typed into a text field doesn't scroll the viewport, so it shouldn't count as intent.\n\n### Affected component/components\n\nMessageScroller (`@shadcn/react` 0.3.1)\n\n### How to reproduce\n\n1. Render `MessageScrollerProvider autoScroll` with a message that contains an `<input>`.\n2. Stream text deltas, about one every 60 ms, so the viewport follows the live edge.\n3. Focus the input and press Space.\n4. Measured: about 310 px of new output is left below the visible area (`scrollTop` 2879 of max 3155) as more deltas arrive. The control run, which focuses the same input without pressing Space, stays at the bottom (3132 of 3132).\n\n### Suggested fix\n\nSkip `userScrollIntent` in the viewport's key handler when the event target is an editable element (or `event.defaultPrevented`), as browsers do when they decide whether Space scrolls the page.\n\n### System Info\n\n```bash\nEdge 150, Windows 11; @shadcn/react 0.3.1 (latest on npm), React 19\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues (related but different: #12278, scrollbar drag)",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "hipur",
+        "createdAt": "2026-10-31T12:39:23Z",
+        "updatedAt": "2026-12-16T13:06:08Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/12549",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12559
+        ]
+      },
+      {
+        "number": 13188,
+        "title": "[bug]: ui-sdk Slider: a plain-number value renders a second thumb, and keyboard focus shows no ring",
+        "body": "### Describe the bug\n\nTwo bugs in the `ui-sdk` Slider:\n\n1. **A plain-number value renders a second thumb.** UI SDK's Slider takes a plain number for one thumb. The wrapper counts thumbs from array values only (`Array.isArray(value) ? value : Array.isArray(defaultValue) ? defaultValue : [min, max]`), so `defaultValue={40}` renders two thumbs.\n2. **Keyboard focus shows no ring.** UI SDK focuses the range input inside the thumb, so `.cn-slider-thumb`'s `focus-visible:ring-3` never matches, and Tab shows no ring. `has-focus-visible:ring-3` on the thumb shows it, for keyboard focus only.\n\n### Affected component/components\n\nSlider (`ui-sdk` base)\n\n### How to reproduce\n\n1. Render `<Slider defaultValue={40} />`. Two thumbs show, named \"lower\" and \"upper\".\n2. Press Tab to the slider. The thumb shows no ring; `getComputedStyle(thumb).boxShadow` is `none`.\n\n### Codesandbox/StackBlitz link\n\nNo sandbox; the code above is the whole reproduction.\n\n### Logs\n\n_No response_\n\n### System Info\n\n```bash\nmacOS, Chromium 159, React 19.2.8, @ui-sdk/react 0.1.0-beta.25, style ui-sdk-nova as of 2026-12-15\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "LukeStorry",
+        "createdAt": "2026-12-15T17:41:08Z",
+        "updatedAt": "2026-12-16T08:45:43Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13188",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13207
+        ]
+      },
+      {
+        "number": 13109,
+        "title": "[bug]: ui-sdk Button: a disabled button with focusableWhenDisabled looks and hovers like an enabled one",
+        "body": "### Describe the bug\n\nWith the `ui-sdk` base, a `Button` that is disabled with `focusableWhenDisabled` looks and behaves on hover like an enabled one.\n\nUI SDK documents `focusableWhenDisabled` for a disabled button that should stay in the tab order. Its docs give two cases: an async submit that keeps focus while it waits, and a disabled action that hosts a tooltip saying why. In that mode UI SDK sets `aria-disabled=\"true\"` and `data-disabled` instead of the native `disabled` attribute, and its Button docs say to \"use `data-disabled` to style an unavailable action\".\n\nThe `ui-sdk` `Button` only styles the native state:\n\n```\ndisabled:pointer-events-none disabled:opacity-50\n```\n\n`disabled:` is `:disabled`, which an `aria-disabled` button never matches. So the button keeps full opacity, keeps its hover styles (`hover:bg-primary/80` and the like) and gives no visual sign that it is unavailable, although presses do nothing.\n\nComputed style of such a button in Chromium, with `button.tsx` exactly as `shadcn add button` writes it (`ui-sdk-vega`, checked with `shadcn add button --diff`):\n\n```\n<button aria-disabled=\"true\" data-disabled=\"\" data-slot=\"button\">\nopacity: 1, pointer-events: auto\n```\n\nThe same button with plain `disabled` is at 50% opacity. Other `ui-sdk` parts already style the state through `data-disabled:` (for example `switch`, `slider`, `select`, `dropdown-menu` and `command` in `apps/v4/registry/bases/ui-sdk/ui/`), but `button` does not.\n\n### Affected component/components\n\nButton, `ui-sdk` base (`apps/v4/registry/bases/ui-sdk/ui/button.tsx`)\n\n### How to reproduce\n\n1. `npx shadcn@latest create -t vite -b ui-sdk -p vega`, then `npx shadcn@latest add button`.\n2. Render both buttons:\n\n   ```tsx\n   <Button disabled>Native disabled</Button>\n   <Button disabled focusableWhenDisabled>Focusable disabled</Button>\n   ```\n\n3. The first is dimmed. The second looks enabled and still shows its hover background, although pressing it does nothing.\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n_No response_\n\n### System Info\n\n```bash\nshadcn 4.24.1, @ui-sdk/react and @ui-sdk/core 0.1.0-beta.24, React 19.3.1\nshadcn-ui/ui main at c666d3cf9 (same classes in bases/ui-sdk/ui/button.tsx)\nChromium (Playwright, headless, macOS)\n```\n\n### Suggested fix\n\nStyle the state UI SDK documents, as the other `ui-sdk` parts do, for example `data-disabled:opacity-50` in `buttonVariants`. `data-disabled` is present in both modes, so it covers the native case too. Pointer events are better left on for the focusable case, since UI SDK documents hosting a tooltip on it. The hover styles would then need to skip `data-disabled`.\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "robertogonzalva",
+        "createdAt": "2026-12-10T13:38:22Z",
+        "updatedAt": "2026-12-16T07:47:27Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13109",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13125
+        ]
+      },
+      {
+        "number": 9092,
+        "title": "[Registry Directory]: twc-ui",
+        "body": "### Name\n\n@twc-ui\n\n### URL\n\nhttps://ui.twiceware.de/r/{name}\n\n### Homepage\n\nhttps://ui.twiceware.cloud\n\n### Description\n\nDRY-er, more accessible React Ariacomponents, optimized for[ Inertia.js with Laravel's Precognition feature build in.\n\n### Logo\n\n![Image](https://github.com/user-attachments/assets/040b0f02-2d06-4461-8a27-b7ec75baebb9)\n\n### Checklist\n\n- [x] The registry must be open source and publicly accessible.\n- [x] The registry must be a valid JSON file that conforms to the [registry schema](https://ui.shadcn.com/docs/registry/registry-json) specification.\n- [x] The `files` array, if present on your registry items, must NOT include a `content` property.\n- [x] I've attached a square SVG logo to this issue",
+        "labels": [
+          "stale?"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "dspangenberg",
+        "createdAt": "2025-12-15T19:14:59Z",
+        "updatedAt": "2026-12-15T23:42:46Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9092",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9079,
+        "title": "[feat]: add `-c / --configPath` arg for CLI",
+        "body": "### Feature description\n\nIMO any CLI tool reading configs should allow configurable naming for the file it reads. Not only is `components.json` a terrible name for what the CLI offers (we're not just instlaling components anymore), it also doesn't allow putting config files in a [`.config`](https://github.com/pi0/config-dir) directory.\n\n### Example\n\n```bash\nbunx shadcn -c .config/shadcn.json ...\n``` \n\n### Affected component/components\n\n_No response_\n\n### Additional Context\n\nAdditional details here...\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues and PRs",
+        "labels": [
+          "area: request",
+          "stale?"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "juliusmarminge",
+        "createdAt": "2025-12-15T05:16:14Z",
+        "updatedAt": "2026-12-15T23:42:44Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9079",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9080
+        ]
+      },
+      {
+        "number": 9046,
+        "title": "[bug]: calendar component can not pass ref",
+        "body": "### Describe the bug\n\nThe Base UI calendar component needs a forwarded ref, but the button component it returns doesn’t forward refs because it’s no longer a default button component.\n\n```\nType '{ disabled?: boolean | undefined; form?: string | undefined; formAction?: string | ((formData: FormData) => void | Promise<void>) | undefined; formEncType?: string | undefined; ... 291 more ...; className: string; }' is not assignable to type 'IntrinsicAttributes & (ButtonProps & VariantProps<(props?: (ConfigVariants<{ variant: { default: string; outline: string; secondary: string; ghost: string; destructive: string; link: string; }; size: { ...; }; }> & ClassProp) | undefined) => string>)'.\n  Property 'ref' does not exist on type 'IntrinsicAttributes & (ButtonProps & VariantProps<(props?: (ConfigVariants<{ variant: { default: string; outline: string; secondary: string; ghost: string; destructive: string; link: string; }; size: { ...; }; }> & ClassProp) | undefined) => string>)'.ts(2322)\n```\n\n### Affected component/components\n\nCalendar\n\n### How to reproduce\n\n1. Install calendar component with base ui.\n2. Typecheck \n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nnot needed I guess\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "mnlfischer",
+        "createdAt": "2025-12-13T12:31:07Z",
+        "updatedAt": "2026-12-15T23:42:40Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9046",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9082
+        ]
+      },
+      {
+        "number": 13189,
+        "title": "[bug]: base ButtonGroup: the `has-[select[aria-hidden=true]:last-child]` rule never matches with Base UI and puts `[data-slot]` into Chromium's `:has()` invalidation set",
+        "body": "### Describe the bug\n\n`.cn-button-group` (all styles, e.g. `apps/v4/registry/styles/style-nova.css`) contains:\n\n```\nhas-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-lg\n```\n\nwhich compiles to\n\n```css\n.…:has(:is(select[aria-hidden=true]:last-child)) > [data-slot=select-trigger]:last-of-type { … }\n```\n\nWith the **Base UI** base this rule has two problems:\n\n1. **It can never match.** Base UI `Select` renders a hidden `<input aria-hidden=\"true\">` (no `data-slot`) after the trigger, not a `<select>`:\n\n   ```html\n   <div role=\"group\" data-slot=\"button-group\">\n     <button data-slot=\"button\">A</button>\n     <button data-slot=\"button\">B</button>\n     <button role=\"combobox\" data-slot=\"select-trigger\" …>…</button>\n     <input id=\"…-hidden-input\" tabindex=\"-1\" aria-hidden=\"true\" value=\"One\" style=\"…position: fixed;\">\n   </div>\n   ```\n\n   The trailing trigger is already rounded by `[&>[data-slot]:not(:has(~[data-slot]))]:rounded-r-lg!`. Computed radii of every child of the group are identical with and without the rule (trigger: TR/BR 10px).\n\n2. **It makes `:has()` invalidation expensive.** Chromium builds one `:has()` invalidation set from the features to the right of every non-subject `:has()`. Because of this rule, `[data-slot]` ends up in that set — and almost every shadcn element has `data-slot`. Whenever a `:has()` invalidation is scheduled on a high-level ancestor, Chromium restyles every `[data-slot]` element below it.\n\n   This does **not** happen in a bare project. It happens as soon as the app itself has any non-subject `:has()` on `<body>` (e.g. a plain `body:has([data-foo]) .x { … }` rule or `@custom-variant x (body:has([data-foo]) &)`). Opening a modal `Sheet`/`Dialog` then mutates `<body>`'s subtree (portal insertion, `aria-hidden` / `data-base-ui-inert` on siblings, `data-*` state), each mutation schedules a `:has` invalidation on `<body>`, and every forced layout read inside the click handler — e.g. `Slider` measuring its thumb with `getBoundingClientRect`, `ScrollArea` reading `scrollHeight` — recalculates styles for the whole page instead of a handful of elements.\n\n   These Base UI mutations and layout reads are normal and cheap on their own; the cost comes from the selector.\n\nIn a Chromium trace (`disabled-by-default-devtools.timeline.invalidationTracking`) the invalidation set scheduled on `BODY` is `{\"attributes\":[\"data-slot\"],\"classes\":[\"hide-when-locked\"]}` with the rule and `{\"classes\":[\"hide-when-locked\"]}` without it.\n\n**Suggested fix:** drop this class from the Base UI variant of `ButtonGroup` (or move it to a Radix-only class, where a hidden native `<select aria-hidden>` can actually follow the trigger). I haven't checked whether Radix still needs it.\n\n```diff\n const buttonGroupVariants = cva(\n-  \"flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 has-[select[aria-hidden=true]:last-child]:[&>[data-slot=select-trigger]:last-of-type]:rounded-r-lg [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1\",\n+  \"flex w-fit items-stretch *:focus-visible:relative *:focus-visible:z-10 has-[>[data-slot=button-group]]:gap-2 [&>[data-slot=select-trigger]:not([class*='w-'])]:w-fit [&>input]:flex-1\",\n```\n\nRelated: #13062 (same rule, UI SDK: the hidden `<textarea data-slot=\"select-form-input\">` takes the rounding). Possibly related: #6879 (low INP when opening a Sheet on mobile).\n\n### Measurements\n\nFresh `base-nova` Vite project, page with 60 cards (≈1,400 elements, ≈1,140 with `data-slot`) and a `Sheet` with a `Slider` and a `ScrollArea`. Production build, Playwright + Chromium 153, Pixel 7 emulation, CPU ×4 (CDP), fresh context per run, variants interleaved, n = 6. INP via `PerformanceObserver({ type: 'event', durationThreshold: 16 })`.\n\n| app CSS has `body:has(...) .x` | ButtonGroup rule | INP, ms median [min–max] | click handler, ms | elements per forced style recalc inside click (trace) |\n| --- | --- | ",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Dezmonter",
+        "createdAt": "2026-12-15T17:58:09Z",
+        "updatedAt": "2026-12-15T17:59:22Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13189",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13194
+        ]
+      },
+      {
+        "number": 13187,
+        "title": "[bug]: ui-sdk popups: content inherits the text alignment around its trigger, so content opened from centred text is centred",
+        "body": "### Describe the bug\n\nWith the `ui-sdk` base, popup content renders in place in the top layer, not in a portal at the end of `body`. It stays a DOM child of the trigger's parent, so it inherits `text-align`: a dialog, popover or menu opened from a centred empty state shows centred text. The `base` versions render in a portal and do not inherit it. `text-start` on each content's class fixes it.\n\n### Affected component/components\n\nDialog, AlertDialog, Sheet, Popover, DropdownMenu (content and sub-content), Select, Combobox, Tooltip, HoverCard (`ui-sdk` base)\n\n### How to reproduce\n\n```tsx\n<div className=\"text-center\">\n  <Popover>\n    <PopoverTrigger render={<Button>Open</Button>} />\n    <PopoverContent>A longer paragraph that wraps onto a second line.</PopoverContent>\n  </Popover>\n</div>\n```\n\n1. Open the popover.\n2. Its text is centred. The same code on the `base` style is left-aligned.\n\n### Codesandbox/StackBlitz link\n\nNo sandbox; the code above is the whole reproduction.\n\n### Logs\n\n_No response_\n\n### System Info\n\n```bash\nmacOS, Chromium 159, React 19.2.8, @ui-sdk/react 0.1.0-beta.25, style ui-sdk-nova as of 2026-12-15\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "LukeStorry",
+        "createdAt": "2026-12-15T17:41:06Z",
+        "updatedAt": "2026-12-15T17:41:06Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13187",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13191
+        ]
+      },
+      {
+        "number": 13186,
+        "title": "[bug]: Dropdown Menu items override their children's colours while highlighted",
+        "body": "### Describe the bug\n\nIn every `style-*.css` file, `.cn-dropdown-menu-item` (and its checkbox, radio and sub-trigger variants, `.cn-menubar-*-item` and `.cn-select-item`) sets `not-data-[variant=destructive]:focus:**:text-accent-foreground`. That sets `color` on every descendant of a highlighted item, not just the item, so a child's own colour is overridden while the item is highlighted:\n\n- An icon coloured with a text class, such as `<IconCircleCheck className=\"text-green-600\" />`, turns `accent-foreground`. Adding `!text-green-600` doesn't help: the rule also reaches the icon's `<path>` elements, and their `stroke=\"currentColor\"` resolves against their own `color`, not the `<svg>`'s.\n- A `Badge` or any coloured `<span>` in the item loses its colour the same way.\n\n`focus:text-accent-foreground` on the item alone would already give plain text and `currentColor` icons the highlighted colour by inheritance, and let a child with its own colour keep it. `.cn-context-menu-item` already works this way: it has `focus:text-accent-foreground` without the `**:` variant.\n\nI can send a PR that drops the `focus:**:text-accent-foreground` variant from these items in every style, keeping the destructive variant's own icon rule.\n\n### Affected component/components\n\nDropdown Menu, Menubar, Select\n\n### How to reproduce\n\n1. Add `dropdown-menu` to a project with any style, such as `base-nova`.\n2. Render an item with a coloured icon and a badge:\n\n```tsx\n<DropdownMenu>\n  <DropdownMenuTrigger render={<Button variant=\"outline\" />}>Open</DropdownMenuTrigger>\n  <DropdownMenuContent>\n    <DropdownMenuItem>\n      <IconCircleCheck className=\"text-green-600\" />\n      Approved\n      <Badge variant=\"destructive\" className=\"ml-auto\">3</Badge>\n    </DropdownMenuItem>\n  </DropdownMenuContent>\n</DropdownMenu>\n```\n\n3. Hover over or arrow-key to the item: the icon turns from green to the item's text colour, and the badge's text loses its colour. The same item in a `ContextMenu` keeps both colours.\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\nNo errors: it's a CSS specificity problem.\n```\n\n### System Info\n\n```bash\nshadcn registry at main (c666d3c), all styles (nova, vega, maia, lyra, mira, luma, sera, rhea)\nAny browser\n```\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "karthickeyan-dev",
+        "createdAt": "2026-12-15T13:12:08Z",
+        "updatedAt": "2026-12-15T13:12:08Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13186",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13198
+        ]
+      },
+      {
+        "number": 13178,
+        "title": "[bug]: CLI: when a prompt can't be answered (stdin closed), `add` and `init` stop without doing the work and exit with code 0, even with `-y`",
+        "body": "### Describe the bug\n\nIn a script or CI job, where stdin is closed, two commands print a confirmation prompt, stop there and return exit code 0. The caller can't tell that nothing was installed.\n\n1. `shadcn add button card -y` when `button.tsx` exists and differs from the registry: the overwrite prompt appears, the process exits 0, and `card`, which doesn't exist yet and needs no confirmation, is not installed either.\n2. `shadcn init ... --force --reinstall -y` when the base changes: \"Would you like to continue?\" appears despite `-y` (\"skip confirmation prompt\"), the process exits 0, and `components.json` is unchanged.\n\nI understand `-y` may not be meant to imply `--overwrite` for `add`. The part I'd call a bug is the exit code: an unanswered prompt is reported as success, and in case 1 the unrelated component is silently skipped. #10119 asks for a `--no-overwrite` flag, which would help scripts too but doesn't cover the exit code.\n\n### Affected component/components\n\nCLI (`add`, `init`)\n\n### How to reproduce\n\nRun in an empty directory:\n\n```bash\nnpx shadcn@4.24.1 init -t vite -b ui-sdk -p nova -n fresh --no-monorepo -y </dev/null\ncd fresh\necho \"// local edit\" >> src/components/ui/button.tsx\n\nnpx shadcn@4.24.1 add button card -y </dev/null\necho \"exit code: $?\"\nls src/components/ui/card.tsx\n\nnpx shadcn@4.24.1 init -t vite -b base -p nova --force --reinstall -y --no-monorepo </dev/null\necho \"exit code: $?\"\ngrep '\"style\"' components.json\n```\n\n**Expected:** a non-zero exit code when a required answer can't be read, with a message naming the flag to use (`--overwrite`), or, for `add`, skipping the existing file and installing the rest. For `init`, `-y` answering the confirmation, or a non-zero exit.\n\n### Logs\n\nOutput of the script above (spinner lines removed):\n\n```\n$ npx shadcn@4.24.1 add button card -y   # stdin closed\n✔ Checking registry.\n? The file button.tsx already exists. Would you like to overwrite? › (y/N)\nexit code: 0\nls: cannot access 'src/components/ui/card.tsx': No such file or directory\n\n$ npx shadcn@4.24.1 init -t vite -b base -p nova --force --reinstall -y --no-monorepo   # stdin closed\n\n  The following components will be re-installed and overwritten:\n  - button\n\n  You are switching from ui-sdk to base.\n  Components outside the ui directory that depend on ui-sdk primitives may need manual updates.\n\n? Would you like to continue? › (y/N)\nexit code: 0\n  \"style\": \"ui-sdk-nova\",\n```\n\nThe same `add` without `-y` behaves identically. For comparison, `init --force --reinstall -y` with the same base (`-b ui-sdk`) doesn't ask and completes, and a file identical to the registry is reported as \"Skipped 1 file\" without a prompt; both seem right.\n\n### System Info\n\n```\nshadcn 4.24.1 (latest)\nNode 24.24.0, npm 11.21.3, Linux (bash, stdin redirected from /dev/null)\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "vostec15",
+        "createdAt": "2026-12-15T02:02:13Z",
+        "updatedAt": "2026-12-15T02:08:09Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13178",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13182
+        ]
+      },
+      {
+        "number": 9066,
+        "title": "[bug]: Can't use Geist Sans font when using the new \"Create a Project\" page",
+        "body": "### Describe the bug\n\nWhen you pick a theme that uses the Geist font, the url only has \"Geist\". \n\nIf I try to open the URL in the browser, I can see a message saying: \n`\n{\"error\":\"Invalid enum value. Expected 'geist-sans' | 'inter' | 'noto-sans' | 'nunito-sans' | 'figtree' | 'roboto' | 'raleway' | 'dm-sans' | 'public-sans' | 'outfit' | 'jetbrains-mono', received 'geist'\"}\n`\n\nBy changing the parameter `font=` in the url to `geist-sans`, it was fixed and I was able to create the project.\n\n### Affected component/components\n\nWebsite's \"New Project\" page for creating templates\n\n### How to reproduce\n\n1. Open the main website https://ui.shadcn.com/\n2. Click in \"+ New Project\"\n3. Change the Preset to \"Vega / Lucide / Geist Sans\"\n4. Click in \"Create a Project\"\n5. Copy the command and try running on a terminal\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nSystem: Ubuntu 24-04 LTS (Running in WSL)\nNode: 24.12.0\nNpm: 11.6.2\nFirefox: 146.0\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [ ] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "Fritzzin",
+        "createdAt": "2025-12-14T14:47:12Z",
+        "updatedAt": "2026-12-14T23:42:36Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9066",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9176
+        ]
+      },
+      {
+        "number": 9050,
+        "title": "[bug]: Missing use-mobile hook when using base-ui",
+        "body": "### Describe the bug\n\nInitializing a new project using base-ui and installing the sidebar component won't include the `use-mobile` hook.\n\n### Affected component/components\n\nsidebar\n\n### How to reproduce\n\n1. Run `bunx --bun shadcn@latest create --preset \"https://ui.shadcn.com/init?base=base&style=lyra&baseColor=neutral&theme=neutral&iconLibrary=hugeicons&font=jetbrains-mono&menuAccent=subtle&menuColor=default&radius=default&template=next\" --template next`\n2. Run `bunx --bun shadcn@latest add sidebar`\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nshadcn 3.6.0\nbaseui 1.0.0\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "theseifhassan",
+        "createdAt": "2025-12-13T16:30:28Z",
+        "updatedAt": "2026-12-14T23:42:34Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9050",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9042,
+        "title": "[bug]: Webpage break",
+        "body": "### Describe the bug\n\nWhen we click on success toast button so that success toast come the complete webage broke i have added the video preview also\n\n<img width=\"1903\" height=\"919\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/3dcb3682-bb4c-4540-ba0d-4a8d25720f8f\" />\n\nhttps://github.com/user-attachments/assets/1045ba32-1a0a-41fd-adf9-cb0589ec3bb7\n\n### Affected component/components\n\nComplete page is getting effected\n\n### How to reproduce\n\n1.Go to https://ui.shadcn.com/docs/components/sonner\n2.Scroll down to examples section\n3.click on any button instead of default button the same error will be reproducted \n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nChrome\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "PunyanshSingla",
+        "createdAt": "2025-12-13T09:29:57Z",
+        "updatedAt": "2026-12-13T23:42:37Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9042",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9028,
+        "title": "[bug]: The calendar selected day text hover color is broken in the new shadcn project editor",
+        "body": "### Describe the bug\n\nAs you can see here when hovering the selected day, the text color is set to white leaving poor contrast. This issue is only found in dark mode\n<img width=\"271\" height=\"304\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/a64234fa-4579-47fd-aa1a-6733ac8c1b88\" />\n\n### Affected component/components\n\nCalendar\n\n### How to reproduce\n\nGo to https://ui.shadcn.com/create?iconLibrary=tabler&menuColor=inverted&item=calendar-example&base=base\nMake sure to be on dark mode\nHover a selected day\nSee the issue\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nNot relevent\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "Fefedu973",
+        "createdAt": "2025-12-12T19:16:11Z",
+        "updatedAt": "2026-12-13T23:42:34Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9028",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9041
+        ]
+      },
+      {
+        "number": 8818,
+        "title": "[bug]: NavigationMenuTrigger opens a blank dropdown even though content is present",
+        "body": "### Describe the bug\n\nWhen hovering over the NavigationMenuTrigger, the dropdown opens but displays an empty panel. The submenu panel should display the configured content when the trigger is opened.\n\n### Affected component/components\n\nNavigation Menu\n\n### How to reproduce\n\n1.) Implement a NavigationMenu with a NavigationMenuTrigger and nested NavigationMenuContent.\n2.)Hover or click the trigger.\n3.) Observe that the dropdown opens but shows an empty panel\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nChrome\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 4,
+        "authorLogin": "vernon-pitney",
+        "createdAt": "2025-11-17T01:56:35Z",
+        "updatedAt": "2026-12-13T23:42:26Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/8818",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6933,
+        "title": "[bug]: [v4] Tooltip Arrow Overlaps Tooltip Content",
+        "body": "### Describe the bug\n\nThe Tooltip component's arrow element can overlap with the tooltip content in certain scenarios. This happens because the arrow (which is implemented as a rotated square) has a z-index that places it above the content, potentially obscuring parts of the text.\n\n<img width=\"1370\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/d1fab3e9-2242-42eb-b3d9-bf883c58b474\" />\n\n### Affected component/components\n\nTooltip [v4]\n\n### How to reproduce\n\n1. Install the latest v4 version of the Shadcn Tooltip component (`new-york` style, `slate` theme if it matters).\n2. Render the following tooltip (note the `p-0` on the `<TooltipContent>` to highlight the issue:\n\n```tsx\n<Tooltip open>\n  <TooltipTrigger asChild>\n    <Button variant=\"destructive\">Current</Button>\n  </TooltipTrigger>\n  <TooltipContent className=\"p-0\">\n    <p>Text inside tooltip</p>\n  </TooltipContent>\n</Tooltip>\n```\n\nTo be clear, this issue appeared in a more special case without setting `p-0` on the `<TooltipContent>`.\n\nHere's a snapshot of the exact implementation of the Tooltip component that causes the issue:\n\n```tsx\n\"use client\"\n\nimport * as React from \"react\"\nimport * as TooltipPrimitive from \"@radix-ui/react-tooltip\"\n\nimport { cn } from \"@/lib/utils\"\n\nfunction TooltipProvider({\n  delayDuration = 0,\n  ...props\n}: React.ComponentProps<typeof TooltipPrimitive.Provider>) {\n  return (\n    <TooltipPrimitive.Provider\n      data-slot=\"tooltip-provider\"\n      delayDuration={delayDuration}\n      {...props}\n    />\n  )\n}\n\nfunction Tooltip({\n  ...props\n}: React.ComponentProps<typeof TooltipPrimitive.Root>) {\n  return (\n    <TooltipProvider>\n      <TooltipPrimitive.Root data-slot=\"tooltip\" {...props} />\n    </TooltipProvider>\n  )\n}\n\nfunction TooltipTrigger({\n  ...props\n}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {\n  return <TooltipPrimitive.Trigger data-slot=\"tooltip-trigger\" {...props} />\n}\n\nfunction TooltipContent({\n  className,\n  sideOffset = 0,\n  children,\n  ...props\n}: React.ComponentProps<typeof TooltipPrimitive.Content>) {\n  return (\n    <TooltipPrimitive.Portal>\n      <TooltipPrimitive.Content\n        data-slot=\"tooltip-content\"\n        sideOffset={sideOffset}\n        className={cn(\n          \"bg-primary text-primary-foreground animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 z-50 w-fit rounded-md px-3 py-1.5 text-xs text-balance\",\n          className\n        )}\n        {...props}\n      >\n        {children}\n        <TooltipPrimitive.Arrow className=\"bg-primary fill-primary z-50 size-2.5 translate-y-[calc(-50%_-_2px)] rotate-45 rounded-[2px]\" />\n      </TooltipPrimitive.Content>\n    </TooltipPrimitive.Portal>\n  )\n}\n\nexport { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider }\n```\n\n### Codesandbox/StackBlitz link\n\nhttps://codesandbox.io/p/devbox/shadcn-tooltip-arrow-issue-8xdqwl\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nReact: v19.0.0\nVite: v6.2.1\n@radix-ui/react-tooltip: v1.1.8\nBrowser: Google Chrome Version 133.0.6943.127 (Official Build) (arm64)\nOS: macOS Ventura\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "paaskus",
+        "createdAt": "2025-03-14T23:37:36Z",
+        "updatedAt": "2026-12-13T15:19:50Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/6933",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9035,
+        "title": "[bug]: MCP always returns Radix dependency",
+        "body": "### Describe the bug\n\nWhen `view-items-in-registries` is called, it always returns a radix dependency confusing the agent if you're using the new base-ui primitives.\n\n<img width=\"358\" height=\"264\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/28978c1a-e6e5-47e9-9695-0f56b1eba906\" />\n\n### Affected component/components\n\nALL\n\n### How to reproduce\n\n1. Install shadcn MCP.\n2. Ask an agent to use a shadcn-ui component (that is not already installed).\n3. Agent will refuse to install and use it and try to recreate its own.\n\n### Codesandbox/StackBlitz link\n\nN/A\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nCursor Agent 2.2.20\nClaude Opus 4.5\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "CodeWithShreyans",
+        "createdAt": "2025-12-12T23:14:33Z",
+        "updatedAt": "2026-12-12T23:42:40Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9035",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          12824
+        ]
+      },
+      {
+        "number": 9031,
+        "title": "[Registry Directory]: LiveKit Agents UI",
+        "body": "### Name\n\n@agents-ui\n\n### URL\n\nhttps://livekit.io/ui/r/{name}.json\n\n### Homepage\n\nhttps://livekit.io/ui\n\n### Description\n\nThis is a **shadcn/ui component registry** that distributes copy-paste React components for building **LiveKit AI Agent interfaces**.\n\n### What it distributes:\n\n**Agent UI Components** (`components/agents-ui/`):\n- **`agent-disconnect-button`** – Button to disconnect from an agent session\n- **`agent-track-toggle`** – Toggle for controlling media tracks (mic, camera, screen share) with icons and loading states\n- **`agent-track-control`** – Advanced media track control with device selection\n- **`agent-control-bar`** – Full control bar combining track controls and visualizers\n- **`agent-audio-visualizer-bar`** – Linear audio visualizer for audio tracks\n\n**Supporting Elements**:\n- `hooks/agents-ui/` – React hooks like `use-agent-control-bar` and `use-agent-audio-visualizer-bar`\n- `components/ui/` – Base UI primitives (button, toggle, select, etc.)\n- `components/ai-elements/` – AI-specific elements (conversation, message, shimmer)\n\n### Logo\n\n<img width=\"529\" height=\"501\" alt=\"Image\" src=\"https://github.com/user-attachments/assets/bd30e488-cefc-4487-80f3-09322f7e7011\" />\n\n### Checklist\n\n- [x] The registry must be open source and publicly accessible.\n- [x] The registry must be a valid JSON file that conforms to the [registry schema](https://ui.shadcn.com/docs/registry/registry-json) specification.\n- [x] The `files` array, if present on your registry items, must NOT include a `content` property.\n- [x] I've attached a square SVG logo to this issue",
+        "labels": [
+          "stale?"
+        ],
+        "commentsCount": 1,
+        "authorLogin": "thomasyuill-livekit",
+        "createdAt": "2025-12-12T20:36:01Z",
+        "updatedAt": "2026-12-12T23:42:38Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9031",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 8915,
+        "title": "[feat]: Allow manual filtering for CommandDialog",
+        "body": "### Feature description\n\nRight now CommandDialog uses cmd-k library which allows for a `shouldFilter={false}` parameter in order to have a \"manual filtering mode\" (for instance if my search is done server-side, rather than client side, so I don't want cmd-k to auto-filter results for me)\n\nIt would be nice if that argument was exposed in shadcn too, as a passthrough, so we could use it\n\n### Affected component/components\n\n_No response_\n\n### Additional Context\n\nAdditional details here...\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues and PRs",
+        "labels": [
+          "area: request",
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "maelp",
+        "createdAt": "2025-11-28T23:44:32Z",
+        "updatedAt": "2026-12-12T23:42:30Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/8915",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 13145,
+        "title": "[bug]: skills security audit fails with critical warning",
+        "body": "### Describe the bug\n\nhttps://www.skills.sh/shadcn-ui/ui/shadcn/security/socket\n\n### Affected component/components\n\nshadcn skills\n\n### How to reproduce\n\nJust intall the skills by `pnpm dlx skills add shadcn/ui`\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n◇  Security Risk Assessments ───────────────────────────────────────╮\n│                                                                   │\n│          Gen               Socket            Snyk                 │\n│  shadcn  Safe              1 alert           Med Risk             │\n│                                                                   │\n│  Review before installing:                                        │\n│  shadcn · Socket · FAIL · CRITICAL                                │\n│    1 alert: gptMalware                                            │\n│    Review: https://skills.sh/shadcn-ui/ui/shadcn/security/socket  │\n│  shadcn · Snyk · WARN · MEDIUM                                    │\n│    Risk: MEDIUM · 2 issues                                        │\n│    Review: https://skills.sh/shadcn-ui/ui/shadcn/security/snyk    │\n│                                                                   │\n│  Details: https://skills.sh/shadcn-ui/ui                          │\n│                                                                   │\n```\n\n### System Info\n\n```bash\nOS: Ubuntu 26.04.1 LTS (Resolute Raccoon) x86_64\nKernel: Linux 7.0.0-42-generic\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 0,
+        "authorLogin": "mkarajohn",
+        "createdAt": "2026-12-12T18:13:22Z",
+        "updatedAt": "2026-12-12T18:13:50Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13145",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13148,
+          13167
+        ]
+      },
+      {
+        "number": 13141,
+        "title": "[bug]: ui-sdk Accordion jumps at the end of opening when a nested item starts expanded",
+        "body": "### Describe the bug\n\nWhen an outer accordion reopens with an initially expanded accordion inside it, the outer panel animates to a height that excludes the inner panel. At the end of the animation, the missing content appears and pushes everything below it down in one frame.\n\nThis happens on **opening**. I tested the `data-ending-style:h-0` change proposed for #13060 in #13073. That fixed the closing flicker, but the opening jump below still reproduced.\n\n### Affected component/components\n\nAccordion in `ui-sdk-luma`, using the generated component without custom styles.\n\n### How to reproduce\n\n1. In a Tailwind v4 project configured with `\"style\": \"ui-sdk-luma\"`, run `npx shadcn@4.24.1 add accordion`.\n2. Render this example with animations enabled.\n\n```tsx\nimport { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from \"@/components/ui/accordion\"\n\nexport default function App() {\n  return (\n    <Accordion defaultValue={[\"outer\"]}>\n      <AccordionItem value=\"outer\">\n        <AccordionTrigger>Outer</AccordionTrigger>\n        <AccordionContent>\n          <Accordion defaultValue={[\"inner\"]}>\n            <AccordionItem value=\"inner\">\n              <AccordionTrigger>Inner</AccordionTrigger>\n              <AccordionContent>Visible from the start</AccordionContent>\n            </AccordionItem>\n          </Accordion>\n        </AccordionContent>\n      </AccordionItem>\n      <AccordionItem value=\"next\">\n        <AccordionTrigger>Next</AccordionTrigger>\n        <AccordionContent>Next panel</AccordionContent>\n      </AccordionItem>\n    </Accordion>\n  )\n}\n```\n\n3. Close **Outer**, wait for it to finish closing, then reopen it. Leave **Inner** at its default value.\n4. Watch **Next** as the opening animation finishes. It jumps down by the height of the inner content. It should move smoothly to its final position.\n\n### Measurements\n\nI sampled the outer panel’s `offsetHeight` on each animation frame in Chromium. On reopening, the inner panel initially measured 0px, so the outer panel’s `--accordion-panel-height` was 72px. Once the outer panel switched to `auto`, its actual height was 108px. The missing 36px matched the expanded inner panel exactly.\n\n```text\nGenerated Luma       10  19  27  35  43  49  55  61  65  69  71  108  108\nWith the close fix   10  19  27  35  43  49  55  61  65  69  71   72  108\n```\n\n### Workaround\n\nI verified that transitioning height on `AccordionPanelPrimitive` lets the initially open child render at its natural height when the parent measures it. The parent then targets 108px from the start, and both opening and closing are smooth.\n\n- Replace `data-open:animate-accordion-down data-closed:animate-accordion-up` on the panel with `h-(--accordion-panel-height) transition-[height] duration-200 ease-out data-starting-style:h-0 data-ending-style:h-0`. Keep `overflow-hidden`.\n- Remove the height and starting/ending style classes from the inner `div`, leaving its padding and typography in place.\n\n### System Info\n\nLinux, headless Chromium 159.0.8154.6, React 19.3.1, shadcn 4.24.1, `@ui-sdk/react` and `@ui-sdk/core` 0.1.0-beta.25, Tailwind CSS 4.3.5, tw-animate-css 1.4.0, Vite 8.4.1.\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "EmilsValdmanis",
+        "createdAt": "2026-12-12T10:21:11Z",
+        "updatedAt": "2026-12-12T12:26:08Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/13141",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          13166
+        ]
+      },
+      {
+        "number": 10799,
+        "title": "[bug]: shadcn add fails on Windows when an ancestor directory name contains a dot (workspace ui alias truncated to drive root)",
+        "body": "### Describe the bug\n\nIn a pnpm monorepo on **Windows**, `shadcn add <component>` (run from the app dir per the monorepo docs) fails with:\n\n```\nCould not load the workspace config in C:\\.\n```\n\n…**if any ancestor directory name in the absolute repo path contains a `.` (dot).** Example path that triggers it: `C:\\2.MY_APP\\1. MY_SHIFT\\myshiftapp\\apps\\web`.\n\nI instrumented the bundled CLI and traced it to a Windows-unaware regex. The `ui` alias (`@workspace/ui/components`) resolves to `\"C:\\2\"` instead of `C:\\...\\packages\\ui\\src\\components`.\n\n**Root cause** (`packages/shadcn/src/utils/get-config.ts` → `resolveAliasPath`):\n\n```js\n// for non-utils workspace-package-export wildcard aliases:\nif (resolved.matchedAlias.includes(\"*\") && /\\.[^/]+$/.test(resolved.path)) {\n  return resolved.path.replace(/\\.[^/]+$/, \"\")   // <-- strips the \"extension\"\n}\n```\n\nThe class `[^/]` excludes only the **forward** slash. On Windows the separator is `\\`, which `[^/]` happily matches — so `\\.[^/]+$` greedily matches from the **first dot in the whole absolute path** to the end.\n\nIt bites specifically for the `ui` alias because (`import-matcher.ts`) `getPatternWildcardValue` returns `\"\"` for the bare alias base, so `applyWildcardTarget(\"./src/components/*.tsx\", \"\")` drops the `.tsx` and `resolved.path` becomes the **directory** `C:\\2.MY_APP\\...\\packages\\ui\\src\\components` (no real extension). The guard above then matches the dot in `2.MY_APP` and `.replace` truncates the path to `C:\\2`. `getWorkspaceConfig` then can't load `components.json` at `C:\\` and throws.\n\nDemonstration of the regex (Node, on Windows):\n\n```js\nconst p = \"C:\\\\2.MY_APP\\\\1. MY_SHIFT\\\\app\\\\packages\\\\ui\\\\src\\\\components\";\np.replace(/\\.[^/]+$/, \"\")    // => \"C:\\2\"           (bug)\np.replace(/\\.[^/\\\\]+$/, \"\")  // => unchanged        (fixed)\n```\n\n### Affected component/components\n\nCLI — `shadcn add` (monorepo workspace alias resolution); also affects the bare-alias-base resolution path in `import-matcher.ts`.\n\n### How to reproduce\n\n1. On **Windows**, create a pnpm monorepo (`apps/web` + `packages/ui` named `@workspace/ui`, standard `init --monorepo --base base` setup) **inside a path where an ancestor directory name contains a dot**, e.g. `C:\\2.MY_APP\\my-app`.\n2. `cd apps/web`\n3. `pnpm dlx shadcn@latest add button`\n4. → `Could not load the workspace config in C:\\.`\n\nA repo whose path has **no** dot in any ancestor directory does not reproduce it.\n\n### Codesandbox/StackBlitz link\n\nNot applicable — this is **Windows-path-specific** (the `\\` vs `/` separator is the whole bug), so a Linux-based CodeSandbox/StackBlitz cannot reproduce it. The exact failing code path, a standalone regex demonstration, and the one-line fix are included above instead.\n\n### Logs\n\n```\n- Resolving items.\nSomething went wrong. Please check the error below for more details.\nCould not load the workspace config in C:\\.\nAdd components.json to this workspace and configure its path aliases or package imports, then try again.\n```\n\n### Suggested fix\n\nMake the extension regex separator-agnostic in `resolveAliasPath` (`get-config.ts`) — both the `.test` guard and the `.replace`:\n\n```diff\n- if (resolved.matchedAlias.includes(\"*\") && /\\.[^/]+$/.test(resolved.path)) {\n-   return resolved.path.replace(/\\.[^/]+$/, \"\")\n+ if (resolved.matchedAlias.includes(\"*\") && /\\.[^/\\\\]+$/.test(resolved.path)) {\n+   return resolved.path.replace(/\\.[^/\\\\]+$/, \"\")\n  }\n```\n\nThe sibling forward-slash-only classes are likely also Windows-fragile and worth auditing: `/\\/index\\.[^/]+$/` in `get-config.ts` (won't match `\\index.ts` on Windows) and `/^\\.[^/]+$/` in `import-matcher.ts` `getImportTargetEmitMode`.\n\nVerified: applying the `[^/]` → `[^/\\\\]` change via `pnpm patch` makes `shadcn add` resolve to the correct `packages\\ui\\src\\components\\<c>.tsx`. Reproduced on `shadcn@4.7.0` and `@4.8.2` (latest); the same code is present on `main`.\n\n### System Info\n\n```\nOS: Windows 11 Pro (10.0.26200)\npnpm: 10.33.4\nnode: 24.15.0\nshadcn: 4.7.0 and 4.8.2 (both affected)\n`",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "DepinAdvisor",
+        "createdAt": "2026-05-28T19:50:10Z",
+        "updatedAt": "2026-12-12T02:47:41Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/10799",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          10813,
+          11391
+        ]
+      },
+      {
+        "number": 8942,
+        "title": "[bug]: Combobox input doesn't autofocus inside a dropdown menu",
+        "body": "### Describe the bug\n\nWhen rendering a Combobox inside a DropdownMenu, the Combobox's CommandInput doesn't receive focus automatically. I believe this is due to Radix's focus trapping behavior in DropdownMenu conflicting with Combobox's expected autofocus.\n\n### Affected component/components\n\nCombobox, Dropdown menu\n\n### How to reproduce\n\nVerify here in the Dropdown menu section, just hover over \"Apply label\": https://ui.shadcn.com/docs/components/combobox#dropdown-menu\n\n### Codesandbox/StackBlitz link\n\nhttps://ui.shadcn.com/docs/components/combobox#dropdown-menu\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nOS: macOS Tahoe\nBrowser: Google Chrome\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "arguiot",
+        "createdAt": "2025-12-02T17:18:58Z",
+        "updatedAt": "2026-12-11T23:43:10Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/8942",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 9010,
+        "title": "[Registry Directory]: Manifest",
+        "body": "### Name\n\n@manifest\n\n### URL\n\nhttps://ui.manifest.build/r/{name}.json\n\n### Homepage\n\nhttps://ui.manifest.build\n\n### Description\n\nAgentic UI toolkit for building MCP Apps. Open-source components and blocks ready to use within your chat app.\n\n### Logo\n\n![Image](https://github.com/user-attachments/assets/4774cf58-99c0-4bc5-b5b7-a4410484ba5a)\n\n### Checklist\n\n- [x] The registry must be open source and publicly accessible.\n- [x] The registry must be a valid JSON file that conforms to the [registry schema](https://ui.shadcn.com/docs/registry/registry-json) specification.\n- [x] The `files` array, if present on your registry items, must NOT include a `content` property.\n- [x] I've attached a square SVG logo to this issue",
+        "labels": [
+          "stale?"
+        ],
+        "commentsCount": 2,
+        "authorLogin": "brunobuddy",
+        "createdAt": "2025-12-11T19:38:44Z",
+        "updatedAt": "2026-12-11T23:42:39Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9010",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9100
+        ]
+      },
+      {
+        "number": 9003,
+        "title": "[bug]: Clipped Focus Outline",
+        "body": "### Describe the bug\n\nThe current focus outline is drawn outside the components.\n\nThis causes the focus outline to be clipped in some configurations:\n\nhttps://github.com/user-attachments/assets/2b846165-7d0e-4c4e-8ba6-28ed6fb8eb2f\n\n[GitHub Primer components](https://primer.style/product/components/button-group/#default) are drawn with the focus inside, to avoid this kind of problems:\n\nhttps://github.com/user-attachments/assets/a6d5767f-8290-4fe8-a3e1-ee4bd3bba1e1\n\n### Affected component/components\n\nFocusable components\n\n### How to reproduce\n\nUse the Tab key to navigate using the keyboard on the [shadcn homepage](https://ui.shadcn.com/).\n\n### Codesandbox/StackBlitz link\n\n_No response_\n\n### Logs\n\n```bash\n\n```\n\n### System Info\n\n```bash\nEdge on MacOs.\n```\n\n### Before submitting\n\n- [x] I've made research efforts and searched the documentation\n- [x] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 3,
+        "authorLogin": "titouandk",
+        "createdAt": "2025-12-10T00:56:12Z",
+        "updatedAt": "2026-12-11T23:42:37Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/9003",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": [
+          9005
+        ]
+      },
+      {
+        "number": 4587,
+        "title": "[bug]: Select Component Value Not Persisting After Page Reload",
+        "body": "### Describe the bug\r\n\r\nThe Select component is not maintaining its selected value after a page reload, even when the value is being saved to and retrieved from localStorage.\r\n\r\n### Affected component/components\r\n\r\nSelect\r\n\r\n### How to reproduce\r\n\r\n1- Create a new component using the Select component from shadcn/ui.\r\n2- Implement localStorage to save and retrieve the selected value.\r\n3- Select a value from the dropdown.\r\n4- Reload the page.\r\n\r\n**Expected Behavior:**\r\n\r\nThe Select component should display the previously selected value after page reload. \r\n\r\n**Actual Behavior:**\r\n\r\nThe Select component resets to its default state (showing the placeholder) after page reload, even though the correct value is being retrieved from localStorage.\r\n\r\nCode Example:\r\n```js\r\n\"use client\";\r\n\r\nimport { useEffect, useState } from \"react\";\r\nimport {\r\n  Select,\r\n  SelectContent,\r\n  SelectItem,\r\n  SelectTrigger,\r\n  SelectValue,\r\n} from \"@/components/ui/select\";\r\n\r\nconst TestComp = () => {\r\n  const [mode, setMode] = useState<string | undefined>(undefined);\r\n\r\n  useEffect(() => {\r\n    const keyMode = localStorage.getItem(\"keyMode\");\r\n    if (keyMode) {\r\n      setMode(keyMode);\r\n    }\r\n  }, []);\r\n\r\n  useEffect(() => {\r\n    if (mode !== undefined) {\r\n      localStorage.setItem(\"keyMode\", mode);\r\n    }\r\n  }, [mode]);\r\n\r\n  return (\r\n    <div>\r\n<form>\r\n      <Select value={mode} onValueChange={(value) => setMode(value)}>\r\n        <SelectTrigger className=\"w-[180px]\">\r\n          <SelectValue placeholder=\"Select mode\" />\r\n        </SelectTrigger>\r\n        <SelectContent>\r\n          <SelectItem value=\"fast\">Fast ⚡</SelectItem>\r\n          <SelectItem value=\"quality\">Quality 💎</SelectItem>\r\n        </SelectContent>\r\n      </Select>\r\n\r\n      <div>Mode: {mode || \"Not selected\"}</div>\r\n    </div>\r\n  <Button type=\"submit\">Submit</Button>\r\n      </form>\r\n  );\r\n};\r\n\r\nexport default TestComp;\r\n```\r\n\r\n\r\n### Codesandbox/StackBlitz link\r\n\r\n_No response_\r\n\r\n### Logs\r\n\r\n_No response_\r\n\r\n### System Info\r\n\r\n```bash\r\nNext.js version: 14.2.3\r\nReact version: 18\r\nBrowser: Chrome\r\n```\r\n\r\n\r\n### Before submitting\r\n\r\n- [X] I've made research efforts and searched the documentation\r\n- [X] I've searched for existing issues",
+        "labels": [
+          "bug",
+          "stale?"
+        ],
+        "commentsCount": 8,
+        "authorLogin": "adilsonx",
+        "createdAt": "2024-08-18T13:07:48Z",
+        "updatedAt": "2026-12-11T23:42:21Z",
+        "url": "https://github.com/shadcn-ui/ui/issues/4587",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 13227,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-app with 2 updates",
+        "createdAt": "2026-12-17T16:14:23Z",
+        "mergedAt": "2026-12-17T16:51:12Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13225,
+        "title": "chore(deps-dev): bump the deps group in /templates/start-app with 2 updates",
+        "createdAt": "2026-12-17T16:14:09Z",
+        "mergedAt": "2026-12-17T16:50:54Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13231,
+        "title": "chore(deps): bump the deps group in /templates/react-router-app with 7 updates",
+        "createdAt": "2026-12-17T16:14:49Z",
+        "mergedAt": "2026-12-17T16:41:56Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13230,
+        "title": "chore(deps): bump the deps group in /templates/react-router-monorepo with 8 updates",
+        "createdAt": "2026-12-17T16:14:48Z",
+        "mergedAt": "2026-12-17T16:41:39Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13229,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-monorepo with 5 updates",
+        "createdAt": "2026-12-17T16:14:39Z",
+        "mergedAt": "2026-12-17T16:41:21Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13228,
+        "title": "chore(deps): bump the deps group in /templates/astro-monorepo with 6 updates",
+        "createdAt": "2026-12-17T16:14:31Z",
+        "mergedAt": "2026-12-17T16:41:04Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13226,
+        "title": "chore(deps-dev): bump the deps group in /templates/next-monorepo with 5 updates",
+        "createdAt": "2026-12-17T16:14:15Z",
+        "mergedAt": "2026-12-17T16:40:47Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13224,
+        "title": "chore(deps-dev): bump the deps group in /templates/start-monorepo with 4 updates",
+        "createdAt": "2026-12-17T16:14:02Z",
+        "mergedAt": "2026-12-17T16:40:31Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13223,
+        "title": "chore(deps-dev): bump prettier from 3.6.2 to 3.10.3 in /templates/next-app in the deps group",
+        "createdAt": "2026-12-17T16:13:55Z",
+        "mergedAt": "2026-12-17T16:40:14Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13213,
+        "title": "chore(deps): bump vite from 7.3.7 to 7.3.8",
+        "createdAt": "2026-12-16T20:47:24Z",
+        "mergedAt": "2026-12-17T16:33:25Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13212,
+        "title": "chore(deps): bump semver from 6.3.1 to 6.3.2 in /templates/next-monorepo",
+        "createdAt": "2026-12-16T20:46:14Z",
+        "mergedAt": "2026-12-16T20:59:32Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13118,
+        "title": "chore(deps-dev): bump the deps group in /templates/start-app with 2 updates",
+        "createdAt": "2026-12-10T16:14:44Z",
+        "mergedAt": "2026-12-16T20:57:10Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13111,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-app with 2 updates",
+        "createdAt": "2026-12-10T16:14:14Z",
+        "mergedAt": "2026-12-16T20:56:05Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13120,
+        "title": "chore(deps): bump the deps group in /templates/next-monorepo with 10 updates",
+        "createdAt": "2026-12-10T16:15:38Z",
+        "mergedAt": "2026-12-16T20:45:08Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13119,
+        "title": "chore(deps): bump the deps group in /templates/react-router-monorepo with 8 updates",
+        "createdAt": "2026-12-10T16:15:23Z",
+        "mergedAt": "2026-12-16T20:45:00Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13117,
+        "title": "chore(deps): bump the deps group in /templates/start-monorepo with 9 updates",
+        "createdAt": "2026-12-10T16:14:44Z",
+        "mergedAt": "2026-12-16T20:44:54Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13116,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-monorepo with 6 updates",
+        "createdAt": "2026-12-10T16:14:40Z",
+        "mergedAt": "2026-12-16T20:44:47Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13115,
+        "title": "chore(deps): bump the deps group in /templates/astro-app with 3 updates",
+        "createdAt": "2026-12-10T16:14:37Z",
+        "mergedAt": "2026-12-16T20:44:39Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13114,
+        "title": "chore(deps): bump the deps group in /templates/astro-monorepo with 5 updates",
+        "createdAt": "2026-12-10T16:14:36Z",
+        "mergedAt": "2026-12-16T20:44:32Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13113,
+        "title": "chore(deps): bump the deps group in /templates/next-app with 3 updates",
+        "createdAt": "2026-12-10T16:14:35Z",
+        "mergedAt": "2026-12-16T20:44:24Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13112,
+        "title": "chore(deps): bump the deps group in /templates/react-router-app with 3 updates",
+        "createdAt": "2026-12-10T16:14:20Z",
+        "mergedAt": "2026-12-16T20:44:18Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13063,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-12-08T08:25:19Z",
+        "mergedAt": "2026-12-15T16:23:46Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13057,
+        "title": "fix(ui-sdk): stop Tooltip and Popover blinking as they open and close",
+        "createdAt": "2026-12-07T20:52:54Z",
+        "mergedAt": "2026-12-07T21:07:40Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13056,
+        "title": "fix(ui-sdk): keep the select list from sliding in on its first open",
+        "createdAt": "2026-12-07T20:52:52Z",
+        "mergedAt": "2026-12-07T21:02:53Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13051,
+        "title": "fix(ui-sdk): let the combobox list scroll when it's longer than the popup",
+        "createdAt": "2026-12-07T18:52:27Z",
+        "mergedAt": "2026-12-07T19:14:04Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13048,
+        "title": "fix(ui-sdk): align carousel slides after a page turn",
+        "createdAt": "2026-12-07T18:49:49Z",
+        "mergedAt": "2026-12-07T19:13:52Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13052,
+        "title": "fix(ui-sdk): keep addon popups from restyling InputGroup or taking its clicks",
+        "createdAt": "2026-12-07T18:58:54Z",
+        "mergedAt": "2026-12-07T19:10:19Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13050,
+        "title": "fix(ui-sdk): show every slider thumb and keep thumbs inside the track",
+        "createdAt": "2026-12-07T18:50:12Z",
+        "mergedAt": "2026-12-07T19:04:35Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13044,
+        "title": "fix(ui-sdk): let a field child keep its own width",
+        "createdAt": "2026-12-07T18:49:24Z",
+        "mergedAt": "2026-12-07T19:03:57Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13049,
+        "title": "fix(ui-sdk): hide sidebar menu button tooltips while expanded",
+        "createdAt": "2026-12-07T18:50:03Z",
+        "mergedAt": "2026-12-07T19:03:49Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13045,
+        "title": "fix(ui-sdk): render SelectItem children that aren't a string",
+        "createdAt": "2026-12-07T18:49:25Z",
+        "mergedAt": "2026-12-07T19:03:39Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13047,
+        "title": "fix(ui-sdk): drop combobox chip end padding beside the remove button",
+        "createdAt": "2026-12-07T18:49:33Z",
+        "mergedAt": "2026-12-07T19:03:27Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13046,
+        "title": "fix(ui-sdk): collapse CommandEmpty padding while the list has results",
+        "createdAt": "2026-12-07T18:49:28Z",
+        "mergedAt": "2026-12-07T19:00:51Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 13043,
+        "title": "fix(ui-sdk): let DrawerContent className cap top and bottom drawer height",
+        "createdAt": "2026-12-07T18:49:22Z",
+        "mergedAt": "2026-12-07T18:59:09Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12988,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-12-04T18:53:04Z",
+        "mergedAt": "2026-12-07T18:47:59Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12953,
+        "title": "chore(deps): bump the deps group across 1 directory with 7 updates",
+        "createdAt": "2026-12-03T16:16:11Z",
+        "mergedAt": "2026-12-06T08:30:16Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13002,
+        "title": "chore(deps): bump minimatch from 11.0.8 to 11.0.10 in /templates/astro-monorepo",
+        "createdAt": "2026-12-05T08:36:36Z",
+        "mergedAt": "2026-12-05T09:29:35Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13001,
+        "title": "chore(deps): bump minimatch from 11.0.8 to 11.0.10 in /templates/vite-monorepo",
+        "createdAt": "2026-12-05T08:36:34Z",
+        "mergedAt": "2026-12-05T09:26:54Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 13000,
+        "title": "chore(deps): bump minimatch from 11.0.9 to 11.0.10 in /templates/react-router-monorepo",
+        "createdAt": "2026-12-05T08:36:28Z",
+        "mergedAt": "2026-12-05T09:26:30Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12999,
+        "title": "chore(deps): bump minimatch from 11.0.8 to 11.0.10 in /templates/next-monorepo",
+        "createdAt": "2026-12-05T08:36:24Z",
+        "mergedAt": "2026-12-05T09:24:59Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12961,
+        "title": "chore(deps): bump browserslist from 4.28.2 to 4.29.6 in /templates/astro-monorepo",
+        "createdAt": "2026-12-04T08:19:46Z",
+        "mergedAt": "2026-12-05T09:14:52Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12960,
+        "title": "chore(deps): bump browserslist from 4.28.2 to 4.29.6 in /templates/start-monorepo",
+        "createdAt": "2026-12-04T08:19:42Z",
+        "mergedAt": "2026-12-05T09:14:28Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12959,
+        "title": "chore(deps): bump browserslist from 4.28.2 to 4.29.6 in /templates/vite-monorepo",
+        "createdAt": "2026-12-04T08:19:30Z",
+        "mergedAt": "2026-12-05T08:58:48Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12962,
+        "title": "chore(deps-dev): bump esbuild from 0.27.7 to 0.28.1",
+        "createdAt": "2026-12-04T08:20:15Z",
+        "mergedAt": "2026-12-05T08:34:58Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12970,
+        "title": "fix(ui-sdk): hold dialog exit animation to stop close flash",
+        "createdAt": "2026-12-04T14:55:56Z",
+        "mergedAt": "2026-12-04T16:26:20Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12965,
+        "title": "chore(release): version packages",
+        "createdAt": "2026-12-04T12:03:53Z",
+        "mergedAt": "2026-12-04T12:04:24Z",
+        "authorLogin": "github-actions",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12964,
+        "title": "fix(registry): rewrite imports for non-src alias roots",
+        "createdAt": "2026-12-04T11:23:59Z",
+        "mergedAt": "2026-12-04T12:02:36Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12855,
+        "title": "chore(deps): bump baseline-browser-mapping from 2.10.32 to 2.11.39 in /templates/vite-monorepo",
+        "createdAt": "2026-11-25T18:55:31Z",
+        "mergedAt": "2026-12-04T08:56:09Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12853,
+        "title": "chore(deps): bump baseline-browser-mapping from 2.10.32 to 2.11.39 in /templates/start-monorepo",
+        "createdAt": "2026-11-25T18:48:04Z",
+        "mergedAt": "2026-12-04T08:55:48Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12938,
+        "title": "chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /templates/react-router-monorepo",
+        "createdAt": "2026-12-03T08:18:47Z",
+        "mergedAt": "2026-12-04T08:55:17Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12936,
+        "title": "chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /templates/vite-monorepo",
+        "createdAt": "2026-12-03T08:18:42Z",
+        "mergedAt": "2026-12-04T08:54:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12854,
+        "title": "chore(deps): bump baseline-browser-mapping from 2.10.32 to 2.11.39 in /templates/astro-monorepo",
+        "createdAt": "2026-11-25T18:48:08Z",
+        "mergedAt": "2026-12-04T08:51:19Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12940,
+        "title": "chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /templates/start-monorepo",
+        "createdAt": "2026-12-03T08:18:48Z",
+        "mergedAt": "2026-12-04T08:36:58Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12939,
+        "title": "chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /templates/astro-monorepo",
+        "createdAt": "2026-12-03T08:18:47Z",
+        "mergedAt": "2026-12-04T08:36:32Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12937,
+        "title": "chore(deps): bump cross-spawn from 7.0.6 to 7.1.2 in /templates/next-monorepo",
+        "createdAt": "2026-12-03T08:18:44Z",
+        "mergedAt": "2026-12-04T08:36:05Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12852,
+        "title": "chore(deps): bump js-yaml from 4.2.0 to 4.3.2 in /templates/start-monorepo",
+        "createdAt": "2026-11-25T18:47:59Z",
+        "mergedAt": "2026-12-04T08:34:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12941,
+        "title": "chore(deps): bump ws from 8.21.0 to 8.23.1 in /templates/start-monorepo",
+        "createdAt": "2026-12-03T08:18:51Z",
+        "mergedAt": "2026-12-04T08:34:20Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12851,
+        "title": "chore(deps): bump morgan from 1.10.1 to 1.12.1 in /templates/react-router-monorepo",
+        "createdAt": "2026-11-25T18:47:54Z",
+        "mergedAt": "2026-12-04T08:33:39Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12956,
+        "title": "chore(deps): bump the deps group across 1 directory with 7 updates",
+        "createdAt": "2026-12-03T16:16:21Z",
+        "mergedAt": "2026-12-04T08:19:01Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12955,
+        "title": "chore(deps): bump the deps group across 1 directory with 11 updates",
+        "createdAt": "2026-12-03T16:16:20Z",
+        "mergedAt": "2026-12-04T08:18:47Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12954,
+        "title": "chore(deps): bump the deps group across 1 directory with 11 updates",
+        "createdAt": "2026-12-03T16:16:17Z",
+        "mergedAt": "2026-12-04T08:18:33Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12952,
+        "title": "chore(deps-dev): bump the deps group across 1 directory with 7 updates",
+        "createdAt": "2026-12-03T16:16:10Z",
+        "mergedAt": "2026-12-04T08:18:18Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12951,
+        "title": "chore(deps-dev): bump the deps group across 1 directory with 7 updates",
+        "createdAt": "2026-12-03T16:15:40Z",
+        "mergedAt": "2026-12-04T08:18:03Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12950,
+        "title": "chore(deps): bump the deps group across 1 directory with 8 updates",
+        "createdAt": "2026-12-03T16:15:32Z",
+        "mergedAt": "2026-12-04T08:17:50Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12957,
+        "title": "fix(create): size UI SDK wordmark in mobile base picker",
+        "createdAt": "2026-12-03T16:21:44Z",
+        "mergedAt": "2026-12-03T16:24:21Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12946,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-12-03T11:37:30Z",
+        "mergedAt": "2026-12-03T15:21:37Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12947,
+        "title": "feat(create): add copy prompt to new project dialog",
+        "createdAt": "2026-12-03T12:07:55Z",
+        "mergedAt": "2026-12-03T12:08:55Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12945,
+        "title": "feat(create): make rhea the default style",
+        "createdAt": "2026-12-03T09:59:15Z",
+        "mergedAt": "2026-12-03T10:03:07Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12943,
+        "title": "chore(release): version packages",
+        "createdAt": "2026-12-03T09:30:59Z",
+        "mergedAt": "2026-12-03T09:33:35Z",
+        "authorLogin": "github-actions",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12942,
+        "title": "feat: add UI SDK as a base",
+        "createdAt": "2026-12-03T08:43:27Z",
+        "mergedAt": "2026-12-03T09:29:44Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12914,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-12-01T11:38:08Z",
+        "mergedAt": "2026-12-03T09:08:41Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12907,
+        "title": "fix(v4): pin ai to 7.0.0-canary.159",
+        "createdAt": "2026-11-30T10:01:13Z",
+        "mergedAt": "2026-12-03T09:07:34Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12777,
+        "title": "chore(deps-dev): bump eslint from 9.26.0 to 10.15.0 in /templates/next-app",
+        "createdAt": "2026-11-19T16:16:12Z",
+        "mergedAt": "2026-12-03T08:17:06Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12906,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-11-30T09:42:01Z",
+        "mergedAt": "2026-11-30T12:42:42Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12850,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-11-25T18:43:59Z",
+        "mergedAt": "2026-11-25T18:54:24Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12848,
+        "title": "chore(release): version packages",
+        "createdAt": "2026-11-25T18:30:05Z",
+        "mergedAt": "2026-11-25T18:53:38Z",
+        "authorLogin": "github-actions",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12846,
+        "title": "chore(deps): refresh vulnerable transitive dependencies",
+        "createdAt": "2026-11-25T16:36:08Z",
+        "mergedAt": "2026-11-25T18:45:24Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12845,
+        "title": "chore(shadcn): upgrade ts-morph to v28 to resolve minimatch advisory",
+        "createdAt": "2026-11-25T16:36:04Z",
+        "mergedAt": "2026-11-25T18:28:52Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12760,
+        "title": "chore(directory): update @tween-ui registry URL",
+        "createdAt": "2026-11-19T05:24:54Z",
+        "mergedAt": "2026-11-23T06:28:26Z",
+        "authorLogin": "moshiur01",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12770,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-app with 2 updates",
+        "createdAt": "2026-11-19T16:15:33Z",
+        "mergedAt": "2026-11-21T13:43:03Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12776,
+        "title": "chore(deps-dev): bump the deps group in /templates/start-app with 2 updates",
+        "createdAt": "2026-11-19T16:16:04Z",
+        "mergedAt": "2026-11-21T12:42:09Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12775,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-monorepo with 7 updates",
+        "createdAt": "2026-11-19T16:15:50Z",
+        "mergedAt": "2026-11-20T14:43:54Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12779,
+        "title": "chore(deps): bump the deps group in /templates/next-monorepo with 9 updates",
+        "createdAt": "2026-11-19T16:16:44Z",
+        "mergedAt": "2026-11-20T14:43:04Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12778,
+        "title": "chore(deps): bump the deps group in /templates/astro-monorepo with 8 updates",
+        "createdAt": "2026-11-19T16:16:33Z",
+        "mergedAt": "2026-11-20T14:42:37Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12772,
+        "title": "chore(deps-dev): bump the deps group in /templates/start-monorepo with 5 updates",
+        "createdAt": "2026-11-19T16:15:38Z",
+        "mergedAt": "2026-11-20T14:42:15Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12771,
+        "title": "chore(deps-dev): bump the deps group in /templates/react-router-monorepo with 4 updates",
+        "createdAt": "2026-11-19T16:15:36Z",
+        "mergedAt": "2026-11-20T14:41:55Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12769,
+        "title": "chore(deps-dev): bump the deps group in /templates/react-router-app with 2 updates",
+        "createdAt": "2026-11-19T16:14:36Z",
+        "mergedAt": "2026-11-20T14:41:35Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12774,
+        "title": "chore(deps): bump the deps group in /templates/next-app with 3 updates",
+        "createdAt": "2026-11-19T16:15:46Z",
+        "mergedAt": "2026-11-20T14:40:55Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12763,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-11-19T11:05:27Z",
+        "mergedAt": "2026-11-19T11:21:14Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12740,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-11-17T09:10:28Z",
+        "mergedAt": "2026-11-17T09:23:01Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12708,
+        "title": "chore(registry): remove Catalogs from directory",
+        "createdAt": "2026-11-13T15:45:31Z",
+        "mergedAt": "2026-11-17T08:46:44Z",
+        "authorLogin": "mrzachnugent",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12677,
+        "title": "feat(registry): add community registries",
+        "createdAt": "2026-11-12T06:06:30Z",
+        "mergedAt": "2026-11-17T08:45:16Z",
+        "authorLogin": "shadcn",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 12735,
+        "title": "chore(deps): bump next from 16.4.2 to 16.4.5",
+        "createdAt": "2026-11-17T02:27:39Z",
+        "mergedAt": "2026-11-17T08:27:12Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12691,
+        "title": "chore(deps): bump the deps group in /templates/start-monorepo with 8 updates",
+        "createdAt": "2026-11-12T16:16:24Z",
+        "mergedAt": "2026-11-13T10:57:41Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12689,
+        "title": "chore(deps): bump the deps group in /templates/astro-monorepo with 4 updates",
+        "createdAt": "2026-11-12T16:15:58Z",
+        "mergedAt": "2026-11-13T10:57:22Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12688,
+        "title": "chore(deps): bump the deps group in /templates/astro-app with 4 updates",
+        "createdAt": "2026-11-12T16:15:53Z",
+        "mergedAt": "2026-11-13T10:57:03Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12686,
+        "title": "chore(deps-dev): bump the deps group in /templates/vite-monorepo with 4 updates",
+        "createdAt": "2026-11-12T16:15:42Z",
+        "mergedAt": "2026-11-13T10:56:43Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12684,
+        "title": "chore(deps): bump the deps group in /templates/react-router-monorepo with 4 updates",
+        "createdAt": "2026-11-12T16:15:33Z",
+        "mergedAt": "2026-11-13T10:56:24Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12683,
+        "title": "chore(deps): bump the deps group in /templates/react-router-app with 4 updates",
+        "createdAt": "2026-11-12T16:15:19Z",
+        "mergedAt": "2026-11-13T10:56:05Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      },
+      {
+        "number": 12682,
+        "title": "chore(deps): bump the deps group in /templates/next-monorepo with 4 updates",
+        "createdAt": "2026-11-12T16:15:18Z",
+        "mergedAt": "2026-11-13T10:55:46Z",
+        "authorLogin": "dependabot",
+        "authorIsBot": true,
+        "labels": [
+          "dependencies",
+          "javascript"
+        ]
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "shadcn",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/124599?u=af69b5608ec2a165471a2fd310d94c1bea60aebe&v=4",
+        "reviewsLast30d": 58,
+        "mergesLast30d": 89
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".changeset",
+        "type": "dir"
+      },
+      {
+        "path": ".claude",
+        "type": "dir"
+      },
+      {
+        "path": ".commitlintrc.json",
+        "type": "file"
+      },
+      {
+        "path": ".cursor-plugin",
+        "type": "dir"
+      },
+      {
+        "path": ".editorconfig",
+        "type": "file"
+      },
+      {
+        "path": ".eslintignore",
+        "type": "file"
+      },
+      {
+        "path": ".eslintrc.json",
+        "type": "file"
+      },
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".kodiak.toml",
+        "type": "file"
+      },
+      {
+        "path": ".npmrc",
+        "type": "file"
+      },
+      {
+        "path": ".nvmrc",
+        "type": "file"
+      },
+      {
+        "path": ".prettierignore",
+        "type": "file"
+      },
+      {
+        "path": ".vscode",
+        "type": "dir"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE.md",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "RELEASING.md",
+        "type": "file"
+      },
+      {
+        "path": "SECURITY.md",
+        "type": "file"
+      },
+      {
+        "path": "apps",
+        "type": "dir"
+      },
+      {
+        "path": "package.json",
+        "type": "file"
+      },
+      {
+        "path": "packages",
+        "type": "dir"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-workspace.yaml",
+        "type": "file"
+      },
+      {
+        "path": "prettier.config.cjs",
+        "type": "file"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "skills",
+        "type": "dir"
+      },
+      {
+        "path": "templates",
+        "type": "dir"
+      },
+      {
+        "path": "tsconfig.json",
+        "type": "file"
+      },
+      {
+        "path": "turbo.json",
+        "type": "file"
+      },
+      {
+        "path": "vitest.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "vitest.workspace.ts",
+        "type": "file"
+      },
+      {
+        "path": "packages/helpers",
+        "type": "dir"
+      },
+      {
+        "path": "packages/react",
+        "type": "dir"
+      },
+      {
+        "path": "packages/registry",
+        "type": "dir"
+      },
+      {
+        "path": "packages/shadcn",
+        "type": "dir"
+      },
+      {
+        "path": "packages/tests",
+        "type": "dir"
+      },
+      {
+        "path": "apps/v4",
+        "type": "dir"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "# shadcn/ui\n\nA set of beautifully designed components that you can customize, extend, and build on. Start here then make it your own. Open Source. Open Code. **Use this to build your own component library**.\n\n![hero](apps/v4/public/opengraph-image.png)\n\n## Documentation\n\nVisit https://ui.shadcn.com/docs to view the documentation.\n\n## Contributing\n\nPlease read the [contributing guide](/CONTRIBUTING.md).\n\n## License\n\nLicensed under the [MIT license](./LICENSE.md).\n",
+        "truncated": false
+      },
+      "contributing": {
+        "path": "CONTRIBUTING.md",
+        "text": "# Contributing\n\nThanks for your interest in contributing to ui.shadcn.com. We're happy to have you here.\n\nPlease take a moment to review this document before submitting your first pull request. We also strongly recommend that you check for open issues and pull requests to see if someone else is working on something similar.\n\nIf you need any help, feel free to reach out to [@shadcn](https://twitter.com/shadcn).\n\n## About this repository\n\nThis repository is a monorepo.\n\n- We use [pnpm](https://pnpm.io) and [`workspaces`](https://pnpm.io/workspaces) for development.\n- We use [Turborepo](https://turbo.build/repo) as our build system.\n- We use [changesets](https://github.com/changesets/changesets) for managing releases.\n\n## Structure\n\nThis repository is structured as follows:\n\n```\napps\n└── v4\n    ├── app\n    ├── components\n    ├── content\n    └── registry\n        └── new-york-v4\n            ├── example\n            └── ui\npackages\n└── shadcn\n```\n\n| Path                 | Description                              |\n| -------------------- | ---------------------------------------- |\n| `apps/v4/app`        | The Next.js application for the website. |\n| `apps/v4/components` | The React components for the website.    |\n| `apps/v4/content`    | The content for the website.             |\n| `apps/v4/registry`   | The registry for the components.         |\n| `packages/shadcn`    | The `shadcn` package.                    |\n| `packages/registry`  | The `@shadcn/registry` package.          |\n\n## Development\n\n### Fork this repo\n\nYou can fork this repo by clicking the fork button in the top right corner of this page.\n\n### Clone on your local machine\n\n```bash\ngit clone https://github.com/your-username/ui.git\n```\n\n### Navigate to project directory\n\n```bash\ncd ui\n```\n\n### Create a new Branch\n\n```bash\ngit checkout -b my-new-branch\n```\n\n### Install dependencies\n\n```bash\npnpm install\n```\n\n### Run a workspace\n\nYou can use the `pnpm --filter=[WORKSPACE]` command to start the development process for a workspace.\n\n#### Examples\n\n1. To run the `ui.shadcn.com` website:\n\n```bash\npnpm --filter=v4 dev\n```\n\n> **Fresh clone?** The generated styles are not checked into git. Run\n> `pnpm --filter=v4 registry:build --style all` once before starting the dev\n> server. If you forget, the dev server will fail fast and tell you exactly\n> this.\n\n2. To run the `shadcn` package:\n\n```bash\npnpm shadcn:dev\n```\n\nThis also watches `@shadcn/registry`, which the CLI depends on.\n\n## Running the CLI Locally\n\nTo run the CLI locally, you can follow the workflow:\n\n1. Start by running the dev server:\n\n   ```bash\n   pnpm dev\n   ```\n\n2. In another terminal tab, test the CLI by running:\n\n   ```bash\n   pnpm shadcn\n   ```\n\n   To test the CLI in a specific app, use a command like:\n\n   ```bash\n   pnpm shadcn <init | add | ...> -c ~/Desktop/my-app\n   ```\n\nThis workflow ensures that you are running the most recent version of the registry and testing the CLI properly in your local environment.\n\n## Documentation\n\nThe documentation for this project is located in the `v4` workspace. You can run the documentation locally by running the following command:\n\n```bash\npnpm --filter=v4 dev\n```\n\nDocumentation is written using [MDX](https://mdxjs.com). You can find the documentation files in the `apps/v4/content/docs` directory.\n\n## Components\n\nWe use a registry system for developing components. You can find the source code for the components under `apps/v4/registry`. The components are organized by styles.\n\n```bash\napps\n└── v4\n    └── registry\n        └── new-york-v4\n            ├── example\n            └── ui\n```\n\nWhen adding or modifying components, please ensure that:\n\n1. You make the changes for every style.\n2. You update the documentation.\n3. You run `pnpm registry:build` to update the registry.\n\nSee [`apps/v4/registry/README.md`](apps/v4/registry/README.md) for how the\nregistry pipeline is structured and for the faster targeted build modes\n(`--style`, `--registry`, `--examples`, `--indexes`) you can use while\niterating locally. Always run the full `pnpm registry:build` before committing.\n\nNote that most generated output is not tracked in git: the installable JSON\nunder `apps/v4/public/r/styles` and the compiled styles under `apps/v4/styles`\nare gitignored and rebuilt on every deploy. Running `registry:build` will not\ndirty your working tree with generated files — only changes to the authored\nsources (e.g. `registry/bases`) and the tracked indexes are committed.\n\n## Commit Convention\n\nBefore you create a Pull Request, please check whether your commits comply with\nthe commit conventions used in this repository.\n\nWhen you create a commit we kindly ask you to follow the convention\n`category(scope or module): message` in your commit message while using one of\nthe following categories:\n\n- `feat / feature`: all changes that introduce completely new code or new\n  features\n- `fix`: changes that fix a bug (ideally you will additionally reference an\n  issue if present)\n- `refactor`: any code related change that is not a fix nor a feature\n- `docs`: changing existing or creating new documentation (i.e. README, docs for\n  usage of a lib or cli usage)\n- `build`: all changes regarding the build of the software, changes to\n  dependencies or the addition of new dependencies\n- `test`: all changes regarding tests (adding new tests or changing existing\n  ones)\n- `ci`: all changes regarding the configuration of continuous integration (i.e.\n  github actions, ci system)\n- `chore`: all changes to the repository that do not fit into any of the above\n  categories\n\n  e.g. `feat(components): add new prop to the avatar component`\n\nIf you are interested in the detailed specification you can visit\nhttps://www.conventionalcommits.org/ or check out the\n[Angular Commit Message Guidelines](https://github.com/angular/angular/blob/22b96b9/CONTRIBUTING.md#-commit-message-guidelines).\n\n## Requests for new components\n\nIf you have a request for a new component, please open a discussion on GitHub. We'll be happy to help you out.\n\n## CLI\n\nThe `shadcn` package is a CLI for adding components to your project. You can find the documentation for the CLI [here](https://ui.shadcn.com/docs/cli).\n\nChanges to the CLI commands should be made in the `packages/shadcn` directory. The registry and install logic the CLI uses (fetching and resolving registry items, `components.json`, updaters and transformers) lives in `packages/registry`, published as `@shadcn/registry`. If you can, it would be great if you could add tests for your changes.\n\n## Testing\n\nTests are written using [Vitest](https://vitest.dev). You can run all the tests from the root of the repository.\n\n```bash\npnpm test\n```\n\nPlease ensure that the tests are passing when submitting a pull request. If you're adding new features, please include tests.\n",
+        "truncated": false
+      },
+      "prTemplate": null,
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".changeset",
+      "type": "dir"
+    },
+    {
+      "path": ".changeset/README.md",
+      "type": "file"
+    },
+    {
+      "path": ".changeset/config.json",
+      "type": "file"
+    },
+    {
+      "path": ".claude",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/launch.json",
+      "type": "file"
+    },
+    {
+      "path": ".claude/settings.local.json",
+      "type": "file"
+    },
+    {
+      "path": ".commitlintrc.json",
+      "type": "file"
+    },
+    {
+      "path": ".cursor-plugin",
+      "type": "dir"
+    },
+    {
+      "path": ".cursor-plugin/plugin.json",
+      "type": "file"
+    },
+    {
+      "path": ".editorconfig",
+      "type": "file"
+    },
+    {
+      "path": ".eslintignore",
+      "type": "file"
+    },
+    {
+      "path": ".eslintrc.json",
+      "type": "file"
+    },
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/DISCUSSION_TEMPLATE/blocks-request.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/FUNDING.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "type": "dir"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/changeset-publish.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/changeset-version.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/check-registry-changeset.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/collect-prerelease-info.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/dependabot.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/registry-source.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/version-script-next.js",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/browser-tests.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/code-check.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/issue-stale.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/monitor-registries.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/prerelease-comment.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/signed-commits-close.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/signed-commits.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/templates.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/validate-registries.yml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".kodiak.toml",
+      "type": "file"
+    },
+    {
+      "path": ".npmrc",
+      "type": "file"
+    },
+    {
+      "path": ".nvmrc",
+      "type": "file"
+    },
+    {
+      "path": ".prettierignore",
+      "type": "file"
+    },
+    {
+      "path": ".vscode",
+      "type": "dir"
+    },
+    {
+      "path": ".vscode/settings.json",
+      "type": "file"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE.md",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "RELEASING.md",
+      "type": "file"
+    },
+    {
+      "path": "SECURITY.md",
+      "type": "file"
+    },
+    {
+      "path": "apps",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4/.env.example",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/.gitignore",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/.prettierignore",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/AGENTS.md",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/CLAUDE.md",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/README.md",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4/app/(app)",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components",
+      "type": "dir"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/accent-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/action-menu.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/base-color-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/base-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/chart-color-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/copy-preset.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/create-devtools.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/create-skeleton.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/customizer.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/design-system-provider.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/font-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/history-buttons.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/icon-library-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/icon-placeholder.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/item-explorer.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/lock-button.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/main-menu.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/menu-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/mode-switcher.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/open-preset.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preset-handler.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preset-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preview-override.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preview-style.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preview-switcher.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/preview.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/project-form.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/radius-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/random-button.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/reset-button.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/share-button.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/style-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/theme-picker.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/v0-button.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/components/welcome-dialog.tsx",
+      "type": "file"
+    },
+    {
+      "path": "apps/v4/app/(app)/(create)/create",
+      "type": "dir"
+    }
+  ]
+}

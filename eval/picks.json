@@ -1,0 +1,12 @@
+{
+  "drizzle-team/drizzle-orm": [6829, 6820, 6819],
+  "TanStack/query": [],
+  "shadcn-ui/ui": [8942, 6933],
+  "colinhacks/zod": [],
+  "trpc/trpc": [],
+  "remix-run/remix": [],
+  "fastapi/fastapi": [],
+  "encode/httpx": [3734, 3383],
+  "prisma/prisma": [],
+  "vercel/next.js": []
+}

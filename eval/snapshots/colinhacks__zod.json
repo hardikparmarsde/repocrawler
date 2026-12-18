@@ -1,0 +1,2136 @@
+{
+  "snapshot": {
+    "fetchedAt": "2026-12-17T17:29:39.386Z",
+    "meta": {
+      "owner": "colinhacks",
+      "repo": "zod",
+      "description": "TypeScript-first schema validation with static type inference",
+      "stars": 44578,
+      "forks": 2475,
+      "openIssues": 142,
+      "openPullRequests": 19,
+      "defaultBranch": "main",
+      "topics": [
+        "typescript",
+        "schema-validation",
+        "type-inference",
+        "runtime-validation",
+        "static-types"
+      ],
+      "homepageUrl": "https://zod.dev",
+      "primaryLanguage": "TypeScript",
+      "isArchived": false
+    },
+    "languages": [
+      {
+        "name": "TypeScript",
+        "bytes": 3674715,
+        "percent": 89.5
+      },
+      {
+        "name": "MDX",
+        "bytes": 389663,
+        "percent": 9.5
+      },
+      {
+        "name": "JavaScript",
+        "bytes": 20186,
+        "percent": 0.5
+      },
+      {
+        "name": "HTML",
+        "bytes": 18546,
+        "percent": 0.5
+      },
+      {
+        "name": "CSS",
+        "bytes": 4291,
+        "percent": 0.1
+      },
+      {
+        "name": "Shell",
+        "bytes": 239,
+        "percent": 0
+      }
+    ],
+    "beginnerLabels": [],
+    "candidates": [
+      {
+        "number": 6834,
+        "title": "zod/compile: a refine under `z.lazy()`, `z.xor()` or a `when` check runs three times on invalid input",
+        "body": "Under `zod/compile`, a refine nested in `z.lazy()`, `z.xor()` or a `when`-gated check runs three times on invalid input. The docs say refinements run at most twice.\n\n```ts\nimport \"zod/compile\";\nimport * as z from \"zod\"; // 4.6.7\n\nlet runs = 0;\nconst leaf = z.object({ s: z.string().refine((v) => (runs++, v !== \"bad\")) });\n\nz.object({ c: leaf }).safeParse({ c: { s: \"bad\" } }); // runs: 2\nz.object({ l: z.lazy(() => leaf) }).safeParse({ l: { s: \"bad\" } }); // runs: 3\nz.object({ x: z.xor([leaf, z.number()]) }).safeParse({ x: { s: \"bad\" } }); // runs: 3\nz.object({ x: z.array(leaf).refine(() => true, { when: () => true }) }).safeParse({ x: [{ s: \"bad\" }] }); // runs: 3\n```\n\ne328b699 fixed the same thing for `.catch()` by passing the fallback flag when it re-runs its inner schema. Runtime islands and `z.lazy` still call the runtime without it, so the nested compiled schema runs its fast path again. One shared helper for those calls would close it.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T08:02:46Z",
+        "updatedAt": "2026-12-17T08:58:07Z",
+        "url": "https://github.com/colinhacks/zod/issues/6834",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6841,
+        "title": "Add a CI check against `push(...)` spreads in core",
+        "body": "Spreading an issue array into `push()` overflows the stack once the array is large enough, and `safeParse` throws a `RangeError` instead of returning the issues (150k shared issues is enough on Node 24). c5041863 removed every spread in core, #6772 added one back a month later, and #6832 takes it out again.\n\nA check next to `check:comments` (a grep for `push(...` in `packages/zod/src/v4/core`, or a lint rule) would keep it out for good.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T20:29:59Z",
+        "updatedAt": "2026-12-16T18:56:27Z",
+        "url": "https://github.com/colinhacks/zod/issues/6841",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6838,
+        "title": "`.max()` on `z.set()` and `z.map()` counts entries before element transforms merge them",
+        "body": "Since 4.6.6, a set or map's size bound runs before its elements are parsed, so it counts entries a transform would merge.\n\n```ts\nimport * as z from \"zod\"; // 4.6.7\n\nz.set(z.string().toLowerCase()).max(1).safeParse(new Set([\"A\", \"a\"]));\n// 4.6.5: success, Set { \"a\" }\n// 4.6.6+: too_big\n\nz.map(z.string().toLowerCase(), z.number()).max(1).safeParse(new Map([[\"A\", 1], [\"a\", 2]]));\n// 4.6.5: success, Map { \"a\" => 2 }\n// 4.6.6+: too_big\n```\n\nOn main it also catches a bound placed after a refinement (`z.set(...).refine(() => true).max(1)`), which 4.6.7 still accepts. The early check from #6652 is right for arrays, since a transform can't change their length, but a set or map should only check early when its element and key schemas can't change what they output.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T20:29:55Z",
+        "updatedAt": "2026-12-16T11:01:35Z",
+        "url": "https://github.com/colinhacks/zod/issues/6838",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6619,
+        "title": "Rollup tries to interpret references to `@__PURE__` annotations in Zod's comments",
+        "body": "Hello, using either Zod `4.6.5` or `4.5.4`, the following warnings appear during vite build that did not appear when building with Zod `4.3.5`:\n\n```md\n[info] vite v5.4.3 building for production...\n[info] transforming...\n\nnode_modules/zod/v4/core/util.js (400:0): A comment\n\"// Wrapped in a `@__PURE__` IIFE: esbuild never tree-shakes a top-level initializer that contains a member access on `Number`, so the bare object literal survived into every bundle.\"\nin \"node_modules/zod/v4/core/util.js\" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.\n\nnode_modules/zod/v4/core/regexes.js (74:0): A comment\n\"/** Anchors a pattern source. The interpolation lives here rather than at the call site because\n * esbuild will not drop a `@__PURE__` call whose own argument interpolates a variable, but it\n * will drop `anchor(dateSource)`. Keeping it inline pinned `date` into every bundle. */\"\nin \"node_modules/zod/v4/core/regexes.js\" contains an annotation that Rollup cannot interpret due to the position of the comment. The comment will be removed to avoid issues.\n\n[info] ✓ 3679 modules transformed.\n```\n\nRollup is trying to interpret references to bundler annotations in these comments as actual annotations, correctly failing to do so as they are not, but still emitting warnings.\n\nWould it be possible to avoid including these annotations in comments or otherwise address it in Zod? Or should this be addressed or configured to be ignored on the bundler side?",
+        "labels": [],
+        "commentsCount": 5,
+        "authorLogin": "audibleptr",
+        "createdAt": "2026-09-21T09:18:28Z",
+        "updatedAt": "2026-12-16T10:34:19Z",
+        "url": "https://github.com/colinhacks/zod/issues/6619",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6835,
+        "title": "`z.templateLiteral()` rejects valid input when a part's regex ends in an escaped `\\$`",
+        "body": "A `z.templateLiteral()` part whose regex ends in an escaped `\\$` rejects strings that match it.\n\n```ts\nimport * as z from \"zod\"; // 4.6.7\n\nconst part = z.string().regex(/^a\\$/);\npart.safeParse(\"a$zz\").success; // true\n\nconst t = z.templateLiteral([part, z.string()]);\nt.safeParse(\"a$zz\").success; // false\nz.toJSONSchema(t).pattern; // \"^a\\\\[\\\\s\\\\S]{0,}$\"\n```\n\n`cleanRegex` strips the trailing `$` even when it's escaped, which leaves a stray backslash that escapes the next part's `[`. Fixing it also lets the template literal matcher drop the backslash guard it has for this case.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T08:02:48Z",
+        "updatedAt": "2026-12-16T06:07:53Z",
+        "url": "https://github.com/colinhacks/zod/issues/6835",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6840,
+        "title": "z.compile: `.validate()` re-parses every rejected input when a schema uses `.trim()` or `.toLowerCase()`",
+        "body": "Since 4e12d593 (unreleased), compiled code treats `.overwrite()` as user code, so a compiled `.validate()` can't answer a rejection from the fast path and re-parses it on the runtime. `.trim()`, `.toLowerCase()`, `.toUpperCase()`, `.normalize()` and `.slugify()` are all overwrites, so this hits most form schemas. Answers don't change, only time.\n\n```ts\nconst form = z.compile(z.object({ email: z.string().trim().email() }));\n\nlet reads = 0;\nform.validate({ get email() { reads++; return \"nope\"; } });\n// 4.6.7: reads === 1\n// main: reads === 2 (fast path, then the fallback)\n```\n\nWithout `.trim()` it's 1 on both. `.trim()` and the case changes can't throw, so marking Zod's own overwrites as non-throwing would restore the fast answer.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T20:29:58Z",
+        "updatedAt": "2026-12-16T06:02:51Z",
+        "url": "https://github.com/colinhacks/zod/issues/6840",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6830,
+        "title": "z.fromJSONSchema ignores a schema in additionalProperties when patternProperties is present",
+        "body": "I found that adding a rule for `flag_*` keys makes Zod accept `{ region: 42 }`, even though `region` still has to be a string.\n\n```ts\nimport { z } from \"zod\";\n\nconst base = {\n  type: \"object\",\n  additionalProperties: { type: \"string\" },\n} as const;\nconst withFlags = {\n  ...base,\n  patternProperties: { \"^flag_\": { type: \"boolean\" } },\n} as const;\n\nfor (const schema of [base, withFlags]) {\n  console.log(z.fromJSONSchema(schema).safeParse({ region: 42 }).success);\n}\n```\n\nI get `false` then `true` on 4.6.7 and [main](https://github.com/colinhacks/zod/blob/9758cb66f47e82328f80ca59974dad0707f9ed48/packages/zod/src/v4/classic/from-json-schema.ts#L682-L715). I expected `false` both times since `region` does not match `^flag_`.\n\n#6199 covered `additionalProperties: false`. When it is a schema, Zod only applies it in the branch without `patternProperties`.",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "JohanesPeterV",
+        "createdAt": "2026-12-14T04:28:49Z",
+        "updatedAt": "2026-12-16T04:48:31Z",
+        "url": "https://github.com/colinhacks/zod/issues/6830",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6839,
+        "title": "fromJSONSchema: a `$ref` ending in `/` resolves to its parent and accepts any value",
+        "body": "A `$ref` whose pointer ends in `/` resolves to the parent container instead of failing, so the schema accepts anything. Unreleased, from 00f532f1.\n\n```ts\nconst schema = z.fromJSONSchema({ $defs: { A: { type: \"string\" } }, $ref: \"#/$defs/\" });\n\nschema.safeParse(1).success;\n// 4.6.7: throws \"Reference not found: #/$defs/\"\n// main: true\n```\n\nThe pointer is split with `.filter(Boolean)`, which drops empty segments. Per RFC 6901 an empty segment is the key `\"\"`, so this should look up `$defs[\"\"]` and throw.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T20:29:56Z",
+        "updatedAt": "2026-12-16T02:19:43Z",
+        "url": "https://github.com/colinhacks/zod/issues/6839",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6806,
+        "title": "Docs: Zod Mini file example `z.mime(\"image/png\")` rejects valid PNG files",
+        "body": "The Zod Mini tab of the File section in the API docs (`packages/docs/content/api.mdx`) shows:\n\n```ts\nfileSchema.check(z.mime(\"image/png\")); // MIME type\n```\n\nIn Zod Mini, `z.mime` takes an array (`_mime(types: MimeTypes[], ...)`), so this doesn't type-check. At runtime the string is turned into a set of its characters, so a valid PNG fails:\n\n```ts\nimport * as z from \"zod/mini\";\n\nconst png = new File([\"x\"], \"a.png\", { type: \"image/png\" });\nz.file().check(z.mime(\"image/png\")).safeParse(png).success;   // false\nz.file().check(z.mime([\"image/png\"])).safeParse(png).success; // true\n```\n\nTested with zod 4.6.7 on Node 22.\n\nSuggested fix: `z.mime([\"image/png\"])`. I can open a PR if that helps.\n\nFound with AI assistance (Claude Code).\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "barust-a",
+        "createdAt": "2026-12-11T13:33:19Z",
+        "updatedAt": "2026-12-15T09:06:32Z",
+        "url": "https://github.com/colinhacks/zod/issues/6806",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6833,
+        "title": "toJSONSchema: `.lowercase()` and `.uppercase()` drop a string format's `format`",
+        "body": "`.lowercase()` and `.uppercase()` replace the `format` of the string format they're chained on, so `z.toJSONSchema()` drops it.\n\n```ts\nimport * as z from \"zod\"; // 4.6.7\n\nz.toJSONSchema(z.email().lowercase());\n// { type: \"string\", format: \"lowercase\", allOf: [{ pattern: \"<email regex>\" }, { pattern: \"^[^A-Z]*$\" }] }\n\nz.toJSONSchema(z.url().uppercase());\n// { type: \"string\", format: \"uppercase\", pattern: \"^[^a-z]*$\" }\n```\n\n`lowercase` and `uppercase` aren't JSON Schema formats, so validators ignore them. The email still has its pattern, but the URL keeps nothing that makes it a URL, so any uppercase string passes. Same class of bug as #6648: the schema's own format should win over a later check's.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "colinhacks",
+        "createdAt": "2026-12-14T08:02:45Z",
+        "updatedAt": "2026-12-14T09:22:20Z",
+        "url": "https://github.com/colinhacks/zod/issues/6833",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6825,
+        "title": "v4: z.core.File restates size: number, which breaks environments with a narrower global File",
+        "body": "`z.core.File` restates `size: number` and `type: string` on top of the global `File`:\n\n```ts\ntype _File = typeof globalThis extends { File: infer F extends new (...args: any[]) => any } ? InstanceType<F> : {};\nexport interface File extends _File {\n  readonly type: string;\n  readonly size: number;\n}\n```\n\nThe restated members are only needed for the `{}` fallback when there is no global `File`. When one exists, they have to be assignable to the global's members, so any environment whose `Blob`/`File` declares a narrower `size` breaks under `skipLibCheck: false`. I ran into this with typings that brand `Blob.size` as `number & Brand<\"Bytes\">`.\n\nRepro with zod 4.6.7, `lib: [\"es2022\"]`, `types: []`, `skipLibCheck: false`:\n\n```ts\n// globals.d.ts\ntype Bytes = number & { readonly __brand: \"Bytes\" };\ninterface Blob { readonly size: Bytes; readonly type: string }\ndeclare var Blob: { prototype: Blob; new (): Blob };\ninterface File extends Blob { readonly name: string }\ndeclare var File: { prototype: File; new (bits: unknown[], name: string): File };\ninterface URL { href: string }\ndeclare var URL: { prototype: URL; new (url: string): URL };\n\n// index.ts\nimport * as z from \"zod\";\nexport const size: Bytes = z.file().parse(null).size;\n```\n\n```\nv4/core/schemas.d.cts(923,18): error TS2430: Interface 'File' incorrectly extends interface 'File'.\n  Types of property 'size' are incompatible.\n    Type 'number' is not assignable to type 'Bytes'.\nindex.ts(2,14): error TS2322: Type 'number' is not assignable to type 'Bytes'.\n```\n\nBesides the declaration error, the parsed value's `size` is widened to `number`, so the output of `z.file()` no longer matches the platform `File`.\n\nMoving the members into the fallback branch fixes both and leaves the no-global-`File` case unchanged:\n\n```ts\ntype _File = typeof globalThis extends { File: infer F extends new (...args: any[]) => any }\n  ? InstanceType<F>\n  : { readonly type: string; readonly size: number };\nexport interface File extends _File {}\n```\n\nHappy to open a PR with this and a `skipLibCheck: false` fixture covering both cases.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "unrevised6419",
+        "createdAt": "2026-12-13T23:58:15Z",
+        "updatedAt": "2026-12-14T00:09:02Z",
+        "url": "https://github.com/colinhacks/zod/issues/6825",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6800,
+        "title": "z.emoji() accepts arbitrary ASCII digits/#/asterisks alongside an emoji and standalone U+20E3",
+        "body": "Follow-up to #6532 (and related to #6711).\n\nBecause `\\p{Emoji_Component}` includes ASCII digits `0-9`, `#`, and `*`, and the lookahead in `_emoji` (`^(?=[\\s\\S]*[\\p{Extended_Pictographic}\\p{Regional_Indicator}\\u20E3])[\\p{Extended_Pictographic}\\p{Emoji_Component}]+$`) only checks for at least one anchor anywhere in the string:\n\n1. Any arbitrary sequence of ASCII digits, `#`, and `*` passes `z.emoji()` as long as a single emoji appears anywhere in the string.\n2. A bare combining enclosing keycap (`\\u20E3`) with no base character also passes `z.emoji()`, since `\\u20E3` satisfies both the lookahead and `\\p{Emoji_Component}`.\n\nRepro on `main` (`9758cb6`):\n\n```ts\nimport * as z from \"zod\";\n\nz.emoji().safeParse(\"12345\").success;         // false\nz.emoji().safeParse(\"1234567890😀\").success;  // true\nz.emoji().safeParse(\"#*0123456789😀\").success; // true\nz.emoji().safeParse(\"\\u20E3\").success;        // true\nz.emoji().safeParse(\"123\\u20E3456\").success;  // true\n```\n\nExpected all four cases above (`\"1234567890😀\"`, `\"#*0123456789😀\"`, `\"\\u20E3\"`, `\"123\\u20E3456\"`) to return `false`.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "fkalsasx",
+        "createdAt": "2026-12-08T22:14:44Z",
+        "updatedAt": "2026-12-13T20:15:00Z",
+        "url": "https://github.com/colinhacks/zod/issues/6800",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6668,
+        "title": "multipleOf accepts odd integers above ~1e15",
+        "body": "`multipleOf` with an integer step accepts odd numbers once they get large enough:\n\n```ts\nz.number().multipleOf(2).parse(2000000000000001); // passes, should fail\nz.number().multipleOf(2).parse(Number.MAX_SAFE_INTEGER); // passes too\n```\n\nThe tolerance in `floatSafeRemainder` scales with `val / step`, so past ~1e15 it's bigger than 0.5 and any remainder gets rounded away. `1000000000000001` is still rejected correctly.\n\nFor an integer step `%` is already exact, so it can skip the tolerance entirely. Happy to send a PR.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "TheNetherWatcher",
+        "createdAt": "2026-10-16T07:24:27Z",
+        "updatedAt": "2026-12-13T11:40:03Z",
+        "url": "https://github.com/colinhacks/zod/issues/6668",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6824,
+        "title": "Some root devDependencies are unused",
+        "body": "`rolldown`, `tsdown`, `globby`, `supershy`, `tslib` and `ts-morph` are in the root `package.json`, but nothing imports or runs them. Removing them drops about 100 packages from the lockfile.\n\nA couple of root-level scripts look orphaned too, like `mm.mjs` and `scripts/check-semver.ts`.\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Nic-Polumeyv",
+        "createdAt": "2026-12-13T00:09:22Z",
+        "updatedAt": "2026-12-13T00:09:22Z",
+        "url": "https://github.com/colinhacks/zod/issues/6824",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6822,
+        "title": "toJSONSchema with io: \"input\" overflows the stack on a recursive lazy that describes itself",
+        "body": "`z.toJSONSchema(schema, { io: \"input\" })` recurses until the stack overflows when a `z.lazy` refers to itself through a `.describe()` (or `.meta()`) clone. `io: \"output\"` handles the same schema fine.\n\n```ts\nimport * as z from \"zod\"; // 4.6.7\n\nconst Node: z.ZodType = z.lazy(() => z.object({ child: Node.describe(\"child node\").optional() }));\n\nz.toJSONSchema(Node);                  // ok\nz.toJSONSchema(Node, { io: \"input\" }); // RangeError: Maximum call stack size exceeded\n```\n\n`isTransforming` follows a lazy through `def.getter()`, which builds fresh schemas on every call, and the `.describe()` inside it is a new lazy each time, so `seen` never matches. `$ZodLazy` already caches its inner schema on the shared def (`_zod.innerType`) for exactly this identity reason, so following that instead ends the walk.",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "TBlackburn01",
+        "createdAt": "2026-12-12T21:33:46Z",
+        "updatedAt": "2026-12-12T21:34:38Z",
+        "url": "https://github.com/colinhacks/zod/issues/6822",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6795,
+        "title": "Ecosystem: add validonce to Utilities",
+        "body": "Could validonce be added to the Utilities section of the ecosystem page?\n\nvalidonce attaches cross-field rules (required when, compare, at least one of) from an API's OpenAPI document to a Zod 4 schema with withRules(), so a form enforces the same rules as the server. The server side ships for ASP.NET Core, FastAPI, Fastify, NestJS, Go and Spring Boot. It's open source (Apache-2.0).\n\nSuggested entry for `packages/docs/components/ecosystem.tsx`:\n\n```ts\n{\n  name: \"validonce\",\n  url: \"https://github.com/metatoy/validonce\",\n  description: \"Attach cross-field rules from your API's OpenAPI document (required when, compare, at least one of) to a Zod 4 schema with withRules(), so forms enforce the same rules as the server.\",\n  slug: \"metatoy/validonce\",\n},\n```\n\nRepo: https://github.com/metatoy/validonce\n",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "nhunsaker",
+        "createdAt": "2026-12-05T16:41:16Z",
+        "updatedAt": "2026-12-12T12:05:10Z",
+        "url": "https://github.com/colinhacks/zod/issues/6795",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6748,
+        "title": "Ecosystem: add dynotable-orm to Powered by Zod",
+        "body": "Could dynotable-orm be added to the Powered by Zod section of the ecosystem page?\n\ndynotable-orm is a DynamoDB ORM for TypeScript. A Zod 4 object schema defines the item: the model takes its types from it, and every write is validated with it. The `dynotable-orm/zod` adapter marks the hash key, the range key, indexes and Date storage on the schema. It supports Zod 4 (`zod@^4.0.0`, an optional peer dependency). We maintain it.\n\nSuggested entry for `packages/docs/components/ecosystem.tsx`, at the end of `poweredByZodProjects`:\n\n```ts\n  {\n    name: \"dynotable-orm\",\n    url: \"https://dynotable.com/orm/zod\",\n    description: \"A type-safe DynamoDB ORM: a Zod 4 schema defines the item, types its keys, updates, conditions and queries, and validates every write.\",\n    slug: \"dynotable/dynamodb-orm\",\n  },\n```\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "dynotable-user",
+        "createdAt": "2026-11-08T21:15:40Z",
+        "updatedAt": "2026-12-12T09:00:04Z",
+        "url": "https://github.com/colinhacks/zod/issues/6748",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6721,
+        "title": "Feature request: `z.deepStrict()`, like `z.deepPartial()` for unknown keys",
+        "body": "`.strict()` and `z.strictObject()` only cover the top-level shape, so nested objects still silently strip keys they don't declare:\n\n```ts\nconst Post = z.strictObject({ author: z.object({ name: z.string() }) });\n\nPost.parse({ author: { name: \"Ann\", age: 30 } }); // ✅ `age` is silently dropped\n```\n\nMaking every nested object strict by hand means rebuilding the schema, and it doesn't work for schemas you didn't write.\n\nProposed: `z.deepStrict(schema)`, built the same way as `z.deepPartial()`: walk the schema with `visit` and make every object in the tree strict, through arrays, tuples, unions, intersections, records, wrappers, and `z.lazy`.\n\n```ts\nz.deepStrict(Post).parse({ author: { name: \"Ann\", age: 30 } }); // ❌ unrecognized key \"age\"\n```\n\nIntersections need no special case, since v4 already reconciles `unrecognized_keys` across both sides.\n\nOne design question: should an object that already sets its own unknown-key handling (`z.looseObject()`, `.catchall()`) keep it? I'd say yes, since a nested `looseObject` is a deliberate choice, though that differs from `.strict()`, which overrides a catchall.\n\nThis would be tree-shakeable like `z.deepPartial()`, with no cost unless imported.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "bvandrc",
+        "createdAt": "2026-11-02T23:59:45Z",
+        "updatedAt": "2026-12-12T04:23:58Z",
+        "url": "https://github.com/colinhacks/zod/issues/6721",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6804,
+        "title": "`z.email()` rejects addresses at internationalized TLDs in their ASCII form (`user@example.xn--p1ai`)",
+        "body": "The default email regex accepts punycode labels anywhere in the domain except the last one, because the TLD part is `[A-Za-z]{2,}`:\n\n```ts\nimport * as z from \"zod\"; // 4.6.7; the regex on main (9758cb6) is the same\n\nz.email().safeParse(\"user@xn--e1afmkfd.com\").success;      // true\nz.email().safeParse(\"user@xn--e1afmkfd.xn--p1ai\").success; // false  (пример.рф)\nz.email().safeParse(\"user@example.xn--fiqs8s\").success;    // false  (.中国)\nz.hostname().safeParse(\"example.xn--p1ai\").success;        // true\n```\n\nAgainst IANA's TLD list (version 2026121000, 1,435 TLDs), `user@example.<tld>` is rejected for 151 of them, which are exactly the `xn--` ones: the ASCII forms of TLDs such as .рф, .中国 and .भारत. This also defeats the `punycode.toASCII` workaround mentioned in #2205: `punycode.toASCII(\"user@пример.рф\")` gives `user@xn--e1afmkfd.xn--p1ai`, which is the string that fails.\n\nFor comparison, email-validator (and pydantic's `EmailStr`), Django's `validate_email`, validator.js `isEmail`, yup, joi and the HTML `type=email` pattern (`z.regexes.html5Email`) all accept `user@example.xn--p1ai`.\n\nAllowing an `xn--` label as the TLD would keep the regex ASCII-only:\n\n```\n/^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+(?:[A-Za-z]{2,}|xn--[A-Za-z0-9\\-]*[A-Za-z0-9])$/\n```\n\nWith it none of the 1,435 TLDs is rejected, while `user@example.c`, `user@example.xn--`, `user@example` and `a..b@example.com` are still rejected.\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "wsx5031060310guy",
+        "createdAt": "2026-12-11T05:27:20Z",
+        "updatedAt": "2026-12-11T19:54:01Z",
+        "url": "https://github.com/colinhacks/zod/issues/6804",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6802,
+        "title": "[Question] In Zod 4, does .transform() still run after a failed .refine(), and what's the recommended pattern for transforms that should only run on valid input?",
+        "body": "I'm using Zod 4 and chaining a refinement and a transform on the same schema, e.g. validating a string and then converting it:\n\n```ts\nconst schema = z.string().min(1).transform((s) => s.trim().toUpperCase());\n```\n\nIn Zod 3, my understanding was that if the `.refine()`/check failed, the `.transform()` would not run. In Zod 4, does the transform still run even when an earlier refinement fails? If so, what's the recommended pattern when a transform should only run on valid input — should the validation and the transformation be split into separate schemas joined with `.pipe()` instead of chaining them on one schema? I want to make sure I'm not relying on behavior that could change, and the API docs don't seem to spell out the ordering guarantee here.",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "gauravgandhi1315",
+        "createdAt": "2026-12-10T22:22:04Z",
+        "updatedAt": "2026-12-11T18:58:58Z",
+        "url": "https://github.com/colinhacks/zod/issues/6802",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6778,
+        "title": "Add better support for `.default()` within codecs",
+        "body": "Referencing \n- https://github.com/colinhacks/zod/issues/5389\n- https://github.com/colinhacks/zod/discussions/5385\n\nEven with those issues and discussions I think that some amount of better support for asymmetric defaults within codecs. Namely I would like to be able to have a single schema that I can use with a codec that supports bidirection better.\n\n**Desired API:**\n\n```ts\ndeclare const urlSearchParamsCodecFor: <Schema extends z.ZodObject<z.core.$ZodLooseShape, z.core.$strip>>(schema: Schema) => z.ZodCodec<z.ZodCustom<URLSearchParams, URLSearchParams>, Schema>;\n\nconst someSchemaWithDefault = z.object({\n  cursor: z.string(),\n  limit: z.int().min(1).max(100).decodeDefault(30),\n});\n\nconst someCodec = urlSearchParamsCodecFor(someSchemaWithDefault);\n\nsomeCodec.decode(new URLSearchParams([[\"cursor\", \"some-value\"]])); // { cursor: \"some-value\", limit: 30 }\nsomeCodec.decode(new URLSearchParams([[\"cursor\", \"some-value\"], [\"limit\", \"15\"])); // { cursor: \"some-value\", limit: 15 }\n\nsomeCodec.encode({ cursor: \"some-value\", limit: 30 }) // new URLSearchParams([[\"cursor\", \"some-value\"], [\"limit\", \"30\"]])\nsomeCodec.encode({ cursor: \"some-value\", limit: 15 }) // new URLSearchParams([[\"cursor\", \"some-value\"], [\"limit\", \"15\"]])\nsomeCodec.encode({ cursor: \"some-value\" }) // new URLSearchParams([[\"cursor\", \"some-value\"]])\n```\n\nThe only way that I have found to support this sort of thing, is to do some pre-processing on the object schema and convert `.default(..)` into an `.optional()` field when encoding it.",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "Nokel81",
+        "createdAt": "2026-11-24T19:54:49Z",
+        "updatedAt": "2026-12-11T15:08:52Z",
+        "url": "https://github.com/colinhacks/zod/issues/6778",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6807,
+        "title": "Docs: lazy locale loading example redeclares `locale` (SyntaxError)",
+        "body": "The \"lazily load a locale\" example in the error customization docs (`packages/docs/content/error-customization.mdx`) is:\n\n```ts\nasync function loadLocale(locale: string) {\n  const { default: locale } = await import(`zod/v4/locales/${locale}.js`);\n  z.config(locale());\n};\n```\n\n`locale` is both the parameter and the destructured default export. Declaring it again with `const` in the function body is a SyntaxError (\"Identifier 'locale' has already been declared\"), so the snippet can't run as written.\n\nSuggested fix: rename the parameter, for example:\n\n```ts\nasync function loadLocale(code: string) {\n  const { default: locale } = await import(`zod/v4/locales/${code}.js`);\n  z.config(locale());\n};\n```\n\nI can open a PR if that helps.\n\nFound with AI assistance (Claude Code).\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "barust-a",
+        "createdAt": "2026-12-11T13:45:36Z",
+        "updatedAt": "2026-12-11T13:45:36Z",
+        "url": "https://github.com/colinhacks/zod/issues/6807",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6805,
+        "title": "Add Basque (`eu`) locale",
+        "body": "Zod has no Basque locale yet. I've prepared one, but opening a pull request from a fork is restricted to collaborators, so I'm proposing it here as the contributing guide suggests.\n\nThe branch is ready: https://github.com/BRRK-1312/zod/tree/feat/add-eu-locale (commit https://github.com/BRRK-1312/zod/commit/52b466d). It follows the Tajik addition: the locale file, its export, the `jsr.json` entry, the docs list and a test.\n\nBasque marks case with suffixes, so the messages put interpolated values after a colon or in parentheses instead of inflecting them (`Txikiegia (katea): >=5 karaktere espero ziren`). It mirrors `en` for `exact` sizing and the union messages, and the parity test passes. A native speaker reviewed the terminology.\n\nHappy to open a PR if you can enable it, or you're welcome to pull the commit directly.\n\n",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "BRRK-1312",
+        "createdAt": "2026-12-11T08:41:52Z",
+        "updatedAt": "2026-12-11T08:42:08Z",
+        "url": "https://github.com/colinhacks/zod/issues/6805",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6803,
+        "title": "Restore the way to limit the number of UTF-16 code units (.length) in a string; v4.5.0 broke everything",
+        "body": "- #6441\n- #3355 \n\nDue to the above change, Zod lost the way to limit the number of UTF-16 code units (.length) in a string since v4.5.0. You still sometimes/occasionally need to count and limit one in JavaScript/HTML/Java/Microsoft-related software (.NET/MSSQL/Windows API). The `maxlength` attribute of text input elements in HTML uses UTF-16 code units. Please restore these methods by giving them new names like:\n\n- `.maxU16()`/`.minU16()`/`.u16()` (most recommended)\n- `.maxUtf16()`/`.minUtf16()`/`.utf16()`\n- `.maxCodeUnits()`/`.minCodeUnits()`/`.codeUnits()`\n\nValibot can count the number of characters in a string based on code points, grapheme clusters, UTF-16 and UTF-8 code units. Zod can only do in therms of code points.",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "tats-u",
+        "createdAt": "2026-12-11T05:03:42Z",
+        "updatedAt": "2026-12-11T05:13:36Z",
+        "url": "https://github.com/colinhacks/zod/issues/6803",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6799,
+        "title": "z.uuid() rejects uppercase RFC 9562 Max UUID (FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF)",
+        "body": "`z.uuid()` accepts uppercase hex digits (`[0-9a-fA-F]`) for standard UUIDs, but rejects the RFC 9562 Section 5.10 Max UUID when uppercase (`FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF`), because the sentinel branch in `regexes.uuid()` is hardcoded lowercase (`ffffffff-ffff-ffff-ffff-ffffffffffff`).\n\nRepro on `main` (`9758cb6`):\n\n```ts\nimport * as z from \"zod\";\n\nz.uuid().safeParse(\"550E8400-E29B-41D4-A716-446655440000\").success; // true\nz.uuid().safeParse(\"ffffffff-ffff-ffff-ffff-ffffffffffff\").success; // true\nz.uuid().safeParse(\"FFFFFFFF-FFFF-FFFF-FFFF-FFFFFFFFFFFF\").success; // false\n```\n\nDatabases and UUID formatters that emit uppercase UUIDs (e.g., SQL Server `UNIQUEIDENTIFIER`, `.toUpperCase()` normalization) fail validation only on the Max UUID sentinel while passing for every other uppercase UUID.\n\nChanging the sentinel branch from `ffffffff-ffff-ffff-ffff-ffffffffffff` to `[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12}` makes it consistent with the rest of the pattern without widening the character set.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "fkalsasx",
+        "createdAt": "2026-12-08T22:14:42Z",
+        "updatedAt": "2026-12-08T22:20:15Z",
+        "url": "https://github.com/colinhacks/zod/issues/6799",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6798,
+        "title": "toJSONSchema() emits non-finite literals for z.literal(NaN/Infinity) and invalid type null for duplicate null literals in openapi-3.0",
+        "body": "Two edge cases in `literalProcessor` (`packages/zod/src/v4/core/json-schema-processors.ts`):\n\n1. **Non-finite numeric literals (`NaN`, `Infinity`, `-Infinity`) bypass `handleUnrepresentable`.**\n   `numberProcessor` and `nanProcessor` both reject non-finite numbers via `handleUnrepresentable`, because JSON cannot represent `NaN` or `±Infinity`. `literalProcessor` checks `undefined` and `bigint`, but pushes non-finite numbers directly into `vals`, producing `{ type: \"number\", const: Infinity }` / `{ type: \"number\", const: NaN }`, which serialize to contradictory JSON (`{\"type\":\"number\",\"const\":null}`).\n\n2. **Duplicate `null` literals under `target: \"openapi-3.0\"` emit invalid `type: \"null\"`.**\n   When `vals.length === 1`, `literalProcessor` delegates `null` to `nullProcessor` for `openapi-3.0` (`{ type: \"string\", nullable: true, enum: [null] }`). When `vals.length > 1` (e.g. `z.literal([null, null])`), `if (vals.every((v) => v === null)) json.type = \"null\"` runs directly and emits `{ type: \"null\", enum: [null, null] }`, which is invalid under OpenAPI 3.0.\n\nRepro on `main` (`9758cb6`):\n\n```ts\nimport * as z from \"zod\";\n\nJSON.stringify(z.toJSONSchema(z.literal(NaN)));\n// {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"number\",\"const\":null}\n\nJSON.stringify(z.toJSONSchema(z.literal(Infinity)));\n// {\"$schema\":\"https://json-schema.org/draft/2020-12/schema\",\"type\":\"number\",\"const\":null}\n\nJSON.stringify(z.toJSONSchema(z.literal([null, null]), { target: \"openapi-3.0\" }));\n// {\"type\":\"null\",\"enum\":[null,null]}\n```\n\nExpected:\n- Non-finite numeric literals go through `handleUnrepresentable` (throwing by default, or omitted when `unrepresentable: \"any\"`, matching `z.literal(undefined)` and `z.nan()`).\n- All-`null` multi-value literals under `openapi-3.0` delegate to `nullProcessor`.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "fkalsasx",
+        "createdAt": "2026-12-08T22:14:41Z",
+        "updatedAt": "2026-12-08T22:20:14Z",
+        "url": "https://github.com/colinhacks/zod/issues/6798",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6797,
+        "title": "docs: ZodFunction link in the v4 changelog points to a missing anchor",
+        "body": "In the v4 changelog (packages/docs/content/v4/changelog.mdx, line 559), the note under \"`z.promise()` deprecated\" links to `#function`. The section heading is `z.function()`, and its id on zod.dev is `zfunction`, so the link doesn't go anywhere.\n\nThe fix is to change `(#function)` to `(#zfunction)`. I tried to open a PR with that one-line change, but this repo doesn't let me create pull requests. The branch is here if it helps: https://github.com/0xsarfo/zod/tree/docs-fix-zfunction-link",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "0xsarfo",
+        "createdAt": "2026-12-08T13:55:50Z",
+        "updatedAt": "2026-12-08T13:55:50Z",
+        "url": "https://github.com/colinhacks/zod/issues/6797",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6781,
+        "title": "Importing zod in Node loads all 63 locale modules at startup",
+        "body": "We hit this in [FrontMCP](https://frontmcp.dev) (`@frontmcp/sdk`), an open-source TypeScript framework for building MCP servers. Every FrontMCP server imports zod at startup, through `@frontmcp/sdk` and through `@modelcontextprotocol/sdk`, so the locales are part of every server's cold start.\n\n## What happens\n\nIn Node, without a bundler, `require('zod')` and `import 'zod'` evaluate the locales index and all 63 locale modules, although a program uses only `en` unless it calls `z.config(z.locales.xx())`. In zod 4.6.7, 64 of the 95 files `require('zod')` loads are locales.\n\n## Why\n\n`v4/classic/external`, `v4/mini/external` and `v4/core/index` re-export the locales as a namespace (`export * as locales`; in the CommonJS build, `exports.locales = __importStar(require(\"../locales/index.cjs\"))`). Node evaluates every module the namespace names. The classic entry already takes `en` straight from `../locales/en` in `classic/schemas`, so the namespace is only needed for `z.locales.*`.\n\n#6384 fixed this for Rollup and Webpack, and #6050 was closed with it. A server that runs zod from `node_modules` still pays for every locale.\n\n## Reproduction\n\n```js\n// node 24.22.1, zod 4.6.7, CommonJS, fresh process\nconst before = new Set(Object.keys(require.cache));\nrequire('zod');\nconst loaded = Object.keys(require.cache).filter((file) => !before.has(file));\nconsole.log(loaded.length, loaded.filter((file) => file.includes('/locales/')).length);\n// 95 64\n```\n\nNo entry point avoids them:\n\n| Entry | zod files | Locale files |\n| --- | ---: | ---: |\n| `zod` | 95 | 64 |\n| `zod/mini`, `zod/v4-mini` | 92 | 64 |\n| `zod/v4/core` | 82 | 64 |\n| `zod/v3` | 10 | 1 |\n\n## What it costs\n\nWe prototyped loading each locale on first use: the CommonJS locales index replaced by getters that `require()` a locale the first time it is read, so `z.locales.fr()` still works. Medians on Node 24.22.1 (Apple M4 Pro):\n\n| Measure | As shipped | Locales on demand |\n| --- | ---: | ---: |\n| `require('zod')` alone, 21 fresh processes | 31–33 ms | 17–18 ms |\n| A FrontMCP server (`@frontmcp/sdk` 1.13.1): modules loaded | 453 | 391 |\n| Same server: locale files loaded | 65 | 3 |\n| Same server: live heap after a full GC | 34.2 MB | 33.0 MB |\n| Same server: RSS after its first call | 138.7 MB | 131.8 MB |\n| Same server: CPU time until listening | 293 ms | 273 ms |\n\nThe server loads zod through its own code and through `@modelcontextprotocol/sdk`, which imports `zod/v4`, `zod/v4-mini` and `zod/v3`. So no change of import on the application's side removes the locales; it has to happen in zod.\n\n## Possible fix\n\n1. **CommonJS build:** make `locales` an object of lazy getters, each requiring its locale on first access. `z.locales.xx()` keeps working, and nothing loads until a locale is used. This is the prototype measured above.\n2. **ESM build:** `export * as locales` can't be lazy. A later major could drop the namespace from the root and keep `zod/locales` (already documented since 4.6.6) as the way to import one, while the CommonJS build uses the getters now.\n\n#6633 was closed as \"not fixable on our side without removing `z.locales`\". The getters keep `z.locales` in the CommonJS build, which is what Node servers run by default.\n\n## Related\n\n- #6384: drop the locales from the default import in Rollup and Webpack (merged); #6050 closed with it.\n- #5665: an entry point with only `en` (closed, pointing to a Turbopack fix).\n- #6633: locales loaded on import (closed as not planned).\n- #5561: locales in Zod Mini bundles (closed as a bundler limitation).\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "frontegg-david",
+        "createdAt": "2026-11-26T19:33:36Z",
+        "updatedAt": "2026-12-07T18:53:20Z",
+        "url": "https://github.com/colinhacks/zod/issues/6781",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6779,
+        "title": "z.stringFormat() silently passes when given an async predicate",
+        "body": "`z.stringFormat()` types its predicate as `(input: string) => MaybeAsync<unknown>`, but `$ZodCustomStringFormat` checks `if (def.fn(payload.value)) return;` directly. Because a `Promise` is truthy, any `async` or `Promise`-returning predicate always passes instead of being awaited or throwing `$ZodAsyncError`.\n\n### Repro (on `main`)\n\n```ts\nimport * as z from \"zod\";\n\nconst fmt = z.stringFormat(\"custom\", async () => false);\n\nawait fmt.safeParseAsync(\"bad\");\n// Actual:   { success: true, data: \"bad\" }\n// Expected: { success: false, error: ZodError [invalid_format] }\n\nfmt.safeParse(\"bad\");\n// Actual:   { success: true, data: \"bad\" }\n// Expected: throws $ZodAsyncError\n```\n\nThe same happens in `z.compile()` when a non-`async` function returns a `Promise` (`compile.ts` emits `if (!fn(x)) return INVALID;` without a `Promise` check, and throws `ZodCompileUnsupportedError` rather than `ZodCompileAsyncError` for `async` functions).\n\n### Expected behavior\n\nMatch `z.custom()` / `.refine()`:\n- `safeParseAsync()` / `parseAsync()` await a `Promise` returned by the predicate and fail with `invalid_format` on falsy results.\n- Sync `parse()` / `safeParse()` (including compiled schemas and unions) throw `$ZodAsyncError`.\n- `z.compile(schema, { strict: true })` throws `ZodCompileAsyncError` for `async` string format predicates.\n",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "1solomonwakhungu",
+        "createdAt": "2026-11-25T01:36:50Z",
+        "updatedAt": "2026-12-07T08:54:21Z",
+        "url": "https://github.com/colinhacks/zod/issues/6779",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6747,
+        "title": "`not_multiple_of` issue types `divisor` as `number`, but `z.bigint().multipleOf()` stores a bigint there",
+        "body": "`$ZodIssueNotMultipleOf.divisor` is typed `number`:\n\nhttps://github.com/colinhacks/zod/blob/19c40d2072288b4cafec851e9d056a72a88e5973/packages/zod/src/v4/core/errors.ts#L79\n\nbut on a bigint schema the check stores the bigint passed to `multipleOf()`, cast to `number`:\n\nhttps://github.com/colinhacks/zod/blob/19c40d2072288b4cafec851e9d056a72a88e5973/packages/zod/src/v4/core/checks.ts#L179\n\nSo code that treats `divisor` as a number type-checks, then throws at run time.\n\n### Repro\n\nzod 4.6.7, TypeScript 5.9.3 with `strict: true`, Node 22.16.0:\n\n```ts\nimport * as z from \"zod\";\n\nconst r = z.bigint().multipleOf(5n).safeParse(7n);\nconst issue = r.error!.issues[0];\nif (issue.code === \"not_multiple_of\") {\n  console.log(typeof issue.divisor); // \"bigint\"\n  issue.divisor.toFixed(0);          // type-checks, throws at run time\n}\n```\n\n`tsc` reports no errors. Running it prints `bigint`, then:\n\n```\nTypeError: issue.divisor.toFixed is not a function\n```\n\nA custom error map or message formatter that does number things with `divisor` breaks the same way, and only for bigint schemas, so it is easy to miss in tests.\n\n### Possible fix\n\nType `divisor` as `number | bigint` and drop the `as number` cast. Code that reads `divisor` as a number would then get a type error, which is the point: that is the code that breaks on bigint schemas today.\n",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "ashuwhy",
+        "createdAt": "2026-11-07T16:31:41Z",
+        "updatedAt": "2026-12-07T08:53:01Z",
+        "url": "https://github.com/colinhacks/zod/issues/6747",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6780,
+        "title": "ko locale: options run into 또는, stray spaces before endings, English type names before Korean particles",
+        "body": "A few messages in `packages/zod/src/v4/locales/ko.ts` come out broken or unnatural to a Korean reader. I'm a native speaker and would be happy to send a PR (with a `ko` locale test) if this sounds good.\n\n**1. Options run into the word 또는 (\"or\")**\n\n`invalid_value` joins the options with `\"또는 \"`, so there is no space before 또는:\n\n```ts\nz.config(z.locales.ko());\nz.enum([\"a\", \"b\", \"c\"]).safeParse(\"d\");\n// 잘못된 옵션: \"a\"또는 \"b\"또는 \"c\" 중 하나여야 합니다\n```\n\nWith `\", \"` it would read `\"a\", \"b\", \"c\" 중 하나여야 합니다` (\"must be one of …\"), the way `ja` uses `、`.\n\n**2. A single expected value has a stray space before the ending**\n\n```ts\nz.literal(\"a\").safeParse(\"b\");\n// 잘못된 입력: 값은 \"a\" 이어야 합니다\n```\n\n`이어야` is an ending and attaches to the word. It also only fits after a consonant; after a vowel it should be `여야`. `\"a\" 값이어야 합니다` avoids both problems for any value.\n\n**3. The size messages put an English type name in front of a Korean particle**\n\n```ts\nz.string().max(3).safeParse(\"abcd\");\n// string이 너무 큽니다: 3문자 이하여야 합니다\nz.number().max(3).safeParse(4);\n// number이 너무 큽니다: 3 이하여야 합니다\n```\n\nTwo problems:\n- `issue.origin` is printed as is. A Korean reader sees `string이`, and `number이` is also the wrong particle (`가` follows a vowel).\n- `3문자` is understandable, but character counts are normally written `3자`.\n\nTranslating the origins (`문자열`, `숫자`, `배열`, `파일`, `집합`, `맵`) with the right particle gives, for example, `문자열이 너무 깁니다: 3자 이하여야 합니다` and `숫자가 너무 큽니다: 3 이하여야 합니다`.\n\n**4. `invalid_type` shows raw type names**\n\n`예상 타입은 string, 받은 타입은 number입니다`. `TypeDictionary` only has `nan`. Adding Korean names, as `ja` does for `invalid_type`, would read `예상 타입은 문자열, 받은 타입은 숫자입니다`.\n\nNothing here changes the message structure, only the strings in `ko.ts`.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "wonjangcloud9",
+        "createdAt": "2026-11-25T11:57:16Z",
+        "updatedAt": "2026-12-05T00:21:48Z",
+        "url": "https://github.com/colinhacks/zod/issues/6780",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6793,
+        "title": "pt / pt-BR locales: `invalid_format` glues \"d\" onto the format name (\"Formato dlowercase inválido\")",
+        "body": "\nIn `packages/zod/src/v4/locales/pt-BR.ts` and `pt.ts`, the `invalid_format` message is built as\n\n```ts\nreturn `Formato d${FormatDictionary[_issue.format] ?? issue.format} inválido`;\n```\n\nThe `d` is meant to join the article in the dictionary entry (`d` + `o URL` → \"do URL\"). When the format is not in `FormatDictionary`, the fallback is the raw format name, which has no article, so the result is a broken word. Reproduced on 4.6.7:\n\n```ts\nimport * as z from \"zod\";\nz.config(z.locales.ptBR()); // same output with z.locales.pt()\n\nz.string().lowercase().safeParse(\"A\");             // Formato dlowercase inválido\nz.string().uppercase().safeParse(\"a\");             // Formato duppercase inválido\nz.hostname().safeParse(\"%%\");                      // Formato dhostname inválido\nz.hex().safeParse(\"zz\");                           // Formato dhex inválido\nz.hash(\"sha256\").safeParse(\"x\");                   // Formato dsha256_hex inválido\nz.stringFormat(\"cpf\", () => false).safeParse(\"1\"); // Formato dcpf inválido\n```\n\nCustom formats from `z.stringFormat()` always take this path, so any app with its own formats (CPF, CNPJ, CEP are common in Brazil) shows these messages to users.\n\n**Proposed fix**, the same in both files:\n\n```ts\nif (_issue.format === \"lowercase\") return \"Texto inválido: deve estar em letras minúsculas\";\nif (_issue.format === \"uppercase\") return \"Texto inválido: deve estar em letras maiúsculas\";\nconst noun = FormatDictionary[_issue.format];\nif (noun) return `Formato d${noun} inválido`;\nreturn `Formato inválido: ${_issue.format}`;\n```\n\nand two missing entries in `pt-BR.ts`:\n\n```ts\nhostname: \"o nome de host\",\nhex: \"o texto hexadecimal\",\n```\n\nWith that, the cases above read:\n\n```\nTexto inválido: deve estar em letras minúsculas\nTexto inválido: deve estar em letras maiúsculas\nFormato do nome de host inválido\nFormato do texto hexadecimal inválido\nFormato inválido: sha256_hex\nFormato inválido: cpf\n```\n\nOne small wording fix for `pt-BR` while there: `url: \"o URL\"` → `\"a URL\"`. In Brazil \"URL\" is feminine (\"a URL\"), so the message becomes \"Formato da URL inválido\". `pt` can keep \"o URL\", which is the usual form in Portugal.\n\nI checked all of this against a patched local copy of 4.6.7. I'm a Brazilian Portuguese speaker and happy to send a PR with a `locales_pt-BR.test.ts` (like `locales_ka.test.ts`) if this sounds good.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "filipelinemburger",
+        "createdAt": "2026-12-04T14:30:41Z",
+        "updatedAt": "2026-12-04T14:49:18Z",
+        "url": "https://github.com/colinhacks/zod/issues/6793",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6629,
+        "title": "`z.jwt()` rejects valid tokens whose header contains `-` or `_`",
+        "body": "`isValidJWT` decodes the header segment with `atob(header)`, but JWT segments are base64url (RFC 7515). `atob` only accepts the standard alphabet, so it throws on `-` and `_`, the `catch` returns `false`, and a valid token fails with \"Invalid JWT\". Whether a token hits this depends only on what its header encodes to: a `?` or `>` anywhere in a header value produces one of those characters, so a `jku` URL with a query string is enough.\n\n```ts\nimport * as z from \"zod\";\n\nconst b64url = (o: object) => Buffer.from(JSON.stringify(o)).toString(\"base64url\");\nconst header = b64url({ alg: \"RS256\", jku: \"https://idp.example.com/jwks?tenant=abc\" });\nconst token = `${header}.${b64url({ sub: \"1\" })}.sig`;\n\nz.jwt().safeParse(token).success; // false\natob(header); // InvalidCharacterError\n```\n\nReproduced on 4.6.5 and on `main` (10dda3a). v3's `isValidJWT` maps base64url back to base64 before calling `atob`, and `util.base64urlToUint8Array` does the same for the base64url codecs; the v4 check skips that step. Out of 20,000 generated tokens with random `kid` values, 4.6.5 rejected exactly the 1,871 whose header contained `-` or `_`, and none of the others.\n\nPR creation is limited to collaborators, so the fix is on a branch: https://github.com/colinhacks/zod/compare/main...Prafyl:zod:fix/jwt-base64url-header\n\nIt maps the header back to padded base64 the same way `util.base64urlToUint8Array` does. The compiled path calls the same `isValidJWT`, so it needs no change, and the new test fails before the fix in both the `zod` and `compile-mode` projects. Costs about 40 B gzipped on `schemas.ts`; `atob` is forgiving about missing padding, so dropping the padding line halves that if you'd rather not carry it.\n",
+        "labels": [],
+        "commentsCount": 3,
+        "authorLogin": "Prafyl",
+        "createdAt": "2026-09-23T18:20:19Z",
+        "updatedAt": "2026-12-04T09:42:01Z",
+        "url": "https://github.com/colinhacks/zod/issues/6629",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6783,
+        "title": "z.enum().options drops string enum aliases and changes -0 to +0",
+        "body": "## Summary\n\nIn Zod Classic and Mini, `.options` drops duplicate enum member values. If two string enum members have the same value, `.options` has one entry for that value. In Classic, the keys of `schema.enum` and the elements of `schema.options` do not align by index. For an enum-like object with a value of `-0`, `.options` contains `+0`, but the result of `parse(-0)` is `-0`.\n\nThis started in #6542. That change removed the entries that map numeric enum values back to TypeScript member names. It made `.options` use the parser's `Set`. A `Set` removes duplicate values and stores `-0` as `+0`.\n\n## Reproduction\n\nRun `npm install zod@4.6.7` in an empty directory. Save this as `repro.mts` and run `node --experimental-transform-types repro.mts`:\n\n```ts\nimport * as z from \"zod/v4\";\nimport * as mini from \"zod/mini\";\n\nenum Color {\n  Red = \"red\",\n  Rouge = \"red\",\n  Blue = \"blue\",\n}\n\nfor (const [name, api] of Object.entries({ classic: z, mini })) {\n  const color = api.enum(Color);\n  const zero = api.enum({ NegativeZero: -0 });\n\n  console.log(name, color.options);\n  console.log(\"options keeps -0:\", Object.is(zero.options[0], -0));\n  console.log(\"parse keeps -0:\", Object.is(zero.parse(-0), -0));\n}\n```\n\n## Correct behavior\n\nClassic and Mini report `['red', 'red', 'blue']`. The two signed-zero checks print `true`. For a numeric enum, `.options` does not include member names.\n\n## Actual\n\nClassic and Mini report `['red', 'blue']`. `options keeps -0` prints `false`, but `parse keeps -0` prints `true`.\n\n## Environment\n\n- Zod 4.6.7 from npm\n- Node.js 22.23.5 on Linux x86-64\n",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "iceteaSA",
+        "createdAt": "2026-11-29T21:05:47Z",
+        "updatedAt": "2026-12-04T07:00:17Z",
+        "url": "https://github.com/colinhacks/zod/issues/6783",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6792,
+        "title": "Reconsider deprecation of isOptional and isNullable",
+        "body": "From [this comment](https://github.com/colinhacks/zod/issues/4812#issuecomment-3047900832) I see that the argument for this deprecation is that it's trivial to implement in terms of the parse logic and that's what Zod does under the hood anyway, but I don't think that's a strong argument for removing a *semantic* element from an API. The value in these two methods is that they provide an answer to a semantic question which *currently* is equivalent to certain parse logic (like \"does parsing undefined succeed?\" for IsOptional), but that's an *implementation detail*, and by deprecating the semantic methods and encouraging people to use the equivalent implementation detail, that makes the API for this library more brittle. \n\nIf in some future version of Zod, \"this parses undefined and succeeds\" was no longer necessary and sufficient to represent the semantic concept of \"optional\" then there's a maintenance problem, because people will have (rightly) written their code to the guidance in the deprecation warning, but now that code's semantics will have *shifted* (which is a breaking change, but the kind that's hard to discover for both maintainers and consumers). \n\nThe advantage of having a \"is this optional/nullable\" method isn't in it saving implementation time, it's in guaranteeing that a semantic contract is present in the API, which is mostly a maintenance-time issue (though it's also arguably helpful in discovery, because the method names answer what many consumers would *ask*)",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "joshclow",
+        "createdAt": "2026-12-03T23:54:26Z",
+        "updatedAt": "2026-12-03T23:54:26Z",
+        "url": "https://github.com/colinhacks/zod/issues/6792",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6777,
+        "title": "toJSONSchema: an intersection with a titled or referenced member still emits an unsatisfiable allOf",
+        "body": "### Summary\n\nSince #6461, `toJSONSchema` folds an intersection of object schemas into one object. It declines when a member carries an annotation (`.meta({ title })`, `.describe()`) or is a reference (`.meta({ id })`), so the title keeps its scope. In those cases it still emits the old `allOf` of two closed objects, which no value satisfies, while the parser accepts the value.\n\n### Reproduction (zod 4.6.7, ajv 8.20.0)\n\n```ts\nimport { z } from \"zod\";\nimport Ajv2020 from \"ajv/dist/2020.js\";\n\nconst A = z.object({ a: z.string() });\nconst B = z.object({ b: z.string() });\n\nconst titled = z.intersection(A.meta({ title: \"A\" }), B);\nconst json = z.toJSONSchema(titled, { io: \"output\" });\n\ntitled.safeParse({ a: \"x\", b: \"y\" }).success; // true\nnew Ajv2020().validate(json, { a: \"x\", b: \"y\" }); // false\n```\n\nEmitted:\n\n```json\n{\n  \"allOf\": [\n    { \"type\": \"object\", \"properties\": { \"a\": { \"type\": \"string\" } }, \"required\": [\"a\"], \"additionalProperties\": false, \"title\": \"A\" },\n    { \"type\": \"object\", \"properties\": { \"b\": { \"type\": \"string\" } }, \"required\": [\"b\"], \"additionalProperties\": false }\n  ]\n}\n```\n\nThe same happens when a member has an `id` (it becomes a `$ref` into `$defs`), and with `.describe()`.\n\n### Why it matters\n\nNaming members is common when the output feeds API documentation or code generators: a titled or registered object is how a doc gets readable names. So the schemas people annotate most are the ones that end up unsatisfiable. Anything that validates against the emitted schema, such as a mock server or a contract test, refuses every response.\n\n### Possible directions\n\n- When the fold declines, keep the `allOf` but drop `additionalProperties: false` from the members and close the whole once: `unevaluatedProperties: false` on the `allOf` for draft 2020-12 (and 2019-09). Each member keeps its title or `$ref`, and the schema accepts exactly what the parser accepts.\n- For targets without `unevaluatedProperties` (draft-07, OpenAPI 3.0), leaving the members open is the closest honest output.\n- Or fold anyway, and keep the member's annotation on a nested place it still describes, for example by putting the title on the folded object only when one member has one.\n\nHappy to open a PR for the first option if that direction suits.\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "tobisamuel",
+        "createdAt": "2026-11-24T14:20:48Z",
+        "updatedAt": "2026-12-03T16:15:02Z",
+        "url": "https://github.com/colinhacks/zod/issues/6777",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6784,
+        "title": "`z.toJSONSchema` applies checks declared before `.trim()` / `.toLowerCase()` / `.overwrite()` to the transformed value (and vice versa)",
+        "body": "### Summary\n\nzod runs string checks and overwrite checks in declaration order, so a check before `.trim()` sees the raw string and a check after it sees the trimmed one. `z.toJSONSchema` folds all checks on the node into one schema and ignores the overwrite, so the emitted schema can reject values zod itself accepts (input side) or produces (output side). `io` does not change the result.\n\n### Reproduction (zod 4.6.7, ajv 8.20.0)\n\n```js\nimport { z } from \"zod\";\nimport Ajv from \"ajv/dist/2020.js\";\nconst ajv = new Ajv();\nconst s = z.string().min(5).trim();\nconst js = z.toJSONSchema(s, { io: \"output\" });   // { type: \"string\", minLength: 5 }\nconst out = s.parse(\"  ab \");                      // \"ab\"\najv.validate(js, out);                             // false\n```\n\n| schema | io | emitted | value | zod | ajv |\n|---|---|---|---|---|---|\n| `string().min(5).trim()` | output | `minLength: 5` | parse(`\"  ab \"`) = `\"ab\"` | accepts | rejects `\"ab\"` |\n| `string().regex(/^[A-Z]+$/).toLowerCase()` | output | `pattern: \"^[A-Z]+$\"` | parse(`\"ABC\"`) = `\"abc\"` | accepts | rejects `\"abc\"` |\n| `string().trim().max(3)` | input | `maxLength: 3` | raw `\"  ab \"` | accepts | rejects |\n| `string().toLowerCase().regex(/^[a-z]+$/)` | input | `pattern: \"^[a-z]+$\"` | raw `\"ABC\"` | accepts | rejects |\n| control: `string().trim().min(5)` | output | `minLength: 5` | parse(`\"  hello  \"`) = `\"hello\"` | accepts | accepts |\n\nThe same happens with `.toUpperCase()`, `.normalize()` and `.overwrite(fn)`, e.g. `z.number().max(10).overwrite(x => x * 2)` emits `maximum: 10` for an output of `20`. Present since at least 4.0.17 (also checked 4.5.4).\n\n### Cause\n\n`aggregateChecks` in `v4/core/json-schema-processors.js:66-74` folds every check on the node into a single conjunction. The overwrite check has no contributor, so its position is lost. Since 4.6.0 (#6554), check order intentionally no longer affects the output; that is correct for pure checks, but not when an overwrite sits between them.\n\n### Suggested fix\n\nWhen a node's `checks` contain an `overwrite`:\n\n- `io: \"input\"`: emit only the checks before the first overwrite. Later checks constrain the transformed value, not the input.\n- `io: \"output\"`: emit only the checks after the last overwrite, plus anything the transform provably preserves (e.g. `trim` never increases length, so an earlier `maxLength` still holds; `toLowerCase` does not preserve length — `\"İ\".toLowerCase()` is 2 code points).\n- Or, if per-transform reasoning is out of scope, treat nodes with an overwrite like other unrepresentable cases (`unrepresentable` option), or document that `toJSONSchema` ignores overwrite position.\n\nDownstream impact: the MCP TypeScript SDK advertises tool `outputSchema` via `z.toJSONSchema` and its own client validates results against it; tools using `.trim()` / `.toLowerCase()` in output schemas get their valid results rejected (modelcontextprotocol/typescript-sdk#2464).\n",
+        "labels": [],
+        "commentsCount": 1,
+        "authorLogin": "yiidtw",
+        "createdAt": "2026-11-30T02:32:44Z",
+        "updatedAt": "2026-12-03T15:01:39Z",
+        "url": "https://github.com/colinhacks/zod/issues/6784",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6677,
+        "title": "Type `$ZodIssueInvalidStringFormat` should include a `origin` field",
+        "body": "Given the following schema: `z.uuid()`, when parsing a value that is a string but that is not a UUID formatted string, such as \"some-a-uuid\", the error returned is equal to \n\n```ts\nnew ZodError([\n  {\n    origin: \"string\",\n    code: \"invalid_format\",\n    format: \"uuid\",\n    pattern: \"/^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$/\",\n    path: [],\n    message: \"Invalid UUID\",\n  },\n])\n```\n\nHowever, if in a unit test within a TS file, that error is set for strict equality then TSC will complain with `Object literal may only specify known properties, and 'origin' does not exist in type '$ZodIssueInvalidStringFormat'. ts(2353)` and we have to do a `as $ZodIssue` cast which is annoying.",
+        "labels": [],
+        "commentsCount": 2,
+        "authorLogin": "Nokel81",
+        "createdAt": "2026-10-21T13:26:01Z",
+        "updatedAt": "2026-12-03T09:41:19Z",
+        "url": "https://github.com/colinhacks/zod/issues/6677",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6749,
+        "title": "[BUG]: `fromJSONSchema` silently drops `minItems` and `maxItems` when `items` is omitted",
+        "body": "### Description\nIn JSON Schema (draft-04, draft-07, and draft-2020-12), the `items` keyword is optional on an array schema. A schema defining length constraints without restricting item types (e.g. `{ type: \"array\", minItems: 2, maxItems: 4 }`) is standard.\n\n`z.fromJSONSchema` currently drops `minItems` and `maxItems` whenever `items` is omitted, causing the resulting schema to accept invalid payloads that violate the length bounds.\n\n### Reproduction\n\n```ts\nimport { z } from \"zod\";\n\nconst schema = z.fromJSONSchema({\n  type: \"array\",\n  minItems: 2,\n  maxItems: 4,\n});\n\n// Fails silently: accepts empty array\nconsole.log(schema.safeParse([]));\n// Actual:   { success: true, data: [] }\n// Expected: { success: false, error: ... }\n\n// Fails silently: accepts array exceeding maxItems\nconsole.log(schema.safeParse([1, 2, 3, 4, 5]));\n// Actual:   { success: true, data: [1, 2, 3, 4, 5] }\n// Expected: { success: false, error: ... }\n\n// toJSONSchema round-trip also loses constraints\nconsole.log(z.toJSONSchema(schema));\n// Emits: { \"$schema\": \"...\", \"type\": \"array\", \"items\": {} }\n```\n\n### Where it comes from\n\nIn `packages/zod/src/v4/classic/from-json-schema.ts`:\n```ts\n      } else if (items !== undefined) {\n        // Regular array\n        const element = convertSchema(items as JSONSchema.JSONSchema, ctx);\n        let arraySchema = z.array(element);\n\n        // Apply constraints\n        if (typeof schema.minItems === \"number\") {\n          arraySchema = arraySchema.min(schema.minItems);\n        }\n        if (typeof schema.maxItems === \"number\") {\n          arraySchema = arraySchema.max(schema.maxItems);\n        }\n\n        zodSchema = arraySchema;\n      } else {\n        // No items specified - array of any\n        zodSchema = z.array(z.any());\n      }\n```\n\nThe length constraints (`minItems`, `maxItems`) are evaluated exclusively inside `else if (items !== undefined)`. When `items` is omitted, execution falls into `else`, returning an unconstrained `z.array(z.any())`.\n\n### Proposed Fix\n\nFold the two branches so `items === undefined` defaults to `z.any()` while continuing to apply `minItems` and `maxItems`:\n\n```ts\n      } else {\n        // Regular array (items specified, or omitted meaning items: any)\n        const element = items !== undefined ? convertSchema(items as JSONSchema.JSONSchema, ctx) : z.any();\n        let arraySchema = z.array(element);\n\n        // Apply constraints\n        if (typeof schema.minItems === \"number\") {\n          arraySchema = arraySchema.min(schema.minItems);\n        }\n        if (typeof schema.maxItems === \"number\") {\n          arraySchema = arraySchema.max(schema.maxItems);\n        }\n\n        zodSchema = arraySchema;\n      }\n```\n\n\nIf everything works correctly, Can I be allowed to open a PR for the same?",
+        "labels": [],
+        "commentsCount": 4,
+        "authorLogin": "chinmayp995",
+        "createdAt": "2026-11-09T16:11:56Z",
+        "updatedAt": "2026-12-02T22:53:26Z",
+        "url": "https://github.com/colinhacks/zod/issues/6749",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      },
+      {
+        "number": 6788,
+        "title": "perf(v4): Classic schemas allocate a processJSONSchema closure per instance; sharing one hook per processor cuts retained heap",
+        "body": "## Problem\n\nEvery Classic schema instance allocates its own `_zod.processJSONSchema` closure at construction (41 construction sites), even when JSON Schema is never generated. In apps that build thousands of schemas up front this is retained heap that does no work.\n\nWe hit this running a large contract package inside Cloudflare Workers (128 MB isolate limit): about 24k live Zod instances retained roughly 14.5 MB, the largest single owner of our first-request heap.\n\n## Proposal\n\nKeep one shared hook per processor on the `_zod` internals prototype and pass the current schema to it at dispatch time, instead of creating a closure per instance. Mini keeps its existing dispatch path. Output does not change.\n\nA working implementation is on this branch (one commit on top of `main` d40c3299):\nhttps://github.com/colinhacks/zod/compare/main...Soju06:soju06-share-json-schema-processors?expand=1\n\n## Measurements (Node 24.14.1)\n\nRetained heap per live schema, 10,000 schemas per run, GC 4x before reading `heapUsed`, median of 5 alternating runs per revision:\n\n| schema | before | after | change |\n|---|---:|---:|---:|\n| `z.string()` | 687 B | 583 B | -15.2% |\n| `z.object({ a: z.string() })` | 2,448 B | 2,242 B | -8.4% |\n| six-value `z.enum()` | 1,532 B | 1,460 B | -4.7% |\n\n- Minified + gzipped string fixture: Classic 23,188 -> 23,238 B (+50 B), Mini unchanged (3,411 B).\n- Timings on a busy shared host were mixed and within noise (construction string +1.9%, object -15.0%, enum +2.5%; object parse -3.8%; toJSONSchema +1.7%), so treat them as directional only.\n\n## Correctness\n\n- All 8,489 tests pass, plus typecheck, lint, build and the package checks.\n- A new test checks that two instances of the same kind share the function and still emit their own values (enum).\n- 80 JSON Schema outputs (10 schemas incl. recursive and shared references, 4 targets, input and output modes) are byte-identical before and after.\n\n## Related ideas (not in the branch)\n\nWe carry two more changes in a local patch, both behaviour-preserving in our checks (2,481 schemas, 452,966 safeParse results and 4,962 JSON Schema outputs compared, 0 differences):\n\n1. Check clones (`.min()`, `.check()`, ...) hold the original schema as `_zod.parent`, keeping the whole original alive. Holding the parent only when the original is registered in a registry (otherwise a small per-original token with `def`/`bag`) frees it.\n2. A few members that are the same for every instance (`unwrap`, `removeDefault`, `removeCatch`, date `min`/`max`, enum `options`/`extract`/`exclude`, literal `values`/`value`) can live on the prototype.\n\nWith all three, Zod's share of our first-request heap went from 14.47 MB to 10.41 MB. Happy to open PRs for any of these if the direction is welcome.",
+        "labels": [],
+        "commentsCount": 0,
+        "authorLogin": "Soju06",
+        "createdAt": "2026-12-01T02:44:38Z",
+        "updatedAt": "2026-12-01T02:44:38Z",
+        "url": "https://github.com/colinhacks/zod/issues/6788",
+        "assignees": [],
+        "locked": false,
+        "linkedOpenPrs": []
+      }
+    ],
+    "mergedPrs": [
+      {
+        "number": 6831,
+        "title": "docs: say what counts as a vulnerability in SECURITY.md",
+        "createdAt": "2026-12-14T06:53:06Z",
+        "mergedAt": "2026-12-15T01:01:52Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6832,
+        "title": "revert(v4): report each union option's full issue list again, undoing #6772",
+        "createdAt": "2026-12-14T06:59:01Z",
+        "mergedAt": "2026-12-15T01:01:46Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6836,
+        "title": "perf(v4): collect a failed compiled parse's issues in a second compiled pass",
+        "createdAt": "2026-12-14T08:07:24Z",
+        "mergedAt": "2026-12-14T20:51:21Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6815,
+        "title": "fix(v4): keep validate's when checks off unfinished values, and order tuple issues by path",
+        "createdAt": "2026-12-12T19:44:39Z",
+        "mergedAt": "2026-12-14T08:01:30Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6814,
+        "title": "fix(v4): merge each pair of intersection outputs once, keeping cycles and shared nodes",
+        "createdAt": "2026-12-12T19:39:05Z",
+        "mergedAt": "2026-12-14T06:52:21Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6823,
+        "title": "fix(v4): match the runtime on rest tuples and a failing catch in z.compile",
+        "createdAt": "2026-12-12T22:36:20Z",
+        "mergedAt": "2026-12-14T06:47:13Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6829,
+        "title": "fix(v4): apply a compiled default when a check rewrites the value to undefined",
+        "createdAt": "2026-12-14T02:37:56Z",
+        "mergedAt": "2026-12-14T06:43:46Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6826,
+        "title": "feat(v4): let the error formatters take a failed safeParse result",
+        "createdAt": "2026-12-14T02:01:29Z",
+        "mergedAt": "2026-12-14T02:07:11Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6818,
+        "title": "perf(v4): add a non-enumerable issues to a failed safeParse result",
+        "createdAt": "2026-12-12T19:53:48Z",
+        "mergedAt": "2026-12-14T01:50:21Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6820,
+        "title": "perf(v4): close z.compile codegen gaps on defaults, optional keys and unions",
+        "createdAt": "2026-12-12T19:56:47Z",
+        "mergedAt": "2026-12-12T22:00:39Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6816,
+        "title": "fix(v4): reject prototype keys in z.hash and restore the built hostname check",
+        "createdAt": "2026-12-12T19:52:12Z",
+        "mergedAt": "2026-12-12T21:54:52Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6819,
+        "title": "perf(v4): compile an object schema's fast path on its third parse",
+        "createdAt": "2026-12-12T19:55:13Z",
+        "mergedAt": "2026-12-12T20:58:20Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6817,
+        "title": "perf(v4): cut per-schema work in schema construction",
+        "createdAt": "2026-12-12T19:53:17Z",
+        "mergedAt": "2026-12-12T20:47:05Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6810,
+        "title": "fix(v4): remove the 100-issue cap on replayed issues",
+        "createdAt": "2026-12-12T19:24:17Z",
+        "mergedAt": "2026-12-12T19:40:01Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6811,
+        "title": "perf(v4): stop materializing internal namespaces in bundles",
+        "createdAt": "2026-12-12T19:29:14Z",
+        "mergedAt": "2026-12-12T19:33:07Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6809,
+        "title": "fix(v4): check every earlier part before rewriting a template literal's catch-all",
+        "createdAt": "2026-12-12T19:22:29Z",
+        "mergedAt": "2026-12-12T19:26:09Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6808,
+        "title": "perf(v4): stringify ZodError message without the bigint replacer first",
+        "createdAt": "2026-12-12T19:19:20Z",
+        "mergedAt": "2026-12-12T19:22:35Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 4590,
+        "title": "fix: add type to literal enum",
+        "createdAt": "2025-06-01T06:38:36Z",
+        "mergedAt": "2025-06-02T23:01:17Z",
+        "authorLogin": "imranbarbhuiya",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6791,
+        "title": "docs: trim the zod/mini recursive union note to its advice",
+        "createdAt": "2026-12-02T17:08:36Z",
+        "mergedAt": "2026-12-02T17:10:11Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6790,
+        "title": "fix(v4): fail an intersection whose operand stopped at a rejected key",
+        "createdAt": "2026-12-02T04:14:45Z",
+        "mergedAt": "2026-12-02T04:24:27Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6789,
+        "title": "fix(v4): make fromJSONSchema reject a key any allOf member rejects",
+        "createdAt": "2026-12-02T02:59:24Z",
+        "mergedAt": "2026-12-02T03:22:07Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6765,
+        "title": "fix(v4): unwind the memoizer's stack when a parse throws",
+        "createdAt": "2026-11-16T02:20:59Z",
+        "mergedAt": "2026-11-22T20:47:42Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6772,
+        "title": "fix(v4): report an issue every union option shares once, beside the union",
+        "createdAt": "2026-11-20T17:59:59Z",
+        "mergedAt": "2026-11-22T20:43:42Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6768,
+        "title": "fix(v4): parse a cyclic node again once a node it skipped fails",
+        "createdAt": "2026-11-16T18:19:38Z",
+        "mergedAt": "2026-11-22T20:39:45Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6764,
+        "title": "fix(v4): let z.intersection merge cyclic outputs instead of overflowing",
+        "createdAt": "2026-11-16T02:02:26Z",
+        "mergedAt": "2026-11-20T17:34:59Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6763,
+        "title": "fix(v4): stop shared nodes from doubling the issue count per level",
+        "createdAt": "2026-11-16T02:02:24Z",
+        "mergedAt": "2026-11-20T17:34:51Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6760,
+        "title": "fix(v4): skip a record key that converts to __proto__ at the write",
+        "createdAt": "2026-11-16T01:29:28Z",
+        "mergedAt": "2026-11-16T02:19:13Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6762,
+        "title": "fix(v4): hand an intersection's rejection back to the runtime in compiled code",
+        "createdAt": "2026-11-16T02:02:04Z",
+        "mergedAt": "2026-11-16T02:05:24Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6761,
+        "title": "fix(v4): resolve the whole JSON Pointer in a fromJSONSchema $ref",
+        "createdAt": "2026-11-16T01:29:30Z",
+        "mergedAt": "2026-11-16T01:33:04Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6759,
+        "title": "fix(v4): list null in nullable enums in openapi-3.0 output",
+        "createdAt": "2026-11-15T22:36:16Z",
+        "mergedAt": "2026-11-15T22:39:35Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6756,
+        "title": "fix(v4): stop toJSONSchema emitting includes/starts_with/ends_with formats",
+        "createdAt": "2026-11-13T20:25:26Z",
+        "mergedAt": "2026-11-13T20:30:01Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6755,
+        "title": "fix(locales): remove literal \"undefined\" from lt and hy messages",
+        "createdAt": "2026-11-13T20:24:08Z",
+        "mergedAt": "2026-11-13T20:28:49Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6754,
+        "title": "fix(v4): emit valid JSON Schema for empty tuples",
+        "createdAt": "2026-11-13T20:23:16Z",
+        "mergedAt": "2026-11-13T20:26:50Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6739,
+        "title": "fix(v4): copy a path a transform pushes before any receiver prefixes it",
+        "createdAt": "2026-11-06T15:47:25Z",
+        "mergedAt": "2026-11-06T15:57:40Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6740,
+        "title": "fix(v4): re-run a z.lazy getter that threw instead of answering undefined",
+        "createdAt": "2026-11-06T15:47:43Z",
+        "mergedAt": "2026-11-06T15:57:36Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6738,
+        "title": "fix(v4): wait on a node a concurrent async visit still holds",
+        "createdAt": "2026-11-06T15:46:31Z",
+        "mergedAt": "2026-11-06T15:50:35Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6736,
+        "title": "docs: list security@zod.dev and add a security.txt",
+        "createdAt": "2026-11-06T06:24:30Z",
+        "mergedAt": "2026-11-06T06:28:43Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6735,
+        "title": "fix(v4): report a capped union option on encode",
+        "createdAt": "2026-11-06T05:53:47Z",
+        "mergedAt": "2026-11-06T05:57:21Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6734,
+        "title": "fix(v4): skip a shape key that has no descriptor",
+        "createdAt": "2026-11-06T05:53:44Z",
+        "mergedAt": "2026-11-06T05:57:17Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6733,
+        "title": "chore: pin chrome-devtools-mcp and launch it on chrome-headless-shell",
+        "createdAt": "2026-11-05T20:13:11Z",
+        "mergedAt": "2026-11-05T20:39:45Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6730,
+        "title": "docs(ecosystem): add zod-i18n-map, Mimlet and zod-india",
+        "createdAt": "2026-11-04T16:35:38Z",
+        "mergedAt": "2026-11-04T16:42:29Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6729,
+        "title": "fix(v4): stop Rollup warning about annotation tokens in comments",
+        "createdAt": "2026-11-03T23:07:56Z",
+        "mergedAt": "2026-11-04T16:34:34Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6728,
+        "title": "docs: fix wrong API names, Mini examples and the Error note",
+        "createdAt": "2026-11-03T23:07:54Z",
+        "mergedAt": "2026-11-04T16:34:29Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6727,
+        "title": "docs(ecosystem): add MongoZod to Powered by Zod",
+        "createdAt": "2026-11-03T22:39:09Z",
+        "mergedAt": "2026-11-03T22:45:20Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6725,
+        "title": "ci: provision Node from .nvmrc instead of latest",
+        "createdAt": "2026-11-03T18:32:39Z",
+        "mergedAt": "2026-11-03T18:36:14Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6710,
+        "title": "perf(v4): prefix issue paths in place in the object JIT",
+        "createdAt": "2026-10-29T20:35:14Z",
+        "mergedAt": "2026-10-30T20:36:33Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6707,
+        "title": "fix(v4): run nested checks when encoding a recursive schema",
+        "createdAt": "2026-10-28T18:32:12Z",
+        "mergedAt": "2026-10-28T18:38:18Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6706,
+        "title": "fix(v4): match z.templateLiteral with string parts in linear time",
+        "createdAt": "2026-10-28T18:27:26Z",
+        "mergedAt": "2026-10-28T18:33:17Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6705,
+        "title": "fix(v4): stop the memoizer copying every issue below each recursive node",
+        "createdAt": "2026-10-28T18:18:48Z",
+        "mergedAt": "2026-10-28T18:28:21Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6701,
+        "title": "fix(v4): forward a child's issues without spreading them into push()",
+        "createdAt": "2026-10-28T17:35:31Z",
+        "mergedAt": "2026-10-28T18:28:16Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6704,
+        "title": "test(v4): count intersection key scans instead of timing them",
+        "createdAt": "2026-10-28T18:07:12Z",
+        "mergedAt": "2026-10-28T18:14:38Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6703,
+        "title": "docs: say .validate() stops at the first failure",
+        "createdAt": "2026-10-28T18:03:58Z",
+        "mergedAt": "2026-10-28T18:07:26Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6698,
+        "title": "fix(v4): check a size bound placed after a refinement, and on encode",
+        "createdAt": "2026-10-28T17:18:23Z",
+        "mergedAt": "2026-10-28T17:56:29Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6697,
+        "title": "fix(v4): reconcile intersection keys in linear time",
+        "createdAt": "2026-10-28T17:18:21Z",
+        "mergedAt": "2026-10-28T17:56:22Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6696,
+        "title": "fix(v3): check array and set size bounds before parsing elements",
+        "createdAt": "2026-10-28T17:08:12Z",
+        "mergedAt": "2026-10-28T17:56:17Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6702,
+        "title": "fix(v4): write each async tuple rest element to its own index",
+        "createdAt": "2026-10-28T17:44:36Z",
+        "mergedAt": "2026-10-28T17:51:20Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6699,
+        "title": "fix(3.25): backport the collection-size, emoji and intersection DoS fixes",
+        "createdAt": "2026-10-28T17:25:53Z",
+        "mergedAt": "2026-10-28T17:28:27Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6675,
+        "title": "release: the approval summary says to run stager, not stager approve",
+        "createdAt": "2026-10-19T22:41:22Z",
+        "mergedAt": "2026-10-19T22:46:08Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6674,
+        "title": "release: tag before installing dependencies, and delete the key after the push",
+        "createdAt": "2026-10-19T19:28:19Z",
+        "mergedAt": "2026-10-19T19:32:32Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6672,
+        "title": "release: only the approved release job can create a tag, and the dispatch carries the notes",
+        "createdAt": "2026-10-18T03:09:02Z",
+        "mergedAt": "2026-10-19T18:50:55Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6620,
+        "title": "Cleanup bad commits",
+        "createdAt": "2026-09-21T21:33:09Z",
+        "mergedAt": "2026-09-21T21:33:18Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6065,
+        "title": "feat: add .exactPartial() to ZodObject",
+        "createdAt": "2026-06-06T01:32:46Z",
+        "mergedAt": "2026-08-16T23:43:41Z",
+        "authorLogin": "andersk",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6662,
+        "title": "fix(v4): report a union option that only checks rejected",
+        "createdAt": "2026-10-12T18:22:58Z",
+        "mergedAt": "2026-10-13T18:16:29Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6661,
+        "title": "fix(locales): add Sizable.map to es, fr, he, hr and lt, and check Sizable parity from source",
+        "createdAt": "2026-10-12T18:21:02Z",
+        "mergedAt": "2026-10-13T18:15:58Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6660,
+        "title": "fix(v4): run a record's key schema on an own __proto__ key",
+        "createdAt": "2026-10-12T17:57:46Z",
+        "mergedAt": "2026-10-13T18:15:16Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6652,
+        "title": "fix(v4): check array, set and map size bounds before parsing elements",
+        "createdAt": "2026-10-07T16:21:53Z",
+        "mergedAt": "2026-10-09T19:50:22Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6645,
+        "title": "fix(types): declare record output and input as members, not base type arguments",
+        "createdAt": "2026-10-02T18:01:47Z",
+        "mergedAt": "2026-10-02T18:08:54Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5864,
+        "title": "fix(core): honour `jitless` config in `allowsEval` probe",
+        "createdAt": "2026-04-18T09:37:20Z",
+        "mergedAt": "2026-04-28T17:06:17Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5925,
+        "title": "fix(v4): allow dynamic `.catch()` under `unrepresentable: \"any\"` (#5273)",
+        "createdAt": "2026-05-01T16:25:59Z",
+        "mergedAt": "2026-05-04T16:52:41Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5926,
+        "title": "fix(v4): break circular import between classic schemas and iso (#5275)",
+        "createdAt": "2026-05-01T16:51:53Z",
+        "mergedAt": "2026-05-04T17:28:36Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5928,
+        "title": "feat(v4): add z.deepPartial and runtime z.input / z.output",
+        "createdAt": "2026-05-01T17:57:32Z",
+        "mergedAt": "2026-08-14T23:36:11Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5931,
+        "title": "feat(v4): add `z.creditCard()` string format with Luhn validation (#4039)",
+        "createdAt": "2026-05-01T22:59:34Z",
+        "mergedAt": "2026-08-13T19:42:56Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5945,
+        "title": "fix(v4): cidrv6 JSON schema pattern matches runtime",
+        "createdAt": "2026-05-04T15:18:14Z",
+        "mergedAt": "2026-05-04T18:02:41Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5947,
+        "title": "feat(v4): add z.getDiscriminatedOption",
+        "createdAt": "2026-05-04T17:06:57Z",
+        "mergedAt": "2026-08-19T17:25:41Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5964,
+        "title": "docs(v4): document coerce missing-key breaking change",
+        "createdAt": "2026-05-06T08:21:33Z",
+        "mergedAt": "2026-08-12T18:01:27Z",
+        "authorLogin": "dokson",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6638,
+        "title": "release: hold the run on the release-approval environment until the staged versions are approved",
+        "createdAt": "2026-09-30T17:07:08Z",
+        "mergedAt": "2026-09-30T23:19:43Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6622,
+        "title": "release: stage npm versions instead of publishing them",
+        "createdAt": "2026-09-22T06:13:24Z",
+        "mergedAt": "2026-09-24T02:29:00Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6600,
+        "title": "feat(instanceof): key the .properties() shape off the instance type",
+        "createdAt": "2026-09-13T18:25:35Z",
+        "mergedAt": "2026-09-13T18:30:47Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6598,
+        "title": "docs: lead the properties section with the check and add a Zod Mini tab",
+        "createdAt": "2026-09-13T18:16:46Z",
+        "mergedAt": "2026-09-13T18:30:41Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6594,
+        "title": "Make z.properties() a check again",
+        "createdAt": "2026-09-12T17:52:22Z",
+        "mergedAt": "2026-09-12T17:59:30Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6153,
+        "title": "fix: upgrade vulnerable direct dependencies",
+        "createdAt": "2026-07-03T16:40:02Z",
+        "mergedAt": "2026-09-12T19:59:54Z",
+        "authorLogin": "sonukapoor",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6595,
+        "title": "Add z.currencyCode() over a vendored ISO 4217 list with a weekly refresh",
+        "createdAt": "2026-09-12T19:14:50Z",
+        "mergedAt": "2026-09-12T19:53:29Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6588,
+        "title": "perf: reduce validation and schema allocation overhead",
+        "createdAt": "2026-09-11T01:26:04Z",
+        "mergedAt": "2026-09-12T19:49:17Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6505,
+        "title": "docs(wiki): drop the zod-compiler benchmark",
+        "createdAt": "2026-08-29T18:40:53Z",
+        "mergedAt": "2026-08-29T18:53:41Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6587,
+        "title": "Fix undefined prefault outputs and object keys",
+        "createdAt": "2026-09-10T19:16:22Z",
+        "mergedAt": "2026-09-10T19:36:39Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6546,
+        "title": "docs: Zod 4.6 announcement post",
+        "createdAt": "2026-09-01T19:15:15Z",
+        "mergedAt": "2026-09-10T19:00:01Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6583,
+        "title": "ci: give the npm wait a real budget and drop the back-publish path",
+        "createdAt": "2026-09-09T19:39:43Z",
+        "mergedAt": "2026-09-09T19:44:53Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 5946,
+        "title": "docs(ecosystem): add @apical-ts/craft",
+        "createdAt": "2026-05-04T16:48:48Z",
+        "mergedAt": "2026-09-09T03:55:15Z",
+        "authorLogin": "gunzip",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6582,
+        "title": "fix: preserve unique tags with defaulted discriminators",
+        "createdAt": "2026-09-09T17:44:01Z",
+        "mergedAt": "2026-09-09T19:20:34Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6580,
+        "title": "fix(v4): defer recursive object index inference",
+        "createdAt": "2026-09-09T16:32:18Z",
+        "mergedAt": "2026-09-09T19:20:02Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6581,
+        "title": "feat(locales): add Tajik",
+        "createdAt": "2026-09-09T17:36:07Z",
+        "mergedAt": "2026-09-09T17:53:25Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6579,
+        "title": "docs: reconcile the sponsor listings against every active sponsorship",
+        "createdAt": "2026-09-09T16:19:34Z",
+        "mergedAt": "2026-09-09T17:08:22Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6575,
+        "title": "feat(compile): add z.withParser for externally generated parsers",
+        "createdAt": "2026-09-09T05:16:08Z",
+        "mergedAt": "2026-09-09T16:31:49Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6576,
+        "title": "docs: reconcile the sponsor listings with active sponsorships",
+        "createdAt": "2026-09-09T05:20:23Z",
+        "mergedAt": "2026-09-09T16:00:26Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6573,
+        "title": "perf(v4): drop the lookaheads from the email regex",
+        "createdAt": "2026-09-09T05:12:54Z",
+        "mergedAt": "2026-09-09T15:59:30Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6572,
+        "title": "fix(v4): stop the memoizer from pinning a finished parse",
+        "createdAt": "2026-09-09T04:06:46Z",
+        "mergedAt": "2026-09-09T05:12:07Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6571,
+        "title": "feat(v4): add z.iban() string format with mod-97 checksum (#6565)",
+        "createdAt": "2026-09-09T04:01:49Z",
+        "mergedAt": "2026-09-09T04:57:49Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6570,
+        "title": "fix(compile): unwind the doc indent when a child generator throws",
+        "createdAt": "2026-09-09T02:14:29Z",
+        "mergedAt": "2026-09-09T02:18:14Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6569,
+        "title": "ci: release only on workflow_dispatch behind the npm environment",
+        "createdAt": "2026-09-08T22:17:36Z",
+        "mergedAt": "2026-09-08T22:30:49Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      },
+      {
+        "number": 6567,
+        "title": "perf(compile): for-in record walk, cheaper issue finalization, and a generative compile differential",
+        "createdAt": "2026-09-08T02:47:06Z",
+        "mergedAt": "2026-09-08T19:33:03Z",
+        "authorLogin": "colinhacks",
+        "authorIsBot": false,
+        "labels": []
+      }
+    ],
+    "maintainers": [
+      {
+        "login": "colinhacks",
+        "avatarUrl": "https://avatars.githubusercontent.com/u/3084745?u=00ba705b6a5ceaa3b4c5f3582ddb944f891f8847&v=4",
+        "reviewsLast30d": 0,
+        "mergesLast30d": 25
+      }
+    ],
+    "directoryTree": [
+      {
+        "path": ".claude",
+        "type": "dir"
+      },
+      {
+        "path": ".codex",
+        "type": "dir"
+      },
+      {
+        "path": ".configs",
+        "type": "dir"
+      },
+      {
+        "path": ".cursorrules",
+        "type": "file"
+      },
+      {
+        "path": ".devcontainer",
+        "type": "dir"
+      },
+      {
+        "path": ".editorconfig",
+        "type": "file"
+      },
+      {
+        "path": ".github",
+        "type": "dir"
+      },
+      {
+        "path": ".gitignore",
+        "type": "file"
+      },
+      {
+        "path": ".husky",
+        "type": "dir"
+      },
+      {
+        "path": ".mcp.json",
+        "type": "file"
+      },
+      {
+        "path": ".nojekyll",
+        "type": "file"
+      },
+      {
+        "path": ".npmrc",
+        "type": "file"
+      },
+      {
+        "path": ".nvmrc",
+        "type": "file"
+      },
+      {
+        "path": ".vscode",
+        "type": "dir"
+      },
+      {
+        "path": "AGENTS.md",
+        "type": "file"
+      },
+      {
+        "path": "CLAUDE.md",
+        "type": "file"
+      },
+      {
+        "path": "CODE_OF_CONDUCT.md",
+        "type": "file"
+      },
+      {
+        "path": "CONTRIBUTING.md",
+        "type": "file"
+      },
+      {
+        "path": "FUNDING.yml",
+        "type": "file"
+      },
+      {
+        "path": "LICENSE",
+        "type": "file"
+      },
+      {
+        "path": "README.md",
+        "type": "file"
+      },
+      {
+        "path": "SECURITY.md",
+        "type": "file"
+      },
+      {
+        "path": "biome.jsonc",
+        "type": "file"
+      },
+      {
+        "path": "logo.svg",
+        "type": "file"
+      },
+      {
+        "path": "logo",
+        "type": "dir"
+      },
+      {
+        "path": "mm.mjs",
+        "type": "file"
+      },
+      {
+        "path": "package.json",
+        "type": "file"
+      },
+      {
+        "path": "packages",
+        "type": "dir"
+      },
+      {
+        "path": "play.ts",
+        "type": "file"
+      },
+      {
+        "path": "pnpm-lock.yaml",
+        "type": "file"
+      },
+      {
+        "path": "rfcs",
+        "type": "dir"
+      },
+      {
+        "path": "scripts",
+        "type": "dir"
+      },
+      {
+        "path": "tea.yaml",
+        "type": "file"
+      },
+      {
+        "path": "tsconfig.json",
+        "type": "file"
+      },
+      {
+        "path": "vitest.compile.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "vitest.config.ts",
+        "type": "file"
+      },
+      {
+        "path": "vitest.root.mjs",
+        "type": "file"
+      },
+      {
+        "path": "wiki",
+        "type": "dir"
+      },
+      {
+        "path": "packages/bench",
+        "type": "dir"
+      },
+      {
+        "path": "packages/docs-v3",
+        "type": "dir"
+      },
+      {
+        "path": "packages/docs",
+        "type": "dir"
+      },
+      {
+        "path": "packages/integration",
+        "type": "dir"
+      },
+      {
+        "path": "packages/mini",
+        "type": "dir"
+      },
+      {
+        "path": "packages/resolution",
+        "type": "dir"
+      },
+      {
+        "path": "packages/treeshake",
+        "type": "dir"
+      },
+      {
+        "path": "packages/tsc",
+        "type": "dir"
+      },
+      {
+        "path": "packages/zod",
+        "type": "dir"
+      }
+    ],
+    "docs": {
+      "readme": {
+        "path": "README.md",
+        "text": "packages/zod/README.md",
+        "truncated": false
+      },
+      "contributing": {
+        "path": "CONTRIBUTING.md",
+        "text": "# Contributing\n\nWhen it comes to open source, there are different ways you can contribute, all\nof which are valuable. Here's a few guidelines that should help you as you prepare\nyour contribution.\n\n## Initial steps\n\nBefore you start working on a contribution, create an issue describing what you want to build. It's possible someone else is already working on something similar, or perhaps there is a reason that feature isn't implemented. The maintainers will point you in the right direction.\n\n<!-- ## Submitting a Pull Request\n\n- Fork the repo\n- Clone your forked repository: `git clone git@github.com:{your_username}/zod.git`\n- Enter the zod directory: `cd zod`\n- Create a new branch off the `master` branch: `git checkout -b your-feature-name`\n- Implement your contributions (see the Development section for more information)\n- Push your branch to the repo: `git push origin your-feature-name`\n- Go to https://github.com/colinhacks/zod/compare and select the branch you just pushed in the \"compare:\" dropdown\n- Submit the PR. The maintainers will follow up ASAP. -->\n\n## Development\n\nThe following steps will get you set up to contribute changes to this repo:\n\nInstall [Nub](https://nubjs.com/docs) v0.8.3 first. Nub manages dependencies, runs scripts and TypeScript, and provisions the Node version in `.nvmrc`. The existing `pnpm-lock.yaml` is the lockfile format, not a requirement to install pnpm.\n\n```sh\ncurl -fsSL https://raw.githubusercontent.com/nubjs/nub/0ae8783f1f93763c56dfc827892cfb679e8a0a77/install.sh | bash -s -- 0.8.3\n```\n\nRestart the shell after installation so Nub is on `PATH`.\n\n1. Fork this repo.\n\n2. Clone your forked repo: `git clone git@github.com:{your_username}/zod.git`\n\n3. Run `nub install --frozen-lockfile` to install dependencies.\n\n4. Start playing with the code! You can do some simple experimentation in [`play.ts`](play.ts) (see `nub run dev:play` below) or start implementing a feature right away.\n\n### Building Docs Locally\n\n#### Dev Server\n\nTo start a dev server, run:\n\n```sh\nnub run --filter=@zod/docs dev\n```\n\n#### Production Build\n\nTo build `@zod/docs` for production, you will need to set the `GITHUB_TOKEN` environment variable to a personal access token. [Create a granular personal access token](https://github.com/settings/personal-access-tokens/new) and accept the defaults (no extra permissions are necessary). Then:\n\n```sh\nexport GITHUB_TOKEN=your_token_here # persists in shell session\nnub run --filter=@zod/docs build\n```\n\n> The `GITHUB_TOKEN` environment variable is used to fetch stargazer counts of projects in Zod's ecosystem.\n\n## Alternative: VSCode Dev Container setup\n\nFor an officially supported isolated dev environment that automatically installs dependencies for you:\n\n1. `F1` in VSCode and start typing `Dev Containers: Clone Repository in Named Container Volume` to run the command.\n2. For the repo, paste `git@github.com:{your_username}/zod.git` if you're using ssh.\n3. Click `Create a new volume...` and name it `zod` and the folder name as `zod`.\n\nNote: if you can't see `Dev Containers` in the `F1` menu, follow [this guide](https://code.visualstudio.com/docs/devcontainers/tutorial) to install the needed extension.\nIn the OSS version of VSCode the extension may not be available.\n\n### Commands\n\n| Command | Purpose |\n| --- | --- |\n| `nub run build` | Build Zod and Zod Mini, including their declarations |\n| `nub run test` | Run all Vitest projects, including compile mode and type checks |\n| `nub run test:watch` | Start Vitest in watch mode |\n| `nub run test <file>` | Run test files matching `<file>` |\n| `nub run dev:play` | Execute [`play.ts`](play.ts) against source |\n| `nub run dev:watch play.ts` | Re-run the playground when its imports change |\n| `nub run --filter @zod/resolution test:all` | Check the built package's declarations and module resolution |\n| `nub add -Dw <package>` | Add a root development dependency |\n\nRun `nub run build` before testing built-package resolution and bundle sizes. Repository scripts use `nub exec --node` for third-party tools so tests retain plain Node semantics.\n\n### Tests\n\nZod uses Vitest for testing. After implementing your contribution, write tests for it. Just create a new file in the `tests` directory of any workspace, or add additional tests to an existing file if appropriate.\n\n> Zod uses git hooks to execute tests before `git push`. Before submitting your PR, run `nub run test` to make sure there are no (unintended) breaking changes.\n\n### Documentation\n\nThe documentation site lives in `packages/docs` with content located at `packages/docs/content`. Be sure to document any API changes you implement.\n\n## License\n\nBy contributing your code to the zod GitHub repository, you agree to\nlicense your contribution under the MIT license.\n",
+        "truncated": false
+      },
+      "prTemplate": null,
+      "aiPolicy": null
+    }
+  },
+  "legacyTree": [
+    {
+      "path": ".claude",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills/security-advisory",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills/security-advisory/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/triage",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills/triage/SKILL.md",
+      "type": "file"
+    },
+    {
+      "path": ".claude/skills/triage/scripts",
+      "type": "dir"
+    },
+    {
+      "path": ".claude/skills/triage/scripts/reindex.mjs",
+      "type": "file"
+    },
+    {
+      "path": ".codex",
+      "type": "dir"
+    },
+    {
+      "path": ".codex/skills",
+      "type": "file"
+    },
+    {
+      "path": ".configs",
+      "type": "dir"
+    },
+    {
+      "path": ".configs/rollup.config.js",
+      "type": "file"
+    },
+    {
+      "path": ".configs/tsconfig.base.json",
+      "type": "file"
+    },
+    {
+      "path": ".cursorrules",
+      "type": "file"
+    },
+    {
+      "path": ".devcontainer",
+      "type": "dir"
+    },
+    {
+      "path": ".devcontainer/devcontainer.json",
+      "type": "file"
+    },
+    {
+      "path": ".editorconfig",
+      "type": "file"
+    },
+    {
+      "path": ".github",
+      "type": "dir"
+    },
+    {
+      "path": ".github/scripts",
+      "type": "dir"
+    },
+    {
+      "path": ".github/scripts/npm-stage-publish.sh",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows",
+      "type": "dir"
+    },
+    {
+      "path": ".github/workflows/claude-code-review.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/claude.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/iso-4217.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/lockstep.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/pullfrog.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/release.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/stale.yml",
+      "type": "file"
+    },
+    {
+      "path": ".github/workflows/test.yml",
+      "type": "file"
+    },
+    {
+      "path": ".gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".husky",
+      "type": "dir"
+    },
+    {
+      "path": ".husky/.gitignore",
+      "type": "file"
+    },
+    {
+      "path": ".husky/pre-commit",
+      "type": "file"
+    },
+    {
+      "path": ".husky/pre-push",
+      "type": "file"
+    },
+    {
+      "path": ".mcp.json",
+      "type": "file"
+    },
+    {
+      "path": ".nojekyll",
+      "type": "file"
+    },
+    {
+      "path": ".npmrc",
+      "type": "file"
+    },
+    {
+      "path": ".nvmrc",
+      "type": "file"
+    },
+    {
+      "path": ".vscode",
+      "type": "dir"
+    },
+    {
+      "path": ".vscode/launch.json",
+      "type": "file"
+    },
+    {
+      "path": ".vscode/settings.json",
+      "type": "file"
+    },
+    {
+      "path": "AGENTS.md",
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "type": "file"
+    },
+    {
+      "path": "CODE_OF_CONDUCT.md",
+      "type": "file"
+    },
+    {
+      "path": "CONTRIBUTING.md",
+      "type": "file"
+    },
+    {
+      "path": "FUNDING.yml",
+      "type": "file"
+    },
+    {
+      "path": "LICENSE",
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "type": "file"
+    },
+    {
+      "path": "SECURITY.md",
+      "type": "file"
+    },
+    {
+      "path": "biome.jsonc",
+      "type": "file"
+    },
+    {
+      "path": "logo.svg",
+      "type": "file"
+    },
+    {
+      "path": "logo",
+      "type": "dir"
+    },
+    {
+      "path": "logo/Logo Black.ai",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Black.jpg",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Black.pdf",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Black.png",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Outer Glow.ai",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Outer Glow.jpg",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Outer Glow.pdf",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo Outer Glow.png",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo White.ai",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo White.jpg",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo White.pdf",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo White.png",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo.ai",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo.jpg",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo.pdf",
+      "type": "file"
+    },
+    {
+      "path": "logo/Logo.png",
+      "type": "file"
+    },
+    {
+      "path": "mm.mjs",
+      "type": "file"
+    },
+    {
+      "path": "package.json",
+      "type": "file"
+    },
+    {
+      "path": "packages",
+      "type": "dir"
+    },
+    {
+      "path": "packages/bench",
+      "type": "dir"
+    },
+    {
+      "path": "packages/bench/arktype-morph-test.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/array.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/bench-invalid.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/benchUtil.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/boolean.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-array-build.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-base64-inline-vs-hoist.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-codec-direction.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-endswith.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-helper-scope.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-includes.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-matrix.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-object-build.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-output.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-overwrite.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-passthrough.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-scaling.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-startswith.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-tuple.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-validate-vs-parse.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-vs-arktype.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile-wrapper-cost.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/compile.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/datetime-regex.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/datetime.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/discriminated-union.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/error-construction-breakdown.ts",
+      "type": "file"
+    },
+    {
+      "path": "packages/bench/error-handling.ts",
+      "type": "file"
+    }
+  ]
+}
