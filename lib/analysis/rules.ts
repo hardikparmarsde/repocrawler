@@ -12,6 +12,8 @@ export interface RuleSource {
   path: string;
   url: string;
   truncated: boolean;
+  /** The owner's shared repo this file comes from, when it isn't in the repo itself. */
+  inheritedFrom?: string;
 }
 
 export interface ChecklistItem {
@@ -69,7 +71,8 @@ export function ruleSources(docs: RepoDocs | undefined, url: (path: string) => s
   if (!docs) return [];
   const out: SourceText[] = [];
   for (const d of [docs.contributing, docs.prTemplate, docs.aiPolicy]) {
-    if (d) out.push({ path: d.path, url: url(d.path), truncated: d.truncated, text: d.text });
+    if (!d) continue;
+    out.push({ path: d.path, url: d.url ?? url(d.path), truncated: d.truncated, inheritedFrom: d.inheritedFrom, text: d.text });
   }
   const section = docs.readme ? readmeContributingSection(docs.readme.text) : null;
   if (section && docs.readme) {
@@ -124,7 +127,7 @@ function findSource(quote: string, sources: SourceText[], claimed: string): Sour
   return ordered.find((s) => norm(s.text).includes(q)) ?? null;
 }
 
-const toRuleSource = ({ path, url, truncated }: SourceText): RuleSource => ({ path, url, truncated });
+const toRuleSource = ({ path, url, truncated, inheritedFrom }: SourceText): RuleSource => ({ path, url, truncated, inheritedFrom });
 
 export interface RawRules {
   policy?: string;

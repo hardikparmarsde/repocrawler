@@ -33,6 +33,14 @@ export interface RepoMeta {
   homepageUrl: string | null;
   primaryLanguage: string | null;
   isArchived?: boolean;
+  /** "owner/name" of the original when this repo is a fork. */
+  forkOf?: string | null;
+  issuesEnabled?: boolean;
+  pullRequestsEnabled?: boolean;
+  /** GitHub's "who can open PRs" setting: ALL or COLLABORATORS_ONLY. */
+  pullRequestPolicy?: string;
+  pushedAt?: string | null;
+  latestRelease?: { name: string; publishedAt: string | null } | null;
 }
 
 export interface LanguageStat {
@@ -86,6 +94,10 @@ export interface RepoDoc {
   path: string;
   text: string;
   truncated: boolean;
+  /** Set when the file comes from the owner's shared ".github" repo, e.g. "fastapi/.github". */
+  inheritedFrom?: string;
+  /** Link to the file when it is not in this repo. */
+  url?: string;
 }
 
 export interface RepoDocs {
@@ -107,6 +119,8 @@ export interface RepoRawData {
   directoryTree: DirectoryEntry[];
   maintainers: Maintainer[];
   docs?: RepoDocs;
+  /** When GitHub was read; missing on older analyses. */
+  fetchedAt?: string;
 }
 
 /** Everything fetched from GitHub for one repo, before any issue selection. */
@@ -122,6 +136,7 @@ export interface RepoSnapshot {
   docs: RepoDocs;
 }
 
+export const MERGED_PR_LIMIT = 100;
 const DOC_MAX_CHARS = 50_000;
 const ISSUE_BODY_MAX_CHARS = 4_000;
 
@@ -196,21 +211,30 @@ export function lastHumanActivity(createdAt: string, recent: CommentLite[], tota
 type GqlBlob = { text: string | null; byteSize: number; isTruncated: boolean } | null;
 type GqlTree = { entries: Array<{ name: string; type: string }> } | null;
 
-function docAliases(): Array<{ alias: string; key: keyof RepoDocs; path: string }> {
+const DOC_KEYS = Object.keys(DOC_PATHS) as Array<keyof RepoDocs>;
+
+/** Files GitHub takes from the owner's ".github" repo when a repo has none of its own. */
+const INHERITED_DOC_KEYS = ["contributing", "prTemplate"] as const satisfies Array<keyof RepoDocs>;
+
+function docAliases(keys: readonly (keyof RepoDocs)[] = DOC_KEYS): Array<{ alias: string; key: keyof RepoDocs; path: string }> {
   const out: Array<{ alias: string; key: keyof RepoDocs; path: string }> = [];
-  for (const key of Object.keys(DOC_PATHS) as Array<keyof RepoDocs>) {
+  for (const key of keys) {
     DOC_PATHS[key].forEach((path, i) => out.push({ alias: `${key}${i}`, key, path }));
   }
   return out;
 }
 
-function overviewQuery(): string {
-  const docs = docAliases()
+function docFields(keys?: readonly (keyof RepoDocs)[]): string {
+  return docAliases(keys)
     .map(
       (d) =>
         `${d.alias}: object(expression: ${JSON.stringify(`HEAD:${d.path}`)}) { ... on Blob { text byteSize isTruncated } }`,
     )
     .join("\n    ");
+}
+
+function overviewQuery(): string {
+  const docs = docFields();
   const dirs = MONOREPO_DIRS.map(
     (d) => `dir_${d}: object(expression: "HEAD:${d}") { ... on Tree { entries { name type } } }`,
   ).join("\n    ");
@@ -224,6 +248,12 @@ query($owner: String!, $name: String!) {
     forkCount
     homepageUrl
     isArchived
+    parent { nameWithOwner }
+    hasIssuesEnabled
+    hasPullRequestsEnabled
+    pullRequestCreationPolicy
+    pushedAt
+    latestRelease { tagName publishedAt }
     defaultBranchRef { name }
     primaryLanguage { name }
     repositoryTopics(first: 20) { nodes { topic { name } } }
@@ -338,9 +368,65 @@ function pickDoc(repo: Record<string, unknown>, key: keyof RepoDocs): RepoDoc | 
   return null;
 }
 
+function toRelease(r: { tagName: string; publishedAt: string | null } | null): RepoMeta["latestRelease"] {
+  return r ? { name: r.tagName, publishedAt: r.publishedAt } : null;
+}
+
+/** Marks a doc as coming from the owner's shared repo, with a path and link that say so. */
+export function asInherited(doc: RepoDoc, owner: string, branch: string): RepoDoc {
+  const from = `${owner}/.github`;
+  return {
+    ...doc,
+    path: `${from}/${doc.path}`,
+    inheritedFrom: from,
+    url: `https://github.com/${from}/blob/${branch}/${doc.path}`,
+  };
+}
+
+/** True when a GraphQL request failed only because the thing asked for doesn't exist. */
+export function isNotFoundError(e: unknown): boolean {
+  const errors = (e as { errors?: Array<{ type?: string }> } | null)?.errors;
+  return Array.isArray(errors) && errors.length > 0 && errors.every((x) => x.type === "NOT_FOUND");
+}
+
+/** The given docs from the owner's public ".github" repo; GitHub applies these when a repo lacks its own. */
+async function fetchInheritedDocs(
+  gh: Octokit,
+  owner: string,
+  repo: string,
+  keys: ReadonlyArray<(typeof INHERITED_DOC_KEYS)[number]>,
+): Promise<Partial<RepoDocs>> {
+  if (keys.length === 0 || repo.toLowerCase() === ".github") return {};
+  const query = `
+query($owner: String!) {
+  repository(owner: $owner, name: ".github", followRenames: false) {
+    isPrivate
+    defaultBranchRef { name }
+    ${docFields(keys)}
+  }
+}`;
+  let shared: Record<string, unknown>;
+  try {
+    ({ repository: shared } = await gh.graphql<{ repository: Record<string, unknown> }>(query, { owner }));
+  } catch (e) {
+    // Most owners have no ".github" repo. Anything else is a real failure: don't report "no guide" for it.
+    if (isNotFoundError(e)) return {};
+    throw e;
+  }
+  if (shared.isPrivate) return {};
+  const branch = (shared.defaultBranchRef as { name: string } | null)?.name ?? "main";
+  const out: Partial<RepoDocs> = {};
+  for (const key of keys) {
+    const doc = pickDoc(shared, key);
+    if (doc) out[key] = asInherited(doc, owner, branch);
+  }
+  return out;
+}
+
 /**
- * Fetches everything the analysis needs in three GraphQL requests:
- * repo overview + docs + folders, issue candidates, and recent merged PRs.
+ * Fetches everything the analysis needs in three or four GraphQL requests: repo overview +
+ * docs + folders, issue candidates, recent merged PRs, and the owner's shared guides when
+ * the repo has none of its own.
  */
 export async function fetchRepoSnapshot(
   gh: Octokit,
@@ -397,19 +483,28 @@ export async function fetchRepoSnapshot(
     homepageUrl: (r.homepageUrl as string | null) || null,
     primaryLanguage: (r.primaryLanguage as { name: string } | null)?.name ?? null,
     isArchived: r.isArchived as boolean,
+    forkOf: (r.parent as { nameWithOwner: string } | null)?.nameWithOwner ?? null,
+    issuesEnabled: r.hasIssuesEnabled as boolean,
+    pullRequestsEnabled: r.hasPullRequestsEnabled as boolean,
+    pullRequestPolicy: (r.pullRequestCreationPolicy as string | null) ?? undefined,
+    pushedAt: r.pushedAt as string | null,
+    latestRelease: toRelease(r.latestRelease as { tagName: string; publishedAt: string | null } | null),
   };
 
-  const docs: RepoDocs = {
+  const ownDocs: RepoDocs = {
     readme: pickDoc(r, "readme"),
     contributing: pickDoc(r, "contributing"),
     prTemplate: pickDoc(r, "prTemplate"),
     aiPolicy: pickDoc(r, "aiPolicy"),
   };
 
-  const [candidates, { mergedPrs, maintainers }] = await Promise.all([
+  const missingDocs = INHERITED_DOC_KEYS.filter((key) => !ownDocs[key]);
+  const [candidates, { mergedPrs, maintainers }, inheritedDocs] = await Promise.all([
     fetchIssueCandidates(gh, canonicalOwner, canonicalRepo, beginnerLabels, opts),
     fetchMergedPrsAndMaintainers(gh, canonicalOwner, canonicalRepo),
+    fetchInheritedDocs(gh, canonicalOwner, canonicalRepo, missingDocs),
   ]);
+  const docs: RepoDocs = { ...ownDocs, ...inheritedDocs };
 
   return {
     fetchedAt: new Date().toISOString(),
@@ -466,7 +561,7 @@ async function fetchMergedPrsAndMaintainers(
   const query = `
 query($owner: String!, $name: String!) {
   repository(owner: $owner, name: $name) {
-    pullRequests(states: MERGED, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+    pullRequests(states: MERGED, first: ${MERGED_PR_LIMIT}, orderBy: { field: UPDATED_AT, direction: DESC }) {
       nodes {
         number title createdAt mergedAt
         author { login avatarUrl }

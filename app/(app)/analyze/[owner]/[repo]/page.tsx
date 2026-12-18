@@ -8,7 +8,9 @@ import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
-import { POLICY_LABELS, type RepoRules } from "@/lib/analysis/rules";
+import type { RepoRules } from "@/lib/analysis/rules";
+import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
+import { MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
 import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
 import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
 
@@ -158,17 +160,30 @@ function costLabel(s: SynthesisResult): string {
   return `cost: $${(s.totalCostCents / 100).toFixed(4)}`;
 }
 
-function PolicyBanner({ rules }: { rules: RepoRules }) {
+function PolicyBanner({ rules, verdict, forkOf }: { rules: RepoRules; verdict: Verdict; forkOf?: string | null }) {
   const tone =
-    rules.policy === "maintainers_only"
+    !verdict.canOpenPr
       ? "border-red-900/60 bg-red-950/30"
-      : rules.policy === "open"
+      : verdict.status === "open"
         ? "border-emerald-900/50 bg-emerald-950/20"
         : "border-amber-900/50 bg-amber-950/20";
   return (
     <section className={`border rounded-xl p-5 ${tone}`}>
       <div className="text-xs font-medium text-zinc-400 mb-1">CONTRIBUTION POLICY</div>
-      <h2 className="font-semibold">{POLICY_LABELS[rules.policy]}</h2>
+      <h2 className="font-semibold">{verdict.label}</h2>
+      {verdict.detail && <p className="mt-2 text-sm text-zinc-300">{verdict.detail}</p>}
+      {forkOf && (
+        <p className="mt-2 text-sm text-zinc-300">
+          This is a fork of{" "}
+          <a href={`https://github.com/${forkOf}`} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+            {forkOf}
+          </a>
+          . Contributions usually belong in the original repo.
+        </p>
+      )}
+      {verdict.basis === "github" && rules.policyEvidence && (
+        <p className="mt-2 text-xs text-zinc-500">The written guide also says:</p>
+      )}
       {rules.policyEvidence && (
         <blockquote className="mt-2 border-l-2 border-zinc-600 pl-3 text-sm text-zinc-300 italic">
           &ldquo;{rules.policyEvidence.quote}&rdquo;{" "}
@@ -188,7 +203,7 @@ function PolicyBanner({ rules }: { rules: RepoRules }) {
       )}
       {rules.status === "no_sources" && (
         <p className="mt-2 text-sm text-zinc-400">
-          No contributing guide, PR template or AI policy was found in the repo. Ask in an issue before starting work.
+          No contributing guide, PR template or AI policy was found in the repo or its owner&rsquo;s shared files. Ask in an issue before starting work.
         </p>
       )}
       {rules.status === "failed" && (
@@ -201,11 +216,39 @@ function PolicyBanner({ rules }: { rules: RepoRules }) {
             <a key={s.path} href={s.url} target="_blank" rel="noreferrer" className="text-zinc-400 hover:text-white hover:underline">
               {s.path}
               {s.truncated ? " (only the first 50,000 characters)" : ""}
+              {s.inheritedFrom ? " (shared by all of this owner’s repos)" : ""}
             </a>
           ))}
         </div>
       )}
     </section>
+  );
+}
+
+function RepoHealth({ raw }: { raw: RepoRawData }) {
+  // Older analyses didn't store these dates.
+  if (!raw.fetchedAt) return null;
+  const now = Date.parse(raw.fetchedAt);
+  const ago = (iso: string) => formatAge(Math.max(0, Math.floor((now - Date.parse(iso)) / 86_400_000)));
+  const merges = recentMerges(raw.prs, now, MERGED_PR_LIMIT);
+  const { pushedAt, latestRelease } = raw.meta;
+  const quiet = merges.count === 0;
+  return (
+    <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-500 mt-3">
+      {pushedAt && <span>Last push: {ago(pushedAt)}</span>}
+      <span>
+        Latest release:{" "}
+        {latestRelease
+          ? `${latestRelease.name}${latestRelease.publishedAt ? `, ${ago(latestRelease.publishedAt)}` : ""}`
+          : "none on GitHub"}
+      </span>
+      <span className={quiet ? "text-amber-300" : undefined}>
+        {quiet
+          ? "No PRs by people merged in the last 30 days"
+          : `${merges.count}${merges.capped ? "+" : ""} PR${merges.count === 1 ? "" : "s"} by people merged in the last 30 days`}
+      </span>
+      <span>as of {raw.fetchedAt.slice(0, 10)}</span>
+    </div>
   );
 }
 
@@ -332,7 +375,8 @@ function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
 
 function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
   const { raw, synthesis, matched, rules, selection, failedScores, mergeTimes } = result;
-  const pickBlocked = rules?.policy === "maintainers_only";
+  const verdict = contributionVerdict(raw.meta, rules);
+  const pickBlocked = !verdict.canOpenPr;
   const myPickMatched =
     !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
   const onlyUncertain = matched.length > 0 && matched.every((m) => m.stale || m.needsDetail || m.nonTask);
@@ -341,7 +385,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
 
   return (
     <div className="space-y-6">
-      {rules && <PolicyBanner rules={rules} />}
+      {rules && <PolicyBanner rules={rules} verdict={verdict} forkOf={raw.meta.forkOf} />}
 
       <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
         <p className="text-sm text-zinc-400 mb-3">{raw.meta.description ?? "No description provided."}</p>
@@ -366,6 +410,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
           </span>
           {raw.meta.openPullRequests !== undefined && <span>· {raw.meta.openPullRequests.toLocaleString()} open PRs</span>}
         </div>
+        <RepoHealth raw={raw} />
         <div className="flex h-2 rounded-full overflow-hidden mt-4 bg-zinc-800">
           {raw.languages.slice(0, 5).map((l, i) => (
             <div
@@ -432,7 +477,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
                 <div className="p-8 text-sm text-center text-zinc-500">
                   No issues to suggest.{" "}
                   {selection
-                    ? explainEmptySelection(selection)
+                    ? explainEmptySelection(selection, raw.meta.issuesEnabled)
                     : "This older analysis only looked at issues labelled “good first issue” or “help wanted”. Re-run it."}
                 </div>
               )}

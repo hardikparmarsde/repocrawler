@@ -4,6 +4,7 @@ import { generateJson, isCostTracked, isFreeTier, llmProvider, parseJsonObject }
 import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
 import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
 import { UNTRUSTED_NOTICE } from "./untrusted";
+import { contributionVerdict } from "./verdict";
 import { validateCodebaseMap } from "./codebase-map";
 import type { CodebaseMapEntry, Conventions, IssueScore, MatchedIssue, SynthesisResult, UserProfile } from "./types";
 
@@ -99,6 +100,7 @@ export async function synthesizeAll(
   matched: MatchedIssue[],
   rules: RepoRules | null,
 ): Promise<SynthesisResult> {
+  const verdict = contributionVerdict(raw.meta, rules);
   const ranked = matched.slice(0, 8);
   // Suggest a stale, barely described or non-task issue only when there is nothing better.
   const active = ranked.filter((m) => !m.stale && !m.needsDetail && !m.nonTask);
@@ -114,7 +116,7 @@ export async function synthesizeAll(
     role: "synthesizer",
     system: `You are a senior engineer helping a specific contributor get oriented in an open-source project. Be concrete, honest about difficulty, personalize to the user's profile. ${UNTRUSTED_NOTICE}`,
     context: repoContextBlock(raw, rules),
-    prompt: `${synthesizePrompt(raw, profile, pickable)}\n\n<scored_issues>\n${scoredContext || "  (none)"}\n</scored_issues>`,
+    prompt: `${synthesizePrompt(raw, profile, pickable, verdict)}\n\n<scored_issues>\n${scoredContext || "  (none)"}\n</scored_issues>`,
     geminiSchema: SYNTHESIS_SCHEMA,
     maxTokens: 2000,
     temperature: 0.3,
@@ -127,10 +129,9 @@ export async function synthesizeAll(
     my_pick_justification?: string;
   }>(resp.text);
 
-  const pickAllowed = rules?.policy !== "maintainers_only";
   const pick = parsed.my_pick_issue_number;
   const myPick =
-    pickAllowed && pick != null && pickable.includes(pick)
+    verdict.canOpenPr && pick != null && pickable.includes(pick)
       ? { issueNumber: pick, justification: String(parsed.my_pick_justification ?? "").slice(0, 300) }
       : null;
 

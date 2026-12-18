@@ -2,6 +2,7 @@ import type { IssueLite, RepoRawData } from "@/lib/github";
 import type { UserProfile } from "./types";
 import type { RepoRules } from "./rules";
 import { projectNames } from "./skills";
+import type { Verdict } from "./verdict";
 import { asData } from "./untrusted";
 
 export function profileSummary(p: UserProfile): string {
@@ -78,12 +79,17 @@ export function synthesizePrompt(
   raw: RepoRawData,
   profile: UserProfile,
   rankedIssueNumbers: number[],
+  verdict: Verdict,
 ): string {
+  const status = verdict.canOpenPr
+    ? verdict.label
+    : `${verdict.label}. Say this first in the summary, and do not suggest opening a pull request.`;
   return `
 You are generating a personalized contributor onboarding guide for an engineer
 exploring an open-source repository.
 
 User profile: ${profileSummary(profile)}
+Contribution status: ${status}
 
 Return STRICT JSON only, matching this exact shape:
 {
