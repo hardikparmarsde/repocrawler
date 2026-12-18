@@ -1,0 +1,73 @@
+{
+  "pipeline": "current",
+  "promptVersion": "v2-2026-12-17",
+  "provider": "groq",
+  "runAt": "2026-12-18T18:54:07.793Z",
+  "snapshotsFetchedAt": {
+    "drizzle-team/drizzle-orm": "2026-12-17T17:29:20.345Z",
+    "shadcn-ui/ui": "2026-12-17T17:29:32.754Z",
+    "encode/httpx": "2026-12-17T17:30:05.477Z"
+  },
+  "repos": [
+    {
+      "repo": "drizzle-team/drizzle-orm",
+      "label": "ts-backend · drizzle-orm",
+      "scoredIssues": 15,
+      "failedIssues": 0,
+      "retrieved": [
+        6812,
+        6764,
+        6822,
+        6819,
+        6820,
+        6662,
+        6829,
+        6756,
+        6831,
+        6665
+      ],
+      "latencyMs": 240917,
+      "costCents": 0
+    },
+    {
+      "repo": "shadcn-ui/ui",
+      "label": "ts-react-mid · shadcn-ui",
+      "scoredIssues": 15,
+      "failedIssues": 0,
+      "retrieved": [
+        9185,
+        13215,
+        6933,
+        13221,
+        8942,
+        13222,
+        13219,
+        8818,
+        4587,
+        9050
+      ],
+      "latencyMs": 203661,
+      "costCents": 0
+    },
+    {
+      "repo": "encode/httpx",
+      "label": "python-mid · httpx",
+      "scoredIssues": 15,
+      "failedIssues": 0,
+      "retrieved": [
+        3352,
+        3324,
+        3704,
+        3708,
+        3781,
+        717,
+        3626,
+        3422,
+        3728,
+        3713
+      ],
+      "latencyMs": 228557,
+      "costCents": 0
+    }
+  ]
+}
