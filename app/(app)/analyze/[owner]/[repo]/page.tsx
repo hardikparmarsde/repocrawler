@@ -573,7 +573,7 @@ function SetupSteps({ raw }: { raw: RepoRawData }) {
             <div className="min-w-0">
               {step.command && <code className="mono text-xs bg-zinc-800 px-2 py-0.5 rounded">{step.command}</code>}
               {step.note && <div className="text-xs text-zinc-400 break-words mt-0.5">{step.note}</div>}
-              <a href={blobUrl(raw.meta, step.file)} target="_blank" rel="noreferrer" className="text-xs text-emerald-400 hover:underline">
+              <a href={blobUrl(raw.meta, step.file)} target="_blank" rel="noreferrer" className="block text-xs text-emerald-400 hover:underline">
                 {step.file} ↗
               </a>
             </div>
@@ -640,7 +640,7 @@ function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issue
           <span className="inline-flex items-center gap-1">
             <Users className="w-3 h-3" />
             {hasNewMaintainerData
-              ? `${raw.maintainers.length} people merged or approved PRs in the last 30 days`
+              ? `${raw.maintainers.length} ${raw.maintainers.length === 1 ? "person" : "people"} merged or approved PRs in the last 30 days`
               : `${raw.maintainers.length} recent PR authors`}
           </span>
           <span>
@@ -680,10 +680,6 @@ function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issue
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
-          {rules && <Checklist rules={rules} />}
-          <PrBots raw={raw} />
-          <SetupSteps raw={raw} />
-
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
@@ -719,6 +715,10 @@ function AnalysisDashboard({ result, issuesNow }: { result: FinalAnalysis; issue
               </div>
             )}
           </section>
+
+          {rules && <Checklist rules={rules} />}
+          <PrBots raw={raw} />
+          <SetupSteps raw={raw} />
 
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
             <h2 className="font-semibold mb-1">🗺️ Codebase Map</h2>
