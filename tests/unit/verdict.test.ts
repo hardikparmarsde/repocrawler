@@ -51,3 +51,9 @@ test("only a missing repo counts as not found, not a rate limit or access error"
   assert.equal(isNotFoundError({ errors: [{ type: "RATE_LIMITED" }] }), false);
   assert.equal(isNotFoundError(new Error("network down")), false);
 });
+
+test("a guide we failed to read is never reported as 'no restriction'", () => {
+  const v = contributionVerdict({ pullRequestPolicy: "ALL" }, { policy: "unknown", status: "failed" });
+  assert.match(v.label, /couldn't read/);
+  assert.match(contributionVerdict({ pullRequestPolicy: "ALL" }, { policy: "unknown", status: "ok" }).label, /No restriction found/);
+});

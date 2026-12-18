@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readmeContributingSection, verifyRules, type SourceText } from "../../lib/analysis/rules";
+import { quoteSupports, readmeContributingSection, verifyRules, type SourceText } from "../../lib/analysis/rules";
 import { validateCodebaseMap } from "../../lib/analysis/codebase-map";
 import { detectPackage } from "../../lib/analysis/packages";
 import { asData, safeHttpUrl } from "../../lib/analysis/untrusted";
@@ -81,4 +81,23 @@ test("package detection uses labels, title tags and paths, and refuses to guess"
   assert.equal(detectPackage({ ...base, body: "see packages/query-core/src/x.ts" }, pkgs), "query-core");
   assert.equal(detectPackage({ ...base, title: "[react-query] vs [svelte-query]" }, pkgs), null);
   assert.equal(detectPackage(base, pkgs), null);
+});
+
+test("a real quote that doesn't state the policy is rejected", () => {
+  const howTo = "Before you create a Pull Request, please check whether your commits comply with the commit conventions.";
+  assert.equal(quoteSupports("open", howTo, null), false);
+  assert.equal(quoteSupports("open", "We welcome pull requests from everyone.", null), true);
+  assert.equal(quoteSupports("open", "We do not accept pull requests from everyone.", null), false);
+  assert.equal(quoteSupports("discuss_first", "Please start with a GitHub Discussion.", null), true);
+  assert.equal(quoteSupports("assignment_required", "Please open an issue.", null), false);
+  assert.equal(quoteSupports("maintainers_only", "We don’t accept outside contributions.", null), true);
+});
+
+test("a required label is kept only when the quote names it", () => {
+  const source = { ...guide, text: "We only accept pull requests for issues labelled `help wanted`." };
+  const raw = { policy: "label_required", policy_quote: source.text, policy_source: source.path };
+  const ok = verifyRules({ ...raw, required_label: "`help wanted`" }, [source], undefined);
+  assert.deepEqual([ok.policy, ok.requiredLabel], ["label_required", "help wanted"]);
+  const wrong = verifyRules({ ...raw, required_label: "approved" }, [source], undefined);
+  assert.deepEqual([wrong.policy, wrong.requiredLabel], ["unknown", null]);
 });

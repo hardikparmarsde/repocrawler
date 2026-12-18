@@ -54,6 +54,8 @@ export interface IssueLite {
   title: string;
   body: string;
   labels: string[];
+  /** What the project says each label means, for labels that have a description. */
+  labelDescriptions?: Record<string, string>;
   commentsCount: number;
   authorLogin: string | null;
   createdAt: string;
@@ -171,11 +173,16 @@ const BEGINNER_LABEL_PATTERNS = [
   /starter/i,
   /up[\s_-]*for[\s_-]*grabs/i,
   /contributions?[\s_-]*welcome/i,
+  /prs?[\s_-]*welcome/i,
+  /ready[\s_-]*to[\s_-]*take/i,
+  /^accepted$/i,
 ];
 
 export function isBeginnerLabel(name: string): boolean {
   // "easy close" marks issues that are easy to close, not easy to work on.
   if (/\bclos(e|ed|ing)\b/i.test(name)) return false;
+  // "help wanted candidate" is not open for PRs yet.
+  if (/\bcandidate\b/i.test(name)) return false;
   return BEGINNER_LABEL_PATTERNS.some((re) => re.test(name));
 }
 
@@ -267,6 +274,8 @@ query($owner: String!, $name: String!) {
     lStarter: labels(first: 30, query: "starter") { nodes { name } }
     lGrabs: labels(first: 30, query: "grabs") { nodes { name } }
     lWelcome: labels(first: 30, query: "welcome") { nodes { name } }
+    lReady: labels(first: 30, query: "ready") { nodes { name } }
+    lAccepted: labels(first: 30, query: "accepted") { nodes { name } }
     root: object(expression: "HEAD:") { ... on Tree { entries { name type } } }
     ${dirs}
     ${docs}
@@ -277,7 +286,7 @@ query($owner: String!, $name: String!) {
 const ISSUE_FIELDS = `
   number title body url createdAt updatedAt locked
   author { login }
-  labels(first: 20) { nodes { name } }
+  labels(first: 20) { nodes { name description } }
   assignees(first: 5) { nodes { login } }
   comments(last: 5) { totalCount nodes { createdAt body author { login __typename } } }
   closedByPullRequestsReferences(first: 10, includeClosedPrs: false) {
@@ -303,7 +312,7 @@ type GqlIssue = {
   updatedAt: string;
   locked: boolean;
   author: { login: string } | null;
-  labels: { nodes: Array<{ name: string }> };
+  labels: { nodes: Array<{ name: string; description: string | null }> };
   assignees: { nodes: Array<{ login: string }> };
   comments: { totalCount: number; nodes: CommentLite[] };
   closedByPullRequestsReferences: { nodes: GqlPrRef[] };
@@ -342,6 +351,7 @@ function toIssue(i: GqlIssue, nameWithOwner: string): IssueLite {
     title: i.title,
     body: (i.body ?? "").slice(0, ISSUE_BODY_MAX_CHARS),
     labels: i.labels.nodes.map((l) => l.name),
+    labelDescriptions: Object.fromEntries(i.labels.nodes.flatMap((l) => (l.description ? [[l.name, l.description]] : []))),
     commentsCount: i.comments.totalCount,
     authorLogin: i.author?.login ?? null,
     createdAt: i.createdAt,
@@ -451,7 +461,7 @@ export async function fetchRepoSnapshot(
   }));
 
   const labelSet = new Set<string>();
-  for (const k of ["lFirst", "lHelp", "lBeginner", "lEasy", "lStarter", "lGrabs", "lWelcome"]) {
+  for (const k of ["lFirst", "lHelp", "lBeginner", "lEasy", "lStarter", "lGrabs", "lWelcome", "lReady", "lAccepted"]) {
     for (const l of (r[k] as { nodes: Array<{ name: string }> }).nodes) {
       if (isBeginnerLabel(l.name)) labelSet.add(l.name);
     }

@@ -8,6 +8,7 @@ import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
+import { isReadyToStart } from "@/lib/analysis/match";
 import type { RepoRules } from "@/lib/analysis/rules";
 import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
 import { MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
@@ -302,7 +303,7 @@ function IssueRow({ m }: { m: MatchedIssue }) {
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         {issue.source === "labelled" && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/50 text-emerald-300">labelled beginner-friendly</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-900/50 text-emerald-300">maintainers want help</span>
         )}
         {issue.source === "ai-estimated" && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-300">AI-estimated</span>
@@ -328,6 +329,11 @@ function IssueRow({ m }: { m: MatchedIssue }) {
         )}
         {m.needsDetail && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">needs more detail</span>
+        )}
+        {(m.blockedBy || m.missingLabel) && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
+            {m.blockedBy ? `not ready for a PR: “${m.blockedBy}” label` : `needs the “${m.missingLabel}” label first`}
+          </span>
         )}
         {m.nonTask && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
@@ -379,7 +385,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
   const pickBlocked = !verdict.canOpenPr;
   const myPickMatched =
     !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
-  const onlyUncertain = matched.length > 0 && matched.every((m) => m.stale || m.needsDetail || m.nonTask);
+  const onlyUncertain = matched.length > 0 && !matched.some(isReadyToStart);
   const hidden = selection && matched.length > 0 ? describeHidden(selection) : null;
   const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
 
@@ -447,13 +453,13 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability. Stale issues, ones with little detail, questions and lists of other issues
-                are always last.
+                Ranked by skill match × approachability. Stale issues, ones with little detail or not ready for a PR, questions and
+                lists of other issues are always last.
               </p>
               {hidden && <p className="text-xs text-zinc-500 mt-0.5">{hidden}</p>}
               {onlyUncertain && (
                 <p className="text-xs text-amber-300 mt-1">
-                  Every free issue here is stale, short on detail, a question or a list of other issues. Ask in the issue before you start work.
+                  No free issue here is clearly ready to start. Check the notes on each one, and ask in the issue before you start work.
                 </p>
               )}
             </div>

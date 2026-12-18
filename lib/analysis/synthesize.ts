@@ -4,6 +4,7 @@ import { generateJson, isCostTracked, isFreeTier, llmProvider, parseJsonObject }
 import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
 import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
 import { UNTRUSTED_NOTICE } from "./untrusted";
+import { isReadyToStart } from "./match";
 import { contributionVerdict } from "./verdict";
 import { validateCodebaseMap } from "./codebase-map";
 import type { CodebaseMapEntry, Conventions, IssueScore, MatchedIssue, SynthesisResult, UserProfile } from "./types";
@@ -102,8 +103,8 @@ export async function synthesizeAll(
 ): Promise<SynthesisResult> {
   const verdict = contributionVerdict(raw.meta, rules);
   const ranked = matched.slice(0, 8);
-  // Suggest a stale, barely described or non-task issue only when there is nothing better.
-  const active = ranked.filter((m) => !m.stale && !m.needsDetail && !m.nonTask);
+  // Suggest an issue that needs asking about first only when there is nothing better.
+  const active = ranked.filter(isReadyToStart);
   const pickable = (active.length > 0 ? active : ranked).map((m) => m.issue.number);
   const scoredContext = ranked
     .map(

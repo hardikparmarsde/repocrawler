@@ -1,10 +1,18 @@
 import type { IssueScore, MatchedIssue, UserProfile } from "./types";
 import type { SelectedIssue } from "./select";
 import { isStale, quietDays } from "./activity";
+import { hasLabel } from "./labels";
 import { isGeneralTopic, normalizeSkill } from "./skills";
 
 const STALE_FACTOR = 0.5;
 const PACKAGE_MISMATCH_FACTOR = 0.3;
+
+export interface RepoContext {
+  /** Normalised names of the project itself, from ownNames(). */
+  ownNames: ReadonlySet<string>;
+  /** Label an issue must have before a PR is accepted, from the repo's guide. */
+  requiredLabel?: string | null;
+}
 
 /**
  * Match scoring = (skill_match × 0.6) + (approachability × 0.4)
@@ -24,7 +32,8 @@ const PACKAGE_MISMATCH_FACTOR = 0.3;
  *     - stale: ×0.5
  *
  * Stale issues always rank below active ones, then issues with hardly any description,
- * then questions and umbrella issues, whatever their score.
+ * then issues not ready for a PR (by label), then questions and umbrella issues,
+ * whatever their score.
  *
  * Issues whose scoring failed are left out; the caller shows them separately.
  */
@@ -32,8 +41,7 @@ export function matchIssues(
   issues: SelectedIssue[],
   scores: IssueScore[],
   profile: UserProfile,
-  /** Normalised names of the project itself, from projectNames(). */
-  ownNames: ReadonlySet<string>,
+  { ownNames, requiredLabel }: RepoContext,
   now: number = Date.now(),
 ): MatchedIssue[] {
   const scoreByNumber = new Map(scores.map((s) => [s.issueNumber, s]));
@@ -77,6 +85,8 @@ export function matchIssues(
         stale,
         needsDetail: issue.needsDetail,
         nonTask: issue.nonTask,
+        blockedBy: issue.blockedBy,
+        missingLabel: requiredLabel && !hasLabel(issue, requiredLabel) ? requiredLabel : null,
         ageDays,
         packageMismatch,
       };
@@ -86,7 +96,13 @@ export function matchIssues(
     .map((m, i) => ({ ...m, rank: i + 1 }));
 }
 
+/** True when nothing suggests waiting or asking first: such issues are listed first. */
+export function isReadyToStart(m: MatchedIssue): boolean {
+  return listGroup(m) === 0;
+}
+
 function listGroup(m: MatchedIssue): number {
-  if (m.nonTask) return 3;
+  if (m.nonTask) return 4;
+  if (m.blockedBy || m.missingLabel) return 3;
   return m.needsDetail ? 2 : m.stale ? 1 : 0;
 }

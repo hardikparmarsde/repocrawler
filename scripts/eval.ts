@@ -284,7 +284,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
       });
       scoredIssues = scores.length;
       failedIssues = raw.issues.length - scores.length;
-      const matched = matchIssues(raw.issues, scores, q.profile, ownNames(raw), Date.parse(file.snapshot.fetchedAt));
+      const matched = matchIssues(raw.issues, scores, q.profile, { ownNames: ownNames(raw), requiredLabel: rules.requiredLabel }, Date.parse(file.snapshot.fetchedAt));
       retrieved = matched.slice(0, 10).map((m) => m.issue.number);
       if (raw.issues.length === 0) note = `no issues left: ${selection.checked} checked`;
     }

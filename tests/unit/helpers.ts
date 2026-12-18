@@ -26,6 +26,7 @@ export function selected(n: number, over: Partial<SelectedIssue> = {}): Selected
     thinDescription: false,
     needsDetail: false,
     nonTask: null,
+    blockedBy: null,
     packageName: null,
     packageFramework: null,
     ...over,

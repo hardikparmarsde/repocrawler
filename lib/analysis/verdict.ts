@@ -19,7 +19,7 @@ export interface Verdict {
 /** Can an outside contributor open a pull request here? */
 export function contributionVerdict(
   meta: Pick<RepoMeta, "isArchived" | "pullRequestsEnabled" | "pullRequestPolicy">,
-  rules: Pick<RepoRules, "policy"> | null | undefined,
+  rules: (Pick<RepoRules, "policy" | "requiredLabel"> & Partial<Pick<RepoRules, "status">>) | null | undefined,
 ): Verdict {
   const blocked = (status: VerdictStatus, label: string, detail: string): Verdict => ({
     status,
@@ -42,9 +42,30 @@ export function contributionVerdict(
     );
   }
   const policy = rules?.policy ?? "unknown";
+  if (rules?.status === "failed") {
+    return {
+      status: "unknown",
+      label: "We couldn't read this project's rules",
+      basis: "none",
+      canOpenPr: true,
+      detail: "Read the guide yourself before starting: it may limit who can open a pull request.",
+    };
+  }
+  if (policy === "unknown" && meta.pullRequestPolicy === "ALL") {
+    return {
+      status: "unknown",
+      label: "No restriction found, but no clear policy either",
+      basis: "none",
+      canOpenPr: true,
+      detail: "GitHub lets anyone open a pull request here, but we found no written rule on who may. Ask in the issue before starting work.",
+    };
+  }
   return {
     status: policy,
-    label: POLICY_LABELS[policy],
+    label:
+      policy === "label_required" && rules?.requiredLabel
+        ? `Only issues labelled “${rules.requiredLabel}” are open to PRs`
+        : POLICY_LABELS[policy],
     basis: policy === "unknown" ? "none" : "guide",
     canOpenPr: policy !== "maintainers_only",
     detail: null,

@@ -27,6 +27,10 @@ export interface MatchedIssue {
   stale?: boolean;
   needsDetail?: boolean;
   nonTask?: NonTaskKind | null;
+  /** Label saying the project isn't ready for a PR on this issue. */
+  blockedBy?: string | null;
+  /** Label the guide requires before a PR, when the issue doesn't have it. */
+  missingLabel?: string | null;
   /** Days since a person was last active (on older analyses, since any update). */
   ageDays?: number;
   packageMismatch?: boolean;
