@@ -72,6 +72,7 @@
         "authorLogin": "tiangolo",
         "createdAt": "2023-10-02T21:54:54Z",
         "updatedAt": "2026-06-14T12:38:54Z",
+        "lastHumanActivityAt": "2023-10-14T09:10:50Z",
         "url": "https://github.com/fastapi/fastapi/issues/10370",
         "assignees": [],
         "locked": true,
