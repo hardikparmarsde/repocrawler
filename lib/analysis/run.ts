@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { repoAnalyses, userSkills, accounts } from "@/db/schema";
 import { and, eq, inArray, lt, or, isNull, sql } from "drizzle-orm";
+import { OutOfTimeError } from "@/lib/deadline";
 import { env } from "@/lib/env";
 import { isCostTracked, isFreeTier, llmProvider } from "@/lib/llm";
 import { fetchAllRepoData } from "./fetch";
@@ -14,6 +15,13 @@ import { PROMPT_VERSION } from "./types";
 
 /** Vercel function limit used by the pages that start analyses (Hobby plan max). */
 export const ANALYSIS_MAX_DURATION_S = 300;
+/**
+ * When each step must be done, in seconds from the start. Vercel kills a run at the limit and
+ * everything is lost, so each step stops early enough for the next one and for saving the result.
+ */
+const RULES_BY_S = 80;
+const SCORES_BY_S = 215;
+const SUMMARY_BY_S = ANALYSIS_MAX_DURATION_S - 25;
 /** A run older than this can no longer be alive, so it is marked failed. */
 export const STUCK_AFTER_MS = (ANALYSIS_MAX_DURATION_S + 60) * 1000;
 
@@ -78,6 +86,9 @@ type Scored =
   | { ok: false; issue: SelectedIssue; error: string };
 
 export async function runAnalysis(analysisId: string): Promise<void> {
+  const startedAt = Date.now();
+  const deadline = (seconds: number) => startedAt + seconds * 1000;
+  const elapsed = () => `${Math.round((Date.now() - startedAt) / 1000)}s`;
   const [row] = await db.select().from(repoAnalyses).where(eq(repoAnalyses.id, analysisId)).limit(1);
   if (!row) throw new Error(`Analysis ${analysisId} not found`);
 
@@ -90,16 +101,21 @@ export async function runAnalysis(analysisId: string): Promise<void> {
     const [token, profile] = await Promise.all([loadUserGithubToken(row.userId), loadUserProfile(row.userId)]);
     const { raw, selection } = await fetchAllRepoData(row.owner, row.repo, token);
 
-    const { rules, usage: rulesUsage } = await extractRules(raw);
+    const { rules, usage: rulesUsage } = await extractRules(raw, deadline(RULES_BY_S));
 
     console.log(
-      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider("scorer")}, concurrency ${env.SCORE_CONCURRENCY})`,
+      `[runAnalysis] ${row.owner}/${row.repo}: scoring ${raw.issues.length} issues (${llmProvider("scorer")}, concurrency ${env.SCORE_CONCURRENCY}) after ${elapsed()}`,
     );
     const scored = await limitParallel(raw.issues, env.SCORE_CONCURRENCY, async (issue): Promise<Scored> => {
       try {
-        return { ok: true, issue, ...(await scoreIssue(raw, issue, rules)) };
+        return { ok: true, issue, ...(await scoreIssue(raw, issue, rules, deadline(SCORES_BY_S))) };
       } catch (e) {
-        const error = e instanceof Error ? e.message.slice(0, 200) : String(e);
+        const error =
+          e instanceof OutOfTimeError
+            ? "the analysis ran out of time"
+            : e instanceof Error
+              ? e.message.slice(0, 200)
+              : String(e);
         console.log(`[runAnalysis]   ✗ #${issue.number}: ${error}`);
         return { ok: false, issue, error };
       }
@@ -109,6 +125,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       .filter((s): s is Extract<Scored, { ok: false }> => !s.ok)
       .map(({ issue, error }) => ({ issue, error }));
 
+    console.log(`[runAnalysis] ${row.owner}/${row.repo}: ${ok.length} of ${scored.length} scored after ${elapsed()}`);
+
     const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile, {
       ownNames: ownNames(raw),
       requiredLabel: rules.requiredLabel,
@@ -116,7 +134,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
 
     let synthesis: SynthesisResult;
     try {
-      synthesis = await synthesizeAll(raw, profile, matched, rules);
+      synthesis = await synthesizeAll(raw, profile, matched, rules, deadline(SUMMARY_BY_S));
     } catch (e) {
       synthesis = {
         summary: `The AI summary could not be generated (${e instanceof Error ? e.message.slice(0, 120) : "unknown error"}). Matched issues below are still valid.`,
@@ -160,6 +178,7 @@ export async function runAnalysis(analysisId: string): Promise<void> {
         costCents: isCostTracked() ? Math.round(totalCostCents) : null,
       })
       .where(eq(repoAnalyses.id, analysisId));
+    console.log(`[runAnalysis] ${row.owner}/${row.repo}: complete after ${elapsed()}`);
   } catch (err) {
     await db
       .update(repoAnalyses)

@@ -1,6 +1,6 @@
 import { SCORE_SCHEMA, SYNTHESIS_SCHEMA, RULES_SCHEMA } from "@/lib/gemini";
 import { blobUrl, type IssueLite, type RepoRawData } from "@/lib/github";
-import { generateJson, isCostTracked, isFreeTier, llmProvider, parseJsonObject } from "@/lib/llm";
+import { generateJson, isCostTracked, isFreeTier, parseJsonObject } from "@/lib/llm";
 import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } from "./prompts";
 import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
 import { UNTRUSTED_NOTICE } from "./untrusted";
@@ -17,7 +17,7 @@ export interface LlmUsage {
 
 // ─── Contribution rules ────────────────────────────────────────────────────
 
-export async function extractRules(raw: RepoRawData): Promise<{ rules: RepoRules; usage: LlmUsage }> {
+export async function extractRules(raw: RepoRawData, deadline?: number): Promise<{ rules: RepoRules; usage: LlmUsage }> {
   const sources = ruleSources(raw.docs, (path) => blobUrl(raw.meta, path));
   const none: LlmUsage = { costCents: 0, tokensIn: 0, tokensOut: 0 };
   if (sources.length === 0) return { rules: emptyRules("no_sources", sources), usage: none };
@@ -30,6 +30,7 @@ export async function extractRules(raw: RepoRawData): Promise<{ rules: RepoRules
       geminiSchema: RULES_SCHEMA,
       maxTokens: 1500,
       temperature: 0,
+      deadline,
     });
     const rules = verifyRules(parseJsonObject<RawRules>(resp.text), sources, raw.docs);
     return { rules, usage: resp };
@@ -46,6 +47,7 @@ export async function scoreIssue(
   raw: RepoRawData,
   issue: IssueLite & { packageName?: string | null },
   rules: RepoRules | null,
+  deadline?: number,
 ): Promise<{ score: IssueScore } & LlmUsage> {
   const resp = await generateJson({
     role: "scorer",
@@ -55,6 +57,7 @@ export async function scoreIssue(
     geminiSchema: SCORE_SCHEMA,
     maxTokens: 400,
     temperature: 0.2,
+    deadline,
   });
   const parsed = parseJsonObject<{
     difficulty: number;
@@ -100,6 +103,7 @@ export async function synthesizeAll(
   profile: UserProfile,
   matched: MatchedIssue[],
   rules: RepoRules | null,
+  deadline?: number,
 ): Promise<SynthesisResult> {
   const verdict = contributionVerdict(raw.meta, rules);
   const ranked = matched.slice(0, 8);
@@ -121,6 +125,7 @@ export async function synthesizeAll(
     geminiSchema: SYNTHESIS_SCHEMA,
     maxTokens: 2000,
     temperature: 0.3,
+    deadline,
   });
   const parsed = parseJsonObject<{
     summary?: string;
@@ -144,7 +149,7 @@ export async function synthesizeAll(
     totalCostCents: resp.costCents,
     totalTokensIn: resp.tokensIn,
     totalTokensOut: resp.tokensOut,
-    provider: llmProvider("synthesizer"),
+    provider: resp.provider,
     freeTier: isFreeTier(),
     costTracked: isCostTracked(),
   };
