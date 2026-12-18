@@ -435,6 +435,11 @@ function IssueRow({ m }: { m: MatchedIssue }) {
           {age ? ` · last activity ${age}` : ""}
         </span>
       </div>
+      {issue.files && issue.files.length > 0 && (
+        <div className="text-xs text-zinc-500 mt-2 break-words">
+          Files named in the issue: <span className="mono text-zinc-400">{issue.files.join(", ")}</span>
+        </div>
+      )}
     </a>
   );
 }

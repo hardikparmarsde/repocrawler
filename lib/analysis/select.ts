@@ -17,6 +17,8 @@ export interface SelectedIssue extends IssueLite {
   nonTask: NonTaskKind | null;
   /** Label saying the project isn't ready for a PR ("needs-design"): kept, but listed late. */
   blockedBy: string | null;
+  /** Files the issue names that exist in the repo; missing when we couldn't check. */
+  files?: string[];
   packageName: string | null;
   packageFramework: string | null;
 }

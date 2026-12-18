@@ -700,6 +700,21 @@ query($owner: String!, $name: String!) {
   };
 }
 
+/** The paths that are real files on the default branch. */
+export async function existingFiles(gh: Octokit, owner: string, repo: string, paths: string[]): Promise<Set<string>> {
+  if (paths.length === 0) return new Set();
+  const { repository } = await gh.graphql<{ repository: Record<string, { __typename: string } | null> }>(
+    `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ${paths.map((p, i) => `f${i}: object(expression: ${JSON.stringify(`HEAD:${p}`)}) { __typename }`).join("\n    ")}
+  }
+}`,
+    { owner, name: repo },
+  );
+  return new Set(paths.filter((_, i) => repository[`f${i}`]?.__typename === "Blob"));
+}
+
 /** How the given issues look on GitHub right now. */
 export async function fetchIssuesNow(
   gh: Octokit,

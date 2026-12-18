@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { userContributions } from "@/db/schema";
@@ -5,6 +6,19 @@ import { eq, desc } from "drizzle-orm";
 import { GitPullRequest } from "lucide-react";
 import { SyncButton } from "@/components/sync-button";
 import { TrackPrForm } from "@/components/track-pr-form";
+import { loadUserGithubToken } from "@/lib/analysis/run";
+import { fetchPrTurn } from "@/lib/contributions";
+
+/** Asks GitHub whose move it is. Shows nothing when GitHub doesn't answer. */
+async function TurnNote({ owner, repo, number, token }: { owner: string; repo: string; number: number; token?: string }) {
+  const turn = await fetchPrTurn(owner, repo, number, token);
+  if (!turn) return null;
+  return (
+    <div className={`text-xs mt-1 ${turn.who === "you" ? "text-amber-300" : "text-zinc-500"}`}>
+      {turn.text} · since {new Date(turn.since).toLocaleDateString()}
+    </div>
+  );
+}
 
 export default async function ContributionsPage() {
   const session = await auth();
@@ -16,6 +30,7 @@ export default async function ContributionsPage() {
     .where(eq(userContributions.userId, userId))
     .orderBy(desc(userContributions.openedAt));
 
+  const token = contribs.length > 0 ? await loadUserGithubToken(userId) : undefined;
   const openCount = contribs.filter((c) => c.status === "open" || c.status === "draft").length;
 
   return (
@@ -67,6 +82,11 @@ export default async function ContributionsPage() {
                   <div className="text-xs text-zinc-500 font-mono mt-0.5">
                     {c.owner}/{c.repo} #{c.prNumber}
                   </div>
+                  {(c.status === "open" || c.status === "draft") && (
+                    <Suspense fallback={<div className="text-xs mt-1 text-zinc-600">Checking GitHub…</div>}>
+                      <TurnNote owner={c.owner} repo={c.repo} number={c.prNumber} token={token} />
+                    </Suspense>
+                  )}
                 </div>
                 <div className="text-xs text-zinc-600 shrink-0">
                   {c.status === "merged" && c.mergedAt
