@@ -1,4 +1,6 @@
 import type { Octokit } from "octokit";
+import type { OutsiderPr, OutsiderStats } from "@/lib/analysis/outsiders";
+import type { PrBot } from "@/lib/analysis/pr-bots";
 
 // octokit is ESM-only; a dynamic import also works when scripts/tests load this file as CommonJS (tsx).
 export async function githubClient(token?: string): Promise<Octokit> {
@@ -40,6 +42,7 @@ export interface RepoMeta {
   /** GitHub's "who can open PRs" setting: ALL or COLLABORATORS_ONLY. */
   pullRequestPolicy?: string;
   pushedAt?: string | null;
+  license?: string | null;
   latestRelease?: { name: string; publishedAt: string | null } | null;
 }
 
@@ -121,6 +124,10 @@ export interface RepoRawData {
   directoryTree: DirectoryEntry[];
   maintainers: Maintainer[];
   docs?: RepoDocs;
+  /** Workflows that close PRs by themselves; null when we couldn't check. */
+  prBots?: PrBot[] | null;
+  /** How outsiders' PRs fared recently; null when we couldn't check. */
+  outsiders?: OutsiderStats | null;
   /** When GitHub was read; missing on older analyses. */
   fetchedAt?: string;
 }
@@ -260,6 +267,7 @@ query($owner: String!, $name: String!) {
     hasPullRequestsEnabled
     pullRequestCreationPolicy
     pushedAt
+    licenseInfo { spdxId name }
     latestRelease { tagName publishedAt }
     defaultBranchRef { name }
     primaryLanguage { name }
@@ -382,6 +390,12 @@ function toRelease(r: { tagName: string; publishedAt: string | null } | null): R
   return r ? { name: r.tagName, publishedAt: r.publishedAt } : null;
 }
 
+function licenseName(l: { spdxId: string | null; name: string } | null): string | null {
+  if (!l) return null;
+  // GitHub says NOASSERTION when it found a licence file it doesn't recognise.
+  return l.spdxId && l.spdxId !== "NOASSERTION" ? l.spdxId : "custom licence";
+}
+
 /** Marks a doc as coming from the owner's shared repo, with a path and link that say so. */
 export function asInherited(doc: RepoDoc, owner: string, branch: string): RepoDoc {
   const from = `${owner}/.github`;
@@ -498,6 +512,7 @@ export async function fetchRepoSnapshot(
     pullRequestsEnabled: r.hasPullRequestsEnabled as boolean,
     pullRequestPolicy: (r.pullRequestCreationPolicy as string | null) ?? undefined,
     pushedAt: r.pushedAt as string | null,
+    license: licenseName(r.licenseInfo as { spdxId: string | null; name: string } | null),
     latestRelease: toRelease(r.latestRelease as { tagName: string; publishedAt: string | null } | null),
   };
 
@@ -629,6 +644,79 @@ query($owner: String!, $name: String!) {
     .slice(0, 10);
 
   return { mergedPrs, maintainers };
+}
+
+/** Every workflow file in the repo. */
+export async function fetchWorkflows(gh: Octokit, owner: string, repo: string): Promise<Array<{ name: string; text: string }>> {
+  const { repository } = await gh.graphql<{
+    repository: { workflows: { entries?: Array<{ name: string; object: { text?: string | null } | null }> } | null };
+  }>(
+    `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    workflows: object(expression: "HEAD:.github/workflows") {
+      ... on Tree { entries { name object { ... on Blob { text } } } }
+    }
+  }
+}`,
+    { owner, name: repo },
+  );
+  return (repository.workflows?.entries ?? []).flatMap((e) =>
+    /\.ya?ml$/i.test(e.name) && e.object?.text ? [{ name: e.name, text: e.object.text }] : [],
+  );
+}
+
+type GqlPerson = { login: string; __typename: string } | null;
+
+const INSIDERS = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+/** The outsiders' PRs among the 100 most recently updated merged or closed ones, without bots. */
+export async function fetchOutsiderPrs(gh: Octokit, owner: string, repo: string): Promise<OutsiderPr[]> {
+  const { repository } = await gh.graphql<{
+    repository: {
+      pullRequests: {
+        nodes: Array<{
+          createdAt: string;
+          closedAt: string;
+          mergedAt: string | null;
+          authorAssociation: string;
+          author: GqlPerson;
+          comments: { nodes: Array<{ createdAt: string; author: GqlPerson }> };
+          reviews: { nodes: Array<{ submittedAt: string | null; author: GqlPerson }> };
+        }>;
+      };
+    };
+  }>(
+    `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(states: [MERGED, CLOSED], first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+      nodes {
+        createdAt closedAt mergedAt authorAssociation
+        author { login __typename }
+        comments(first: 10) { nodes { createdAt author { login __typename } } }
+        reviews(first: 10) { nodes { submittedAt author { login __typename } } }
+      }
+    }
+  }
+}`,
+    { owner, name: repo },
+  );
+  const isBot = (p: GqlPerson) => p?.__typename === "Bot" || isBotLogin(p?.login);
+  return repository.pullRequests.nodes
+    .filter((p) => !INSIDERS.has(p.authorAssociation) && !isBot(p.author))
+    .map((p) => {
+      const replies = [
+        ...p.comments.nodes.map((c) => ({ at: c.createdAt, by: c.author })),
+        ...p.reviews.nodes.map((r) => ({ at: r.submittedAt, by: r.author })),
+      ].flatMap((r) => (r.at && !isBot(r.by) && r.by?.login !== p.author?.login ? [r.at] : []));
+      return {
+        createdAt: p.createdAt,
+        closedAt: p.closedAt,
+        mergedAt: p.mergedAt,
+        firstReplyAt: replies.sort((x, y) => Date.parse(x) - Date.parse(y))[0] ?? null,
+      };
+    });
 }
 
 /** Canonical owner/name casing as GitHub stores it, or null if the repo is not visible. */

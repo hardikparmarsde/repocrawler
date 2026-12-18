@@ -11,7 +11,8 @@ import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib
 import { isReadyToStart } from "@/lib/analysis/match";
 import type { RepoRules } from "@/lib/analysis/rules";
 import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
-import { MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
+import { blobUrl, MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
+import { OUTSIDER_WINDOW_DAYS, type OutsiderStats } from "@/lib/analysis/outsiders";
 import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
 import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
 
@@ -248,6 +249,9 @@ function RepoHealth({ raw }: { raw: RepoRawData }) {
           ? "No PRs by people merged in the last 30 days"
           : `${merges.count}${merges.capped ? "+" : ""} PR${merges.count === 1 ? "" : "s"} by people merged in the last 30 days`}
       </span>
+      {raw.meta.license !== undefined && (
+        <span className={raw.meta.license ? undefined : "text-amber-300"}>Licence: {raw.meta.license ?? "none found"}</span>
+      )}
       <span>as of {raw.fetchedAt.slice(0, 10)}</span>
     </div>
   );
@@ -275,6 +279,71 @@ function Checklist({ rules }: { rules: RepoRules }) {
           </li>
         ))}
       </ul>
+    </section>
+  );
+}
+
+function PrBots({ raw }: { raw: RepoRawData }) {
+  if (raw.prBots === undefined || raw.prBots?.length === 0) return null;
+  return (
+    <section className="bg-zinc-900 border border-amber-900/50 rounded-xl p-5">
+      <h2 className="font-semibold mb-1">🤖 Bots that may close your PR</h2>
+      {raw.prBots === null ? (
+        <p className="text-xs text-zinc-500">We couldn&rsquo;t read this repo&rsquo;s workflows this time.</p>
+      ) : (
+        <>
+          <p className="text-xs text-zinc-500 mb-3">
+            Found in the repo&rsquo;s workflow files, in their own words. Open the file to see the exact rule.
+          </p>
+          <ul className="space-y-2 text-sm">
+            {raw.prBots.map((b, i) => (
+              <li key={i}>
+                <div className="text-zinc-200">{b.detail ?? b.title}</div>
+                <a
+                  href={blobUrl(raw.meta, `.github/workflows/${encodeURIComponent(b.file)}`)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-xs text-emerald-400 hover:underline"
+                >
+                  {b.file} ↗
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
+
+function OutsiderScorecard({ stats }: { stats: OutsiderStats | null }) {
+  const enough = stats !== null && stats.total >= MIN_PRS_FOR_MEDIAN;
+  return (
+    <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+      <h2 className="font-semibold mb-1">📬 PRs from outsiders</h2>
+      {stats === null && <p className="text-xs text-zinc-500">We couldn&rsquo;t load these PRs this time.</p>}
+      {stats && !enough && (
+        <p className="text-xs text-zinc-500">
+          Not enough data: {stats.total} outsider PR{stats.total === 1 ? "" : "s"} finished in the last {OUTSIDER_WINDOW_DAYS} days.
+        </p>
+      )}
+      {stats && enough && (
+        <>
+          <p className="text-sm text-zinc-200">
+            {stats.merged} of {stats.total} merged
+          </p>
+          <div className="text-xs text-zinc-400 mt-2 space-y-0.5">
+            <div>Median time to merge: {formatDuration(stats.medianMergeHours)}</div>
+            <div>
+              Median time to first human response: {formatDuration(stats.medianReplyHours)} ({stats.answered} of {stats.total} got one)
+            </div>
+          </div>
+          <p className="text-xs text-zinc-500 mt-2">
+            PRs merged or closed {stats.from?.slice(0, 10)} to {stats.to?.slice(0, 10)}, without bots or project members. Some
+            projects merge by hand, which GitHub shows as closed.
+          </p>
+        </>
+      )}
     </section>
   );
 }
@@ -448,6 +517,7 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-6">
           {rules && <Checklist rules={rules} />}
+          <PrBots raw={raw} />
 
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
             <div className="px-5 py-3 border-b border-zinc-800">
@@ -570,6 +640,8 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
               </div>
             </section>
           )}
+
+          {raw.outsiders !== undefined && <OutsiderScorecard stats={raw.outsiders} />}
 
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
             <h2 className="font-semibold mb-1">👥 Active Maintainers</h2>

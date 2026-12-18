@@ -1,5 +1,7 @@
-import { githubClient, fetchRepoSnapshot, type RepoRawData, type RepoSnapshot } from "@/lib/github";
+import { githubClient, fetchOutsiderPrs, fetchRepoSnapshot, fetchWorkflows, type RepoRawData, type RepoSnapshot } from "@/lib/github";
+import { outsiderStats } from "./outsiders";
 import { monorepoPackages } from "./packages";
+import { detectPrBots } from "./pr-bots";
 import { ISSUE_CAP, selectIssues, type SelectedIssue, type SelectionReport } from "./select";
 
 export interface PreparedRepo {
@@ -35,6 +37,20 @@ export function prepareRepo(snapshot: RepoSnapshot): PreparedRepo {
 }
 
 export async function fetchAllRepoData(owner: string, repo: string, userToken?: string): Promise<PreparedRepo> {
-  const snapshot = await fetchRepoSnapshot(await githubClient(userToken), owner, repo);
-  return prepareRepo(snapshot);
+  const gh = await githubClient(userToken);
+  // These two are extras: the analysis still works without them, and the page says they're missing.
+  const optional = <T>(what: string, data: Promise<T>): Promise<T | null> =>
+    data.catch((e) => {
+      console.log(`[fetchAllRepoData] ${owner}/${repo}: no ${what}: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+      return null;
+    });
+  const [snapshot, workflows, outsiderPrs] = await Promise.all([
+    fetchRepoSnapshot(gh, owner, repo),
+    optional("workflows", fetchWorkflows(gh, owner, repo)),
+    optional("outsider PRs", fetchOutsiderPrs(gh, owner, repo)),
+  ]);
+  const prepared = prepareRepo(snapshot);
+  prepared.raw.prBots = workflows && detectPrBots(workflows);
+  prepared.raw.outsiders = outsiderPrs && outsiderStats(outsiderPrs, Date.parse(snapshot.fetchedAt));
+  return prepared;
 }
