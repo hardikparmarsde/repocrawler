@@ -86,7 +86,7 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | Variable | Default | Meaning |
 |---|---|---|
 | `DAILY_ANALYSIS_LIMIT` | unset (no limit) | Analyses (re-runs included) per user per 24h |
-| `GROQ_API_KEY` | — | When set, Groq scores the issues; Gemini or Claude still does the rules and the summary |
+| `GROQ_API_KEY` | — | When set, Groq scores the issues; Gemini or Claude still does the rules and the summary, and Groq steps in when Gemini is slow or fails |
 | `GROQ_TIER` | `free` | Set to `paid` on a billed Groq plan |
 | `GROQ_RPM`, `GROQ_TPM` | `10`, `8000` free / none paid | Groq requests and tokens per minute; `0` disables throttling |
 | `GEMINI_TIER` | `free` | Set to `paid` when your Gemini key is billed |

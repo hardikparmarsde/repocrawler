@@ -1,4 +1,5 @@
 import { env } from "@/lib/env";
+import { sleepUntilDeadline, withTimeout } from "@/lib/deadline";
 import { MAX_RETRY_WAIT_S, QuotaExhaustedError, TokenWindow } from "@/lib/quota";
 
 // Model IDs and free limits: https://console.groq.com/docs/models and /docs/rate-limits
@@ -10,8 +11,6 @@ const URL = "https://api.groq.com/openai/v1/chat/completions";
 const ATTEMPTS = 5;
 /** Room for the model's reasoning, which counts as output. */
 const REASONING_TOKENS = 1_000;
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Requests per minute; 0 = no throttle. */
 export function groqRpm(): number {
@@ -51,7 +50,7 @@ let nextSlotAt = 0;
 let queue: Promise<unknown> = Promise.resolve();
 
 /** Waits for a free request slot, one caller at a time, and reserves the estimated tokens. */
-function reserve(estimate: number): Promise<(actual: number) => void> {
+function reserve(estimate: number, deadline: number): Promise<(actual: number) => void> {
   const turn = queue.then(async () => {
     const tpm = groqTpm();
     const rpm = groqRpm();
@@ -63,7 +62,7 @@ function reserve(estimate: number): Promise<(actual: number) => void> {
       const now = Date.now();
       const wait = Math.max(nextSlotAt - now, tokens.waitMs(estimate, now));
       if (wait <= 0) break;
-      await sleep(wait);
+      await sleepUntilDeadline(wait, deadline, "Groq");
     }
     const now = Date.now();
     nextSlotAt = rpm > 0 ? now + 60_000 / rpm : now;
@@ -85,7 +84,10 @@ export async function groqJson(opts: {
   schema: unknown;
   maxTokens: number;
   temperature: number;
+  /** Epoch ms after which waiting is pointless. */
+  deadline?: number;
 }): Promise<GroqResult> {
+  const deadline = opts.deadline ?? Infinity;
   if (!env.GROQ_API_KEY) throw new Error("GROQ_API_KEY not set.");
   const body = JSON.stringify({
     model: GROQ_MODEL,
@@ -104,12 +106,15 @@ export async function groqJson(opts: {
   const estimate = Math.ceil((opts.system.length + opts.user.length) / 4) + opts.maxTokens;
 
   for (let attempt = 1; ; attempt++) {
-    const settle = await reserve(estimate);
-    const res = await fetch(URL, {
-      method: "POST",
-      headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
-      body,
-    });
+    const settle = await reserve(estimate, deadline);
+    const send = (signal?: AbortSignal) =>
+      fetch(URL, {
+        method: "POST",
+        headers: { authorization: `Bearer ${env.GROQ_API_KEY}`, "content-type": "application/json" },
+        body,
+        signal,
+      });
+    const res = await (deadline === Infinity ? send() : withTimeout(deadline - Date.now(), "Groq", send));
     if (res.ok) {
       const data = (await res.json()) as {
         choices: Array<{ message: { content: string | null } }>;
@@ -130,6 +135,6 @@ export async function groqJson(opts: {
     if (!retryable || attempt >= ATTEMPTS) throw new Error(`Groq ${res.status}: ${message}`);
     const waitS = hinted > 0 ? hinted + 1 : 2 ** attempt;
     console.log(`[groq] attempt ${attempt}/${ATTEMPTS} failed (${res.status}), waiting ${waitS}s...`);
-    await sleep(waitS * 1000);
+    await sleepUntilDeadline(waitS * 1000, deadline, "Groq");
   }
 }

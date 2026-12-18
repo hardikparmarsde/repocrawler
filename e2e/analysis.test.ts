@@ -105,6 +105,8 @@ test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
   if (await empty.isVisible()) {
     await expect(page.getByText(/issues? checked/)).toBeVisible();
   } else {
+    const more = page.getByText(/^Show \d+ more$/);
+    if (await more.isVisible()) await more.click();
     const count = await rows.count();
     for (let i = 0; i < count; i++) {
       const row = rows.nth(i);

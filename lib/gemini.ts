@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { env } from "@/lib/env";
+import { OutOfTimeError, sleepUntilDeadline, withTimeout } from "@/lib/deadline";
 import { MAX_RETRY_WAIT_S, QuotaExhaustedError } from "@/lib/quota";
 
 let _client: GoogleGenAI | null = null;
@@ -24,16 +25,20 @@ export const GEMINI_MODELS = {
 // Retry wrapper for Gemini calls. Handles transient 429/503 by waiting
 // with exponential backoff. Final attempt lets the error through.
 // For 429 RESOURCE_EXHAUSTED we parse Google's retryDelay hint when present.
+// With a deadline (epoch ms), a call that hangs is cut off there.
 export async function geminiRetry<T>(
-  fn: () => Promise<T>,
+  fn: (signal?: AbortSignal) => Promise<T>,
+  deadline = Infinity,
   attempts = 4,
   baseDelayMs = 2_000,
 ): Promise<T> {
   let lastErr: unknown;
   for (let i = 0; i < attempts; i++) {
     try {
-      return await fn();
+      if (deadline === Infinity) return await fn();
+      return await withTimeout(deadline - Date.now(), "Gemini", fn);
     } catch (err) {
+      if (err instanceof OutOfTimeError) throw err;
       lastErr = err;
       const msg = err instanceof Error ? err.message : String(err);
       const isRateLimit =
@@ -57,7 +62,7 @@ export async function geminiRetry<T>(
       console.log(
         `[geminiRetry] attempt ${i + 1}/${attempts} failed (${isRateLimit ? "429" : "503"}), waiting ${(delay / 1000).toFixed(1)}s...`,
       );
-      await new Promise((r) => setTimeout(r, delay));
+      await sleepUntilDeadline(delay, deadline, "Gemini");
     }
   }
   throw lastErr;

@@ -57,7 +57,12 @@ export interface LlmJsonResult {
   tokensOut: number;
   /** Fractional cents. */
   costCents: number;
+  /** Who answered: Groq steps in when Gemini fails. */
+  provider: LlmProvider;
 }
+
+/** Part of the remaining time Gemini may use before Groq takes over. */
+const GEMINI_TIME_SHARE = 0.6;
 
 let nextSlotAt = 0;
 
@@ -72,7 +77,7 @@ async function throttleGemini(): Promise<void> {
   if (slot > now) await new Promise((r) => setTimeout(r, slot - now));
 }
 
-export async function generateJson(opts: {
+interface GenerateOptions {
   role: LlmRole;
   system: string;
   /** Large shared context; cached on Anthropic. */
@@ -81,9 +86,27 @@ export async function generateJson(opts: {
   geminiSchema: Schema;
   maxTokens: number;
   temperature: number;
-}): Promise<LlmJsonResult> {
-  const provider = llmProvider(opts.role);
+  /** Epoch ms by which an answer is needed. Without it, calls wait as long as they need. */
+  deadline?: number;
+}
 
+/**
+ * With a deadline, a slow, busy or used-up Gemini is replaced by Groq when its key is set.
+ * Without one (evals), nothing is replaced, so results always come from the provider asked for.
+ */
+export async function generateJson(opts: GenerateOptions): Promise<LlmJsonResult> {
+  const provider = llmProvider(opts.role);
+  if (provider !== "gemini" || opts.deadline === undefined || !env.GROQ_API_KEY) return callProvider(provider, opts);
+  const now = Date.now();
+  try {
+    return await callProvider("gemini", { ...opts, deadline: now + (opts.deadline - now) * GEMINI_TIME_SHARE });
+  } catch (e) {
+    console.log(`[llm] Gemini failed, trying Groq: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
+    return callProvider("groq", opts);
+  }
+}
+
+async function callProvider(provider: LlmProvider, opts: GenerateOptions): Promise<LlmJsonResult> {
   if (provider === "groq") {
     const r = await groqJson({
       system: `${opts.system} Always return strict JSON.`,
@@ -91,14 +114,15 @@ export async function generateJson(opts: {
       schema: opts.geminiSchema,
       maxTokens: opts.maxTokens,
       temperature: opts.temperature,
+      deadline: opts.deadline,
     });
     const dollars = isFree("groq") ? 0 : (r.tokensIn * GROQ_PRICES.input + r.tokensOut * GROQ_PRICES.output) / 1_000_000;
-    return { ...r, costCents: dollars * 100 };
+    return { ...r, costCents: dollars * 100, provider };
   }
 
   if (provider === "gemini") {
     await throttleGemini();
-    const resp = await geminiRetry(() =>
+    const resp = await geminiRetry((abortSignal) =>
       gemini().models.generateContent({
         model: GEMINI_MODELS[opts.role],
         contents: `${opts.context}\n\n${opts.prompt}`,
@@ -107,8 +131,10 @@ export async function generateJson(opts: {
           responseMimeType: "application/json",
           responseSchema: opts.geminiSchema,
           temperature: opts.temperature,
+          abortSignal,
         },
       }),
+      opts.deadline,
     );
     const usage = resp.usageMetadata;
     const tokensIn = usage?.promptTokenCount ?? 0;
@@ -120,6 +146,7 @@ export async function generateJson(opts: {
       tokensIn,
       tokensOut,
       costCents: prices ? ((tokensIn * prices.input + tokensOut * prices.output) / 1_000_000) * 100 : 0,
+      provider,
     };
   }
 
@@ -140,6 +167,7 @@ export async function generateJson(opts: {
     tokensIn: resp.usage.input_tokens,
     tokensOut: resp.usage.output_tokens,
     costCents: estimateCostCents(model, resp.usage),
+    provider,
   };
 }
 
