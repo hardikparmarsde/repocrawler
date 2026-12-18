@@ -1,12 +1,18 @@
 import type { IssueLite, RepoRawData } from "@/lib/github";
 import type { UserProfile } from "./types";
 import type { RepoRules } from "./rules";
+import { projectNames } from "./skills";
 import { asData } from "./untrusted";
 
 export function profileSummary(p: UserProfile): string {
   const langs = p.skills.filter((s) => s.isLanguage).map((s) => `${s.skill} (lv${s.level})`);
   const fw = p.skills.filter((s) => !s.isLanguage).map((s) => `${s.skill} (lv${s.level})`);
   return `Languages: ${langs.join(", ") || "none specified"}. Frameworks: ${fw.join(", ") || "none specified"}.`;
+}
+
+/** The project's own names, so that they don't count as skills the user lacks. */
+export function ownNames(raw: RepoRawData): Set<string> {
+  return projectNames(raw.meta, knownFolders(raw), raw.languages.map((l) => l.name));
 }
 
 /** Folder paths that exist in the repo: top-level dirs plus one level inside packages/ and apps/. */
