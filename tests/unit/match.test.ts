@@ -40,6 +40,19 @@ test("issues with no activity for 12 months rank below fresh ones", () => {
   assert.ok(out[1].ageDays! > 365 * 5);
 });
 
+test("stale and near-empty issues rank last whatever their score", () => {
+  const hardActive = selected(1);
+  const easyStale = selected(2, { labels: ["stale?"] });
+  const easyEmpty = selected(3, { needsDetail: true });
+  const out = matchIssues(
+    [easyEmpty, easyStale, hardActive],
+    [score(1, { difficulty: 5, skillTags: ["Rust"] }), score(2, { difficulty: 1 }), score(3, { difficulty: 1 })],
+    profile,
+    NOW,
+  );
+  assert.deepEqual(out.map((m) => [m.issue.number, m.rank]), [[1, 1], [2, 2], [3, 3]]);
+});
+
 test("a package for a framework the user doesn't know scores low", () => {
   const react = selected(1, { packageName: "react-query", packageFramework: "React" });
   const svelte = selected(2, { packageName: "svelte-query", packageFramework: "Svelte" });

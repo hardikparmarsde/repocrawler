@@ -24,6 +24,8 @@ export interface MatchedIssue {
   matchScore: number; // 0..1
   rank: number;
   stale?: boolean;
+  needsDetail?: boolean;
+  /** Days since a person was last active (on older analyses, since any update). */
   ageDays?: number;
   packageMismatch?: boolean;
 }

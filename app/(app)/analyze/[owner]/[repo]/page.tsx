@@ -6,7 +6,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { geminiRpm, llmProvider } from "@/lib/llm";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
-import { explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
+import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
 import { POLICY_LABELS, type RepoRules } from "@/lib/analysis/rules";
 import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
 import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
@@ -278,7 +278,12 @@ function IssueRow({ m }: { m: MatchedIssue }) {
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">short description</span>
         )}
         {m.stale && (
-          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">no activity for 12+ months</span>
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
+            {m.ageDays !== undefined && m.ageDays < 365 ? "marked stale" : "quiet for over a year"}: ask if it&rsquo;s still wanted before you start
+          </span>
+        )}
+        {m.needsDetail && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">needs more detail</span>
         )}
         {m.score.skillTags.slice(0, 4).map((t) => (
           <span key={t} className="text-[10px] px-1.5 py-0.5 rounded bg-violet-900/50 text-violet-300">
@@ -287,7 +292,7 @@ function IssueRow({ m }: { m: MatchedIssue }) {
         ))}
         <span className="text-xs text-zinc-500 ml-auto">
           match {Math.round(m.matchScore * 100)}% · 💬 {issue.commentsCount}
-          {age ? ` · updated ${age}` : ""}
+          {age ? ` · last activity ${age}` : ""}
         </span>
       </div>
     </a>
@@ -324,6 +329,8 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
   const pickBlocked = rules?.policy === "maintainers_only";
   const myPickMatched =
     !pickBlocked && synthesis.myPick && matched.find((m) => m.issue.number === synthesis.myPick!.issueNumber);
+  const onlyUncertain = matched.length > 0 && matched.every((m) => m.stale || m.needsDetail);
+  const hidden = selection && matched.length > 0 ? describeHidden(selection) : null;
   const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
 
   return (
@@ -389,14 +396,31 @@ function AnalysisDashboard({ result }: { result: FinalAnalysis }) {
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability. Issues that are assigned, locked or already have an open PR are left
-                out.
+                Ranked by skill match × approachability. Stale issues and ones with little detail are always last.
               </p>
+              {hidden && <p className="text-xs text-zinc-500 mt-0.5">{hidden}</p>}
+              {onlyUncertain && (
+                <p className="text-xs text-amber-300 mt-1">
+                  Every free issue here is stale or short on detail. Ask in the issue before you start work.
+                </p>
+              )}
             </div>
             <div className="divide-y divide-zinc-800">
               {matched.slice(0, 8).map((m) => (
                 <IssueRow key={m.issue.number} m={m} />
               ))}
+              {matched.length > 8 && (
+                <details>
+                  <summary className="px-5 py-3 text-xs text-zinc-400 hover:text-white cursor-pointer">
+                    Show {matched.length - 8} more
+                  </summary>
+                  <div className="divide-y divide-zinc-800 border-t border-zinc-800">
+                    {matched.slice(8).map((m) => (
+                      <IssueRow key={m.issue.number} m={m} />
+                    ))}
+                  </div>
+                </details>
+              )}
               {matched.length === 0 && (
                 <div className="p-8 text-sm text-center text-zinc-500">
                   No issues to suggest.{" "}

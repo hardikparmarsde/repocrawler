@@ -8,10 +8,10 @@
 
 **What an analysis does:**
 1. Reads the repo through three GitHub GraphQL requests: README, contributing guide (root, `.github/` or `docs/`), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues and the last 100 merged PRs.
-2. Picks up to 15 issues: beginner-labelled ones first, then recently updated ones. Skips issues that are locked, assigned, already linked to an open PR, or have no usable description.
+2. Picks up to 15 open issues: active ones first (beginner-labelled, then most recently active), then stale ones, then ones with hardly any description. Hides only issues that are locked, assigned or linked to an open PR, and says how many.
 3. Extracts the contribution policy and a "before you open a PR" checklist from the full guides with an LLM. Every quote is checked against the source text; unverifiable claims are dropped.
 4. Scores each issue's difficulty and skills with Gemini (free tier) or Claude, in parallel within `GEMINI_RPM`.
-5. Ranks issues for your skills (skill aliases, age penalty after 12 months, monorepo package/framework check) and writes a summary.
+5. Ranks issues for your skills (skill aliases, stale issues always last, monorepo package/framework check) and writes a summary.
 
 Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
 
@@ -76,7 +76,7 @@ Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → don
 | `npm run test:e2e` | Playwright smoke tests |
 | `npm run eval:snapshot` | Freeze open issues + repo data for the 10 gold repos (needs `GITHUB_TOKEN`) |
 | `npm run eval:worksheet` | Write `eval/WORKSHEET.md` for hand-picking expected issues |
-| `npm run eval:run -- --pipeline legacy\|current` | Score the snapshots with the old or current pipeline |
+| `npm run eval:run -- --pipeline legacy\|current` | Score the snapshots with the old or current pipeline (`--picked`: only repos with picks; stops when the daily quota runs out and reuses finished scores next time) |
 | `npm run eval:report` | Before/after P@3 and R@10 → `docs/EVAL_REPORT.md` |
 
 ### Optional env vars

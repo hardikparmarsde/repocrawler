@@ -1,9 +1,8 @@
 import type { IssueScore, MatchedIssue, UserProfile } from "./types";
 import type { SelectedIssue } from "./select";
+import { isStale, quietDays } from "./activity";
 import { normalizeSkill } from "./skills";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
-export const STALE_AFTER_DAYS = 365;
 const STALE_FACTOR = 0.5;
 const PACKAGE_MISMATCH_FACTOR = 0.3;
 
@@ -20,7 +19,10 @@ const PACKAGE_MISMATCH_FACTOR = 0.3;
  *     - diffFactor = (6 - difficulty) / 5
  *     - commentPenalty up to -30% at 20+ comments
  *     - ≤2h estimate: +10%
- *     - no activity for 12+ months: ×0.5
+ *     - stale: ×0.5
+ *
+ * Stale issues always rank below active ones, and issues with hardly any description
+ * below those, whatever their score.
  *
  * Issues whose scoring failed are left out; the caller shows them separately.
  */
@@ -52,8 +54,8 @@ export function matchIssues(
         !!issue.packageFramework && !userSkills.has(normalizeSkill(issue.packageFramework));
       if (packageMismatch) skillMatch *= PACKAGE_MISMATCH_FACTOR;
 
-      const ageDays = Math.floor((now - Date.parse(issue.updatedAt)) / DAY_MS);
-      const stale = ageDays >= STALE_AFTER_DAYS;
+      const ageDays = quietDays(issue, now);
+      const stale = isStale(issue, now);
 
       const diffFactor = (6 - score.difficulty) / 5;
       const commentPenalty = Math.min(1, issue.commentsCount / 20);
@@ -62,9 +64,13 @@ export function matchIssues(
         Math.min(1, diffFactor * (1 - 0.3 * commentPenalty) * timeBoost) * (stale ? STALE_FACTOR : 1);
 
       const matchScore = skillMatch * 0.6 + approachability * 0.4;
-      return { issue, score, matchScore, rank: 0, stale, ageDays, packageMismatch };
+      return { issue, score, matchScore, rank: 0, stale, needsDetail: issue.needsDetail, ageDays, packageMismatch };
     })
     .filter((m): m is MatchedIssue => m !== null)
-    .sort((a, b) => b.matchScore - a.matchScore)
+    .sort((a, b) => listGroup(a) - listGroup(b) || b.matchScore - a.matchScore)
     .map((m, i) => ({ ...m, rank: i + 1 }));
+}
+
+function listGroup(m: MatchedIssue): number {
+  return m.needsDetail ? 2 : m.stale ? 1 : 0;
 }

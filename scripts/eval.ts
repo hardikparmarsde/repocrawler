@@ -4,7 +4,8 @@
  *
  *   npm run eval:snapshot          # freeze open issues + repo data for the gold set (needs GITHUB_TOKEN)
  *   npm run eval:worksheet         # write eval/WORKSHEET.md so a human can pick expected issues
- *   npm run eval:run -- --pipeline legacy|current [--fresh] [--db]
+ *   npm run eval:run -- --pipeline legacy|current [--fresh] [--db] [--picked]
+ *                                  # --picked: only repos with picks; finished scores are reused after a stop
  *   npm run eval:report            # docs/EVAL_REPORT.md: before/after per repo, from eval/picks.json
  *
  * Expected issues live in eval/picks.json and are picked by hand. Repos without
@@ -21,7 +22,7 @@ import { extractRules, scoreIssue } from "../lib/analysis/synthesize";
 import { matchIssues } from "../lib/analysis/match";
 import { limitParallel } from "../lib/analysis/run";
 import { generateJson, llmProvider } from "../lib/llm";
-import { SCORE_SCHEMA } from "../lib/gemini";
+import { QuotaExhaustedError, SCORE_SCHEMA } from "../lib/gemini";
 import { env } from "../lib/env";
 import { PROMPT_VERSION, type IssueScore } from "../lib/analysis/types";
 import type { RepoRules } from "../lib/analysis/rules";
@@ -175,7 +176,7 @@ interface Cache {
   rules?: RepoRules;
 }
 
-async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boolean }) {
+async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boolean; picked: boolean }) {
   const promptVersion = pipeline === "legacy" ? LEGACY_VERSION : PROMPT_VERSION;
   const results: ResultsFile = {
     pipeline,
@@ -186,7 +187,9 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
     repos: [],
   };
 
+  const picks = loadPicks();
   for (const q of GOLD_SET) {
+    if (opts.picked && !picks[repoKey(q)]?.length) continue;
     const file = loadSnapshot(q);
     if (!file) {
       console.log(`[eval:${pipeline}] ${repoKey(q)}: no snapshot, skipped`);
@@ -227,6 +230,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
           cache.scores[issue.number] = score;
           scores.push(score);
         } catch (e) {
+          if (e instanceof QuotaExhaustedError) throw e;
           // Old eval dropped issues whose scoring threw.
           cache.scores[issue.number] = { failed: e instanceof Error ? e.message.slice(0, 200) : String(e) };
         }
@@ -256,6 +260,7 @@ async function runPipeline(pipeline: Pipeline, opts: { fresh: boolean; db: boole
           cache.scores[issue.number] = r.score;
           scores.push(r.score);
         } catch (e) {
+          if (e instanceof QuotaExhaustedError) throw e;
           cache.scores[issue.number] = { failed: e instanceof Error ? e.message.slice(0, 200) : String(e) };
         }
         saveCache();
@@ -411,7 +416,7 @@ async function main() {
   else if (cmd === "run") {
     const pipeline = option("pipeline");
     if (pipeline !== "legacy" && pipeline !== "current") throw new Error("--pipeline legacy|current is required");
-    await runPipeline(pipeline, { fresh: flag("fresh"), db: flag("db") });
+    await runPipeline(pipeline, { fresh: flag("fresh"), db: flag("db"), picked: flag("picked") });
   } else if (cmd === "report") report();
   else {
     console.log("Usage: tsx scripts/eval.ts <snapshot|worksheet|run|report>");
