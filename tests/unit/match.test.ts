@@ -5,7 +5,7 @@ import type { IssueScore, UserProfile } from "../../lib/analysis/types";
 import { selected } from "./helpers";
 
 const NOW = Date.parse("2026-12-17T00:00:00Z");
-const NO_NAMES = new Set<string>();
+const NO_NAMES = { ownNames: new Set<string>() };
 const profile: UserProfile = {
   skills: [
     { skill: "TypeScript", level: 4, isLanguage: true },
@@ -76,7 +76,7 @@ test("ranks are 1-based and follow the score order", () => {
 });
 
 test("general topics and the project's own name don't lower the skill match", () => {
-  const own = new Set(["drizzleorm"]);
+  const own = { ownNames: new Set(["drizzleorm"]) };
   const plain = score(1, { skillTags: ["TypeScript"] });
   const padded = score(2, { skillTags: ["TypeScript", "Testing", "ORM", "Drizzle ORM"] });
   const [a, b] = matchIssues([selected(1), selected(2)], [plain, padded], profile, own, NOW);
@@ -104,4 +104,17 @@ test("questions and umbrella issues rank after everything else", () => {
     NOW,
   );
   assert.deepEqual(out.map((m) => m.issue.number), [4, 3, 1, 2]);
+});
+
+test("issues not ready for a PR rank below ready ones", () => {
+  const out = matchIssues(
+    [selected(1, { blockedBy: "needs-design" }), selected(2), selected(3, { labels: ["help wanted"] })],
+    [score(1, { difficulty: 1 }), score(2, { difficulty: 1 }), score(3, { difficulty: 5 })],
+    profile,
+    { ...NO_NAMES, requiredLabel: "help-wanted" },
+    NOW,
+  );
+  assert.equal(out[0].issue.number, 3);
+  assert.equal(out[0].missingLabel, null);
+  assert.equal(out.find((m) => m.issue.number === 2)!.missingLabel, "help-wanted");
 });

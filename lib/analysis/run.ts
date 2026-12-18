@@ -109,7 +109,10 @@ export async function runAnalysis(analysisId: string): Promise<void> {
       .filter((s): s is Extract<Scored, { ok: false }> => !s.ok)
       .map(({ issue, error }) => ({ issue, error }));
 
-    const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile, ownNames(raw));
+    const matched = matchIssues(raw.issues, ok.map((s) => s.score), profile, {
+      ownNames: ownNames(raw),
+      requiredLabel: rules.requiredLabel,
+    });
 
     let synthesis: SynthesisResult;
     try {

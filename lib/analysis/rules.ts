@@ -5,6 +5,7 @@ export type ContributionPolicy =
   | "open"
   | "discuss_first"
   | "assignment_required"
+  | "label_required"
   | "maintainers_only"
   | "unknown";
 
@@ -27,6 +28,8 @@ export interface RepoRules {
   status: "ok" | "no_sources" | "failed";
   policy: ContributionPolicy;
   policyEvidence: { quote: string; source: RuleSource } | null;
+  /** Label an issue must have before a PR is accepted; only with the "label_required" policy. */
+  requiredLabel?: string | null;
   checklist: ChecklistItem[];
   externalGuideUrl: string | null;
   /** Short plain summary passed to issue scoring instead of the raw guide. */
@@ -45,6 +48,7 @@ export const POLICY_LABELS: Record<ContributionPolicy, string> = {
   open: "Open to pull requests",
   discuss_first: "Discuss before opening a PR",
   assignment_required: "Get assigned before working on an issue",
+  label_required: "Only issues with a certain label are open to PRs",
   maintainers_only: "Not accepting outside pull requests",
   unknown: "Contribution policy unknown",
 };
@@ -92,19 +96,24 @@ ${blocks}
 
 From the guides above only, return STRICT JSON:
 {
-  "policy": "open" | "discuss_first" | "assignment_required" | "maintainers_only" | "unknown",
+  "policy": "open" | "discuss_first" | "assignment_required" | "label_required" | "maintainers_only" | "unknown",
   "policy_quote": "sentence copied word for word from a guide that shows the policy, or \\"\\" when unknown",
   "policy_source": "path attribute of the guide the quote is from",
+  "required_label": "the label name when policy is label_required, else null",
   "checklist": [ { "item": "short instruction", "quote": "exact supporting text", "source": "path" } ],
   "external_guide_url": "URL if a guide says the real contributing rules are on another page/site, else null",
   "summary": "up to 600 characters: rules that affect how hard it is to contribute"
 }
 Policy meanings:
-  open = outside contributors may open pull requests directly
+  open = a guide says outside contributors are welcome to open pull requests directly
   discuss_first = open an issue / discussion or get approval before sending a PR
   assignment_required = must be assigned to an issue before working on it
+  label_required = pull requests are only accepted for issues that have a certain label
   maintainers_only = pull requests from outside contributors are not accepted
-  unknown = the guides do not say
+  unknown = the guides do not say. Instructions on how to make a PR are not a policy
+Judge by what applies to an ordinary small fix: if PRs are welcome and only large changes or
+new features need discussion first, the policy is open, and the discussion goes in the checklist.
+The policy_quote must itself state the policy, and name the label for label_required.
 Checklist: at most 10 concrete things to do before opening a PR, for example signed
 commits or DCO sign-off, CLA, PR template, tests, changesets, lint, linking an issue,
 AI-use disclosure, or "trivial PRs get closed". Every quote must be copied exactly,
@@ -127,12 +136,39 @@ function findSource(quote: string, sources: SourceText[], claimed: string): Sour
   return ordered.find((s) => norm(s.text).includes(q)) ?? null;
 }
 
+const NON_LATIN = /[^\u0000-\u024f\u2000-\u206f]{4,}/;
+
+/** Whether a quote says what the policy claims, not just that it exists in the guide. */
+export function quoteSupports(policy: ContributionPolicy, quote: string, requiredLabel: string | null): boolean {
+  const q = norm(quote);
+  if (policy === "label_required") return !!requiredLabel && q.includes(norm(requiredLabel));
+  // The word lists below are English; don't throw away a rule because the guide isn't.
+  if (NON_LATIN.test(q)) return true;
+  const negative = /\b(not|no|never|only|cannot|closed?|without)\b|n['’]t\b/;
+  switch (policy) {
+    case "open":
+      return (
+        /\b(welcome|feel free|happy to|glad|encourage|appreciate|love|grateful|anyone|everyone|open to|accept)/.test(q) &&
+        !/\b(not|no longer|never|cannot)\b[^.]{0,30}\b(accept|welcome|open)|n['’]t accept/.test(q)
+      );
+    case "discuss_first":
+      return /\b(discuss|issue|propos|approv|rfc|ask|talk|ticket|consult|reach out|agree)/.test(q);
+    case "assignment_required":
+      return /\bassign/.test(q);
+    case "maintainers_only":
+      return negative.test(q) && /\b(pull requests?|prs?|contribut|patch|accept)/.test(q);
+    case "unknown":
+      return true;
+  }
+}
+
 const toRuleSource = ({ path, url, truncated, inheritedFrom }: SourceText): RuleSource => ({ path, url, truncated, inheritedFrom });
 
 export interface RawRules {
   policy?: string;
   policy_quote?: string;
   policy_source?: string;
+  required_label?: string | null;
   checklist?: Array<{ item?: string; quote?: string; source?: string }>;
   external_guide_url?: string | null;
   summary?: string;
@@ -141,13 +177,14 @@ export interface RawRules {
 /** Keeps only claims whose quotes really appear in the named sources. */
 export function verifyRules(parsed: RawRules, sources: SourceText[], docs: RepoDocs | undefined): RepoRules {
   let dropped = 0;
-  const allowed: ContributionPolicy[] = ["open", "discuss_first", "assignment_required", "maintainers_only"];
+  const allowed: ContributionPolicy[] = ["open", "discuss_first", "assignment_required", "label_required", "maintainers_only"];
+  const label = fromData(parsed.required_label ?? "").replace(/[`"']/g, "").trim().slice(0, 60) || null;
 
   let policy: ContributionPolicy = "unknown";
   let policyEvidence: RepoRules["policyEvidence"] = null;
   if (allowed.includes(parsed.policy as ContributionPolicy)) {
     const src = parsed.policy_quote ? findSource(parsed.policy_quote, sources, parsed.policy_source ?? "") : null;
-    if (src) {
+    if (src && quoteSupports(parsed.policy as ContributionPolicy, parsed.policy_quote!, label)) {
       policy = parsed.policy as ContributionPolicy;
       policyEvidence = { quote: fromData(parsed.policy_quote!).trim(), source: toRuleSource(src) };
     } else {
@@ -180,6 +217,7 @@ export function verifyRules(parsed: RawRules, sources: SourceText[], docs: RepoD
     status: "ok",
     policy,
     policyEvidence,
+    requiredLabel: policy === "label_required" ? label : null,
     checklist,
     externalGuideUrl,
     summary: fromData(parsed.summary ?? "").slice(0, 600),

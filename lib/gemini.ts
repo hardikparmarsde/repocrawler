@@ -112,10 +112,11 @@ export const RULES_SCHEMA = {
   properties: {
     policy: {
       type: Type.STRING,
-      enum: ["open", "discuss_first", "assignment_required", "maintainers_only", "unknown"],
+      enum: ["open", "discuss_first", "assignment_required", "label_required", "maintainers_only", "unknown"],
     },
     policy_quote: { type: Type.STRING },
     policy_source: { type: Type.STRING },
+    required_label: { type: Type.STRING, nullable: true },
     checklist: {
       type: Type.ARRAY,
       items: {
