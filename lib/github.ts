@@ -70,6 +70,8 @@ export interface IssueLite {
   locked?: boolean;
   /** Open PRs in this repo that close or reference the issue. */
   linkedOpenPrs?: number[];
+  /** PRs named in the issue's text that were merged after it was opened, so the work may be done. */
+  mergedPrs?: number[];
 }
 
 export interface PrLite {
@@ -718,6 +720,35 @@ query($owner: String!, $name: String!) {
     { owner, name: repo },
   );
   return new Set(paths.filter((_, i) => repository[`f${i}`]?.__typename === "Blob"));
+}
+
+/** When each of the given PRs was merged. Numbers that are issues, unmerged PRs or don't exist are left out. */
+export async function fetchMergedAt(gh: Octokit, owner: string, repo: string, numbers: number[]): Promise<Map<number, string>> {
+  if (numbers.length === 0) return new Map();
+  type Data = { repository: Record<string, { mergedAt?: string | null } | null> };
+  let data: Data;
+  try {
+    data = await gh.graphql<Data>(
+      `
+query($owner: String!, $name: String!) {
+  repository(owner: $owner, name: $name) {
+    ${numbers.map((n) => `p${n}: issueOrPullRequest(number: ${n}) { ... on PullRequest { mergedAt } }`).join("\n    ")}
+  }
+}`,
+      { owner, name: repo },
+    );
+  } catch (e) {
+    // A number that doesn't exist makes the whole request an error, but the others still come back with it.
+    const partial = (e as { data?: Data | null }).data;
+    if (!isNotFoundError(e) || !partial?.repository) throw e;
+    data = partial;
+  }
+  return new Map(
+    numbers.flatMap((n): Array<[number, string]> => {
+      const mergedAt = data.repository[`p${n}`]?.mergedAt;
+      return mergedAt ? [[n, mergedAt]] : [];
+    }),
+  );
 }
 
 /** How the given issues look on GitHub right now. */

@@ -63,7 +63,7 @@ export function descriptionQuality(issue: Pick<IssueLite, "title" | "body">): "o
  * Pick up to `cap` open issues worth suggesting. Only issues we know are taken are
  * skipped: locked, assigned, or linked to an open PR. When unsure, an issue stays but
  * goes last: active issues first, then stale ones, then ones with hardly any
- * description, then ones labelled as not ready for a PR. Within each group, beginner-labelled issues come before unlabelled
+ * description, then ones labelled as not ready for a PR, then ones that may be done already. Within each group, beginner-labelled issues come before unlabelled
  * ones, then the most recently active. The cap applies after filtering.
  */
 export function selectIssues(
@@ -75,7 +75,8 @@ export function selectIssues(
 ): { issues: SelectedIssue[]; report: SelectionReport } {
   const beginner = new Set(beginnerLabels.map((l) => l.toLowerCase()));
   const isLabelled = (i: IssueLite) => i.labels.some((l) => beginner.has(l.toLowerCase()));
-  const group = (i: IssueLite) => (blockingLabel(i) ? 3 : descriptionQuality(i) === "none" ? 2 : isStale(i, now) ? 1 : 0);
+  const group = (i: IssueLite) =>
+    i.mergedPrs?.length ? 4 : blockingLabel(i) ? 3 : descriptionQuality(i) === "none" ? 2 : isStale(i, now) ? 1 : 0;
   const byPriority = (a: IssueLite, b: IssueLite) =>
     group(a) - group(b) ||
     Number(isLabelled(b)) - Number(isLabelled(a)) ||

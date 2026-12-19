@@ -33,7 +33,7 @@ export interface RepoContext {
  *
  * Stale issues always rank below active ones, then issues with hardly any description,
  * then issues not ready for a PR (by label), then questions and umbrella issues,
- * whatever their score.
+ * then issues whose PR seems to be merged already, whatever their score.
  *
  * Issues whose scoring failed are left out; the caller shows them separately.
  */
@@ -102,6 +102,7 @@ export function isReadyToStart(m: MatchedIssue): boolean {
 }
 
 function listGroup(m: MatchedIssue): number {
+  if (m.issue.mergedPrs?.length) return 5;
   if (m.nonTask) return 4;
   if (m.blockedBy || m.missingLabel) return 3;
   return m.needsDetail ? 2 : m.stale ? 1 : 0;

@@ -1,10 +1,14 @@
-import { existingFiles, githubClient, fetchOutsiderPrs, fetchRepoSnapshot, fetchSetupFiles, fetchWorkflows, type RepoRawData, type RepoSnapshot } from "@/lib/github";
+import { existingFiles, githubClient, fetchMergedAt, fetchOutsiderPrs, fetchRepoSnapshot, fetchSetupFiles, fetchWorkflows, type RepoRawData, type RepoSnapshot } from "@/lib/github";
 import { outsiderStats } from "./outsiders";
 import { filesNamedIn } from "./issue-files";
+import { mentionedNumbers, mergedSinceOpened } from "./mentioned-prs";
 import { monorepoPackages } from "./packages";
 import { detectPrBots } from "./pr-bots";
 import { setupSteps } from "./setup";
 import { ISSUE_CAP, selectIssues, type SelectedIssue, type SelectionReport } from "./select";
+
+/** Keeps the request to GitHub small in repos whose issues mention many others. */
+const MAX_MENTIONS_CHECKED = 150;
 
 export interface PreparedRepo {
   raw: RepoRawData & { issues: SelectedIssue[] };
@@ -57,6 +61,12 @@ export async function fetchAllRepoData(
     optional("outsider PRs", fetchOutsiderPrs(gh, owner, repo)),
     optional("setup files", fetchSetupFiles(gh, owner, repo)),
   ]);
+  const mentions = new Map(
+    snapshot.candidates.map((i) => [i.number, mentionedNumbers(i, `${snapshot.meta.owner}/${snapshot.meta.repo}`)]),
+  );
+  const toCheck = [...new Set([...mentions.values()].flat())].slice(0, MAX_MENTIONS_CHECKED);
+  const mergedAt = await optional("mentioned PRs", fetchMergedAt(gh, owner, repo, toCheck));
+  if (mergedAt) for (const i of snapshot.candidates) i.mergedPrs = mergedSinceOpened(i, mentions.get(i.number)!, mergedAt);
   const prepared = prepareRepo(snapshot);
   const { meta, issues } = prepared.raw;
   const named = new Map(issues.map((i) => [i.number, filesNamedIn(i, `${meta.owner}/${meta.repo}`)]));

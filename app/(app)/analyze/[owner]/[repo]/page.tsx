@@ -567,6 +567,11 @@ function IssueLink({ m }: { m: MatchedIssue }) {
             {m.blockedBy ? `not ready for a PR: “${m.blockedBy}” label` : `needs the “${m.missingLabel}” label first`}
           </span>
         )}
+        {!!issue.mergedPrs?.length && (
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
+            may be done: it mentions PR #{issue.mergedPrs[0]}, which is merged
+          </span>
+        )}
         {m.nonTask && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
             {m.nonTask === "question" ? "question" : "tracks several issues"}
@@ -860,8 +865,8 @@ function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysi
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability. Stale issues, ones with little detail or not ready for a PR, questions and
-                lists of other issues are always last.
+                Ranked by skill match × approachability. Stale issues, ones with little detail or not ready for a PR, questions,
+                lists of other issues and ones that may be done already are always last.
               </p>
               {hidden && <p className="text-xs text-zinc-500 mt-0.5">{hidden}</p>}
               {onlyUncertain && (
