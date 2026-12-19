@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth } from "@/auth";
+import { LogoMark } from "@/components/logo-mark";
 
 export default async function LandingPage() {
   const session = await auth();
@@ -9,9 +10,7 @@ export default async function LandingPage() {
       <header className="border-b border-zinc-800">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold">
-              R
-            </div>
+            <LogoMark className="w-8 h-8" />
             <span className="font-semibold text-lg">RepoCrawler</span>
           </div>
           <nav className="flex items-center gap-4 text-sm">

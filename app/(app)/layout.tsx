@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { repoAnalyses } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
 import { AnalysisStatusPill } from "@/components/analysis-status-pill";
+import { LogoMark } from "@/components/logo-mark";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const session = await auth();
@@ -31,9 +32,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
       <aside className="md:w-60 md:shrink-0 border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col">
         <div className="px-5 py-4 md:border-b border-zinc-800">
           <Link href="/analyze" className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-sm">
-              R
-            </div>
+            <LogoMark className="w-7 h-7 shrink-0" />
             <span className="font-semibold">RepoCrawler</span>
           </Link>
         </div>

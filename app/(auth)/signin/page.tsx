@@ -1,4 +1,5 @@
 import { signIn } from "@/auth";
+import { LogoMark } from "@/components/logo-mark";
 
 function GithubIcon({ className }: { className?: string }) {
   return (
@@ -19,9 +20,7 @@ export default function SignInPage() {
     <div className="min-h-screen flex items-center justify-center px-6">
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center font-bold text-xl mx-auto mb-4">
-            R
-          </div>
+          <LogoMark className="w-12 h-12 mx-auto mb-4" />
           <h1 className="text-2xl font-bold">Sign in to RepoCrawler</h1>
           <p className="text-sm text-zinc-500 mt-2">
             Continue with GitHub — we use your profile to match issues to your skills.
