@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { savedIssues } from "@/db/schema";
 import { findAnalysis } from "@/lib/analysis/request";
+import { latestRun } from "@/lib/analysis/runs";
 import type { FinalAnalysis } from "@/lib/analysis/types";
 
 export type SaveIssueState = { saved: boolean; error?: string };
@@ -29,7 +30,9 @@ export async function toggleSavedIssue(prev: SaveIssueState, formData: FormData)
     // The title comes from the user's own analysis, so a made-up request can't store other text.
     const analysis = await findAnalysis(userId, owner, repo);
     const result = analysis?.rawResult as FinalAnalysis | null | undefined;
-    const match = result?.matched.find((m) => m.issue.number === issueNumber);
+    const isIssue = (m: FinalAnalysis["matched"][number]) => m.issue.number === issueNumber;
+    // Matches of an unfinished run can be saved too.
+    const match = result?.matched.find(isIssue) ?? (analysis && (await latestRun(analysis.id))?.checkpoint.matched?.find(isIssue));
     if (!analysis || !match) return { saved: false, error: "This issue isn't in your latest analysis. Reload the page." };
     await db
       .insert(savedIssues)

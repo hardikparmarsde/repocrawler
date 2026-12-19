@@ -38,7 +38,12 @@ export function prepareRepo(snapshot: RepoSnapshot): PreparedRepo {
   };
 }
 
-export async function fetchAllRepoData(owner: string, repo: string, userToken?: string): Promise<PreparedRepo> {
+export async function fetchAllRepoData(
+  owner: string,
+  repo: string,
+  userToken?: string,
+  onOverview?: (overview: Pick<RepoSnapshot, "meta" | "languages">) => void,
+): Promise<PreparedRepo> {
   const gh = await githubClient(userToken);
   // These are extras: the analysis still works without them, and the page says they're missing.
   const optional = <T>(what: string, data: Promise<T>): Promise<T | null> =>
@@ -47,7 +52,7 @@ export async function fetchAllRepoData(owner: string, repo: string, userToken?: 
       return null;
     });
   const [snapshot, workflows, outsiderPrs, setupFiles] = await Promise.all([
-    fetchRepoSnapshot(gh, owner, repo),
+    fetchRepoSnapshot(gh, owner, repo, { onOverview }),
     optional("workflows", fetchWorkflows(gh, owner, repo)),
     optional("outsider PRs", fetchOutsiderPrs(gh, owner, repo)),
     optional("setup files", fetchSetupFiles(gh, owner, repo)),

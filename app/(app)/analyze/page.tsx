@@ -4,7 +4,9 @@ import { repoAnalyses } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Search, Clock, AlertTriangle } from "lucide-react";
+import { Clock, AlertTriangle } from "lucide-react";
+import { AnalyzeForm, type AnalyzeFormState } from "@/components/analyze-form";
+import { CANCELLED_MESSAGE } from "@/lib/analysis/failure";
 import { parseRepoUrl } from "@/lib/github";
 import { failStuckAnalyses } from "@/lib/analysis/run";
 import { requestAnalysis } from "@/lib/analysis/request";
@@ -13,16 +15,22 @@ import { getUserRateLimitStatus, formatResetTime } from "@/lib/rate-limit";
 // The background analysis started by the server action below runs within this limit.
 export const maxDuration = 300;
 
-async function startAnalysis(formData: FormData) {
+async function startAnalysis(_prev: AnalyzeFormState, formData: FormData): Promise<AnalyzeFormState> {
   "use server";
   const session = await auth();
   if (!session?.user?.id) throw new Error("Unauthorized");
 
   const parsed = parseRepoUrl(String(formData.get("repoUrl") ?? ""));
-  if (!parsed) redirect(`/analyze?error=invalid_url`);
+  if (!parsed) return { error: "Enter a GitHub repository, like vercel/next.js or https://github.com/vercel/next.js" };
 
   const result = await requestAnalysis(session.user.id, parsed);
-  if (!result.ok && result.error !== "in_progress") redirect(`/analyze?error=${result.error}`);
+  if (!result.ok) {
+    if (result.error === "github") return { error: result.message };
+    if (result.error === "not_found") {
+      return { error: `We couldn’t find ${parsed.owner}/${parsed.repo}. Check the spelling. RepoCrawler can only read public repositories.` };
+    }
+    if (result.error === "rate_limit") redirect("/analyze?error=rate_limit");
+  }
   const target = result.ok ? result : parsed;
   redirect(`/analyze/${target.owner}/${target.repo}`);
 }
@@ -54,7 +62,7 @@ export default async function AnalyzePage({
       <div className="text-center mb-10 pt-8">
         <h1 className="text-3xl font-bold mb-3">Analyze a repository</h1>
         <p className="text-zinc-400">
-          Paste any public GitHub repo URL. Get a contributor onboarding path in under a minute.
+          Paste any public GitHub repo URL. Get a contributor onboarding path in a few minutes.
         </p>
       </div>
 
@@ -79,41 +87,16 @@ export default async function AnalyzePage({
           </div>
         </div>
       )}
-      {error === "invalid_url" && (
+      {error === "github" && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-red-800/60 bg-red-950/30 p-4 text-sm">
           <AlertTriangle className="h-5 w-5 flex-shrink-0 text-red-400" />
           <div className="text-red-200/90">
-            That doesn&rsquo;t look like a GitHub repo URL. Try something like{" "}
-            <code className="rounded bg-red-900/40 px-1 py-0.5 text-xs">github.com/vercel/next.js</code>.
+            GitHub didn&rsquo;t answer, so the analysis didn&rsquo;t start. Try again in a few minutes.
           </div>
         </div>
       )}
 
-      <form action={startAnalysis} className="mb-4">
-        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-2 flex items-center gap-2">
-          <Search className="w-5 h-5 text-zinc-500 ml-3" />
-          <input
-            name="repoUrl"
-            type="text"
-            placeholder="github.com/vercel/next.js"
-            required
-            disabled={limitStatus.isLimited}
-            className="flex-1 bg-transparent outline-none text-sm py-2.5 disabled:text-zinc-600 disabled:cursor-not-allowed"
-          />
-          <button
-            type="submit"
-            disabled={limitStatus.isLimited}
-            className="bg-emerald-600 hover:bg-emerald-500 disabled:bg-zinc-800 disabled:text-zinc-500 disabled:cursor-not-allowed text-white px-5 py-2.5 rounded-lg text-sm font-medium transition-colors"
-          >
-            Analyze →
-          </button>
-        </div>
-        <p className="text-xs text-zinc-600 mt-3 text-center">
-          Try: <code className="mono text-zinc-500">facebook/react</code> ·{" "}
-          <code className="mono text-zinc-500">microsoft/vscode</code> ·{" "}
-          <code className="mono text-zinc-500">supabase/supabase</code>
-        </p>
-      </form>
+      <AnalyzeForm action={startAnalysis} disabled={limitStatus.isLimited} />
 
       {limitStatus.limit !== null ? (
         <div className="mb-10 flex items-center justify-center gap-2 text-xs text-zinc-500">
@@ -163,7 +146,7 @@ export default async function AnalyzePage({
                             : "bg-zinc-800 text-zinc-400"
                     }`}
                   >
-                    {a.status}
+                    {a.errorMessage === CANCELLED_MESSAGE ? "cancelled" : a.status}
                   </span>
                 </div>
                 <div className="text-xs text-zinc-500 mt-1">

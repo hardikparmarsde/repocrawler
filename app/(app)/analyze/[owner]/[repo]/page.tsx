@@ -3,13 +3,18 @@ import { and, eq } from "drizzle-orm";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { savedIssues } from "@/db/schema";
+import { refresh } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Loader2, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
-import { AutoRefresh } from "@/components/auto-refresh";
+import { ArrowLeft, ExternalLink, Star, GitFork, Users, RotateCw } from "lucide-react";
+import { LiveRun } from "@/components/live-run";
+import { SubmitButton } from "@/components/submit-button";
 import { SaveIssueButton } from "@/components/save-issue-button";
 import { groqRpm, groqTpm } from "@/lib/groq";
-import { geminiRpm, llmProvider, providerName } from "@/lib/llm";
+import { geminiRpm, llmProvider } from "@/lib/llm";
+import { CANCELLED_MESSAGE } from "@/lib/analysis/failure";
+import { formatStepTime } from "@/lib/analysis/progress";
+import { cancelRun, latestRun, loadEvents, usualMinutes } from "@/lib/analysis/runs";
 import { failStuckAnalyses, loadUserGithubToken } from "@/lib/analysis/run";
 import { splitByAvailability, takenReason, TAKEN_TEXT, type IssueNow } from "@/lib/analysis/still-free";
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
@@ -17,10 +22,10 @@ import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib
 import { isReadyToStart } from "@/lib/analysis/match";
 import type { RepoRules } from "@/lib/analysis/rules";
 import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
-import { blobUrl, fetchIssuesNow, githubClient, MERGED_PR_LIMIT, type RepoRawData } from "@/lib/github";
+import { blobUrl, fetchIssuesNow, githubClient, MERGED_PR_LIMIT, type LanguageStat, type RepoMeta, type RepoRawData } from "@/lib/github";
 import { OUTSIDER_WINDOW_DAYS, type OutsiderStats } from "@/lib/analysis/outsiders";
 import { formatDuration, MIN_PRS_FOR_MEDIAN, type MergeTimes } from "@/lib/analysis/merge-time";
-import type { FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
+import type { Checkpoint, FinalAnalysis, MatchedIssue, SynthesisResult } from "@/lib/analysis/types";
 
 export const dynamic = "force-dynamic";
 // The retry action starts a background analysis that runs within this limit.
@@ -32,19 +37,32 @@ async function retryAnalysis(formData: FormData) {
   if (!session?.user?.id) throw new Error("Unauthorized");
   const owner = String(formData.get("owner") ?? "");
   const repo = String(formData.get("repo") ?? "");
-  const result = await requestAnalysis(session.user.id, { owner, repo });
+  const result = await requestAnalysis(session.user.id, { owner, repo }, { resume: formData.get("resume") === "1" });
   if (!result.ok && result.error !== "in_progress") redirect(`/analyze?error=${result.error}`);
   redirect(`/analyze/${owner}/${repo}`);
 }
 
-function expectedMinutes(): string {
-  if (llmProvider("scorer") === "anthropic") return "usually under a minute";
-  if (llmProvider("scorer") === "groq") return groqRpm() > 0 || groqTpm() > 0 ? "usually 3–5 minutes" : "usually under a minute";
-  const calls = 17; // up to 15 issues + rules + summary
-  const rpm = geminiRpm();
-  if (rpm <= 0) return "usually 1–2 minutes";
-  const minutes = Math.ceil(calls / rpm);
-  return `usually about ${minutes} minute${minutes === 1 ? "" : "s"} on Gemini (limited to ${rpm} requests per minute)`;
+async function cancelAnalysis(formData: FormData) {
+  "use server";
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Unauthorized");
+  await cancelRun(session.user.id, String(formData.get("runId") ?? ""));
+  refresh();
+}
+
+/** From how long recent analyses took, or from the AI provider's limits when there are too few. */
+async function usually(): Promise<string> {
+  const measured = await usualMinutes();
+  if (measured) return `usually ${measured.min}–${measured.max} min`;
+  if (llmProvider("scorer") === "groq") return groqRpm() > 0 || groqTpm() > 0 ? "usually 3–5 min" : "usually 1–2 min";
+  const rpm = llmProvider("scorer") === "gemini" ? geminiRpm() : 0;
+  if (rpm <= 0) return "usually 1–2 min";
+  const minutes = Math.ceil(17 / rpm); // up to 15 issues + rules + summary
+  return `usually ${minutes}–${minutes + 1} min`;
+}
+
+async function currentTime(): Promise<number> {
+  return Date.now();
 }
 
 export default async function AnalysisPage({ params }: { params: Promise<{ owner: string; repo: string }> }) {
@@ -64,19 +82,21 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
   const saving: Saving = { owner, repo, saved: new Set(saved.map((s) => s.number)) };
 
   const inProgress = analysis.status === "pending" || analysis.status === "analyzing";
+  const run = analysis.status === "complete" ? null : await latestRun(analysis.id);
+  const cancelled = analysis.errorMessage === CANCELLED_MESSAGE;
+  const report = analysis.rawResult as FinalAnalysis | null;
+  const tookMs = analysis.analyzedAt && analysis.startedAt ? analysis.analyzedAt.getTime() - analysis.startedAt.getTime() : 0;
 
   return (
     <div className="max-w-5xl mx-auto p-4 md:p-8">
-      {inProgress && <AutoRefresh />}
-
       <Link href="/analyze" className="inline-flex items-center gap-1 text-sm text-zinc-400 hover:text-white mb-6">
         <ArrowLeft className="w-4 h-4" />
         Back to analyze
       </Link>
 
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold mono">
+      <div className="flex items-center justify-between gap-3 mb-6">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold mono break-words">
             {analysis.owner}/{analysis.repo}
           </h1>
           <a
@@ -89,56 +109,139 @@ export default async function AnalysisPage({ params }: { params: Promise<{ owner
           </a>
         </div>
         <div className="flex items-center gap-2">
-          {!inProgress && <RetryButton owner={analysis.owner} repo={analysis.repo} label="Re-run" />}
-          <span
-            className={`text-xs px-3 py-1 rounded ${
-              analysis.status === "complete"
-                ? "bg-emerald-900/50 text-emerald-400"
-                : analysis.status === "analyzing"
-                  ? "bg-amber-900/50 text-amber-400"
-                  : analysis.status === "failed"
-                    ? "bg-red-900/50 text-red-400"
-                    : "bg-zinc-800 text-zinc-400"
-            }`}
-          >
-            {analysis.status}
-          </span>
+          {analysis.status === "complete" && (
+            <>
+              {tookMs > 0 && <span className="hidden sm:inline text-xs text-zinc-500">Finished in {formatStepTime(tookMs)}</span>}
+              <RetryButton owner={analysis.owner} repo={analysis.repo} label="Re-run" />
+              <span className="text-xs px-3 py-1 rounded bg-emerald-900/50 text-emerald-400">complete</span>
+            </>
+          )}
+          {analysis.status === "failed" && (
+            <span className={`text-xs px-3 py-1 rounded ${cancelled ? "bg-zinc-800 text-zinc-400" : "bg-red-900/50 text-red-400"}`}>
+              {cancelled ? "cancelled" : "failed"}
+            </span>
+          )}
         </div>
       </div>
 
-      {inProgress && (
-        <div className="border border-zinc-800 rounded-xl p-12 text-center">
-          <Loader2 className="w-8 h-8 text-emerald-400 animate-spin mx-auto mb-4" />
-          <h2 className="font-medium mb-2">
-            {analysis.status === "pending"
-              ? "Analysis queued"
-              : `Analyzing — reading the repo on GitHub, scoring issues with ${providerName("scorer")}, writing the summary`}
-          </h2>
-          <p className="text-sm text-zinc-500 max-w-md mx-auto">
-            This takes {expectedMinutes()}. The page refreshes every 4 seconds. If it runs longer than about 6 minutes it is
-            marked as failed and you can retry.
-          </p>
+      {analysis.status === "failed" && (
+        <div
+          className={`border rounded-xl p-6 mb-6 flex flex-wrap items-start justify-between gap-4 ${
+            cancelled ? "border-zinc-800 bg-zinc-900" : "border-red-900/50 bg-red-950/20"
+          }`}
+        >
+          <div className="min-w-0">
+            <div className={`text-sm font-medium mb-1 ${cancelled ? "text-zinc-200" : "text-red-400"}`}>
+              {cancelled ? "Analysis cancelled" : "Analysis failed"}
+            </div>
+            <p className="text-sm text-zinc-400">{analysis.errorMessage ?? "Unknown error."}</p>
+          </div>
+          <div className="flex gap-2">
+            {run?.checkpoint.repo && <RetryButton owner={analysis.owner} repo={analysis.repo} label="Retry from this step" primary resume />}
+            <RetryButton owner={analysis.owner} repo={analysis.repo} label="Start over" primary={!run?.checkpoint.repo} />
+          </div>
         </div>
       )}
 
-      {analysis.status === "failed" ? (
-        <div className="border border-red-900/50 rounded-xl p-6 bg-red-950/20 flex items-start justify-between gap-4">
-          <div>
-            <div className="text-sm text-red-400 font-medium mb-1">Analysis failed</div>
-            <p className="text-sm text-zinc-400">{analysis.errorMessage ?? "Unknown error."}</p>
-          </div>
-          <RetryButton owner={analysis.owner} repo={analysis.repo} label="Retry" primary />
+      {run && (
+        <div className="space-y-6">
+          <LiveRun
+            key={run.id}
+            runId={run.id}
+            name={`${analysis.owner}/${analysis.repo}`}
+            live={inProgress}
+            startedAt={run.createdAt.getTime()}
+            serverNow={await currentTime()}
+            initialEvents={await loadEvents(run.id)}
+            usually={await usually()}
+            cancel={cancelAnalysis}
+            snapshot={
+              run.checkpoint.overview && (
+                <div id="section-details" className="scroll-mt-4">
+                  <RepoFacts {...run.checkpoint.overview} raw={run.checkpoint.repo?.raw} />
+                </div>
+              )
+            }
+          />
+          <PartialReport checkpoint={run.checkpoint} live={inProgress} saving={saving} />
         </div>
-      ) : null}
+      )}
 
-      {analysis.status === "complete" && analysis.rawResult != null ? (
-        <AnalysisDashboard
-          result={analysis.rawResult as FinalAnalysis}
-          issuesNow={checkIssuesNow(userId, analysis.rawResult as FinalAnalysis)}
-          saving={saving}
-        />
-      ) : null}
+      {report && analysis.status !== "complete" && (
+        <details className="mt-8 border border-zinc-800 rounded-xl">
+          <summary className="p-5 text-sm text-zinc-300 hover:text-white">
+            Show your previous report{analysis.analyzedAt ? ` from ${analysis.analyzedAt.toISOString().slice(0, 10)}` : ""}
+          </summary>
+          <div className="p-5 pt-0">
+            <AnalysisDashboard result={report} issuesNow={checkIssuesNow(userId, report)} saving={saving} />
+          </div>
+        </details>
+      )}
+
+      {report && analysis.status === "complete" && (
+        <AnalysisDashboard result={report} issuesNow={checkIssuesNow(userId, report)} saving={saving} />
+      )}
     </div>
+  );
+}
+
+/** The sections of a run that are ready, while the rest is still being worked on. */
+function PartialReport({ checkpoint, live, saving }: { checkpoint: Partial<Checkpoint>; live: boolean; saving: Saving }) {
+  const { repo, rules: rulesResult, matched } = checkpoint;
+  if (!repo) return null;
+  const { raw, selection } = repo;
+  const rules = rulesResult?.rules;
+  return (
+    <div className="space-y-6">
+      {matched ? (
+        <section id="section-score" className="scroll-mt-4 bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+          <h2 className="font-semibold px-5 py-3 border-b border-zinc-800">🎯 Matched Issues</h2>
+          <IssueList matched={matched} empty={explainEmptySelection(selection, raw.meta.issuesEnabled)} saving={saving} />
+        </section>
+      ) : (
+        raw.issues.length > 0 && <WhileYouWait raw={raw} live={live} />
+      )}
+      {rules && (
+        <div id="section-rules" className="scroll-mt-4 space-y-6">
+          <PolicyBanner rules={rules} verdict={contributionVerdict(raw.meta, rules)} forkOf={raw.meta.forkOf} />
+          <Checklist rules={rules} />
+        </div>
+      )}
+      <div id="section-repo" className="scroll-mt-4 space-y-6">
+        <SetupSteps raw={raw} />
+        <PrBots raw={raw} />
+        {raw.outsiders !== undefined && <OutsiderScorecard stats={raw.outsiders} />}
+      </div>
+    </div>
+  );
+}
+
+function WhileYouWait({ raw, live }: { raw: RepoRawData; live: boolean }) {
+  const docs = [raw.docs?.readme, raw.docs?.contributing].filter((d) => d != null);
+  return (
+    <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+      <h2 className="font-semibold mb-1">{live ? "While you wait" : "Issues picked, not ranked yet"}</h2>
+      <p className="text-xs text-zinc-500 mb-3">These issues were free when we read them. They aren&rsquo;t ranked for your skills yet.</p>
+      <ul className="space-y-1.5 text-sm">
+        {raw.issues.map((i) => (
+          <li key={i.number} className="truncate">
+            <a href={i.url} target="_blank" rel="noreferrer" className="text-zinc-300 hover:text-white hover:underline">
+              <span className="mono text-xs text-zinc-500">#{i.number}</span> {i.title}
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 mt-4 text-sm">
+        {docs.map((d) => (
+          <a key={d.path} href={d.url ?? blobUrl(raw.meta, d.path)} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+            Read {d.path} ↗
+          </a>
+        ))}
+        <Link href="/analyze" className="text-emerald-400 hover:underline">
+          Analyze another repo
+        </Link>
+      </div>
+    </section>
   );
 }
 
@@ -153,20 +256,30 @@ async function checkIssuesNow(userId: string, { raw, matched }: FinalAnalysis): 
   }
 }
 
-function RetryButton({ owner, repo, label, primary }: { owner: string; repo: string; label: string; primary?: boolean }) {
+interface RetryButtonProps {
+  owner: string;
+  repo: string;
+  label: string;
+  primary?: boolean;
+  /** Keep the steps the last run finished. */
+  resume?: boolean;
+}
+
+function RetryButton({ owner, repo, label, primary, resume }: RetryButtonProps) {
   return (
     <form action={retryAnalysis}>
       <input type="hidden" name="owner" value={owner} />
       <input type="hidden" name="repo" value={repo} />
-      <button
-        type="submit"
-        className={`inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md font-medium ${
-          primary ? "bg-red-600 hover:bg-red-500 text-white" : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+      {resume && <input type="hidden" name="resume" value="1" />}
+      <SubmitButton
+        pendingLabel="Starting…"
+        icon={<RotateCw aria-hidden className="w-3 h-3" />}
+        className={`text-xs px-3 py-1.5 rounded-md font-medium ${
+          primary ? "bg-emerald-600 hover:bg-emerald-500 text-white" : "bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
         }`}
       >
-        <RotateCw className="w-3 h-3" />
         {label}
-      </button>
+      </SubmitButton>
     </form>
   );
 }
@@ -662,6 +775,57 @@ function MergeTimeRow({ mergeTimes }: { mergeTimes: MergeTimes }) {
   );
 }
 
+/** `raw` is missing while a run has only read the basic facts. */
+function RepoFacts({ meta, languages, raw }: { meta: RepoMeta; languages: LanguageStat[]; raw?: RepoRawData }) {
+  const hasNewMaintainerData = raw?.maintainers.every((m) => m.mergesLast30d !== undefined);
+  return (
+    <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
+      <p className="text-sm text-zinc-400 mb-3">{meta.description ?? "No description provided."}</p>
+      <div className="flex items-center gap-4 text-xs text-zinc-500 flex-wrap">
+        <span className="inline-flex items-center gap-1">
+          <Star className="w-3 h-3" />
+          {meta.stars.toLocaleString()}
+        </span>
+        <span className="inline-flex items-center gap-1">
+          <GitFork className="w-3 h-3" />
+          {meta.forks.toLocaleString()}
+        </span>
+        {raw && (
+          <span className="inline-flex items-center gap-1">
+            <Users className="w-3 h-3" />
+            {hasNewMaintainerData
+              ? `${raw.maintainers.length} ${raw.maintainers.length === 1 ? "person" : "people"} merged or approved PRs in the last 30 days`
+              : `${raw.maintainers.length} recent PR authors`}
+          </span>
+        )}
+        <span>
+          · {meta.openIssues.toLocaleString()} open issues
+          {meta.openPullRequests === undefined ? " (includes PRs)" : ""}
+        </span>
+        {meta.openPullRequests !== undefined && <span>· {meta.openPullRequests.toLocaleString()} open PRs</span>}
+      </div>
+      {raw && <RepoHealth raw={raw} />}
+      <div className="flex h-2 rounded-full overflow-hidden mt-4 bg-zinc-800">
+        {languages.slice(0, 5).map((l, i) => (
+          <div
+            key={l.name}
+            className={["bg-blue-500", "bg-yellow-400", "bg-pink-500", "bg-purple-500", "bg-zinc-600"][i]}
+            style={{ width: `${l.percent}%` }}
+            title={`${l.name} ${l.percent}%`}
+          />
+        ))}
+      </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs mt-2 text-zinc-500">
+        {languages.slice(0, 5).map((l) => (
+          <span key={l.name}>
+            {l.name} {l.percent}%
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysis; issuesNow: IssuesNow; saving: Saving }) {
   const { raw, synthesis, matched, rules, selection, failedScores, mergeTimes } = result;
   const verdict = contributionVerdict(raw.meta, rules);
@@ -673,54 +837,13 @@ function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysi
     ? explainEmptySelection(selection, raw.meta.issuesEnabled)
     : "This older analysis only looked at issues labelled “good first issue” or “help wanted”. Re-run it.";
   const hidden = selection && matched.length > 0 ? describeHidden(selection) : null;
-  const hasNewMaintainerData = raw.maintainers.some((m) => m.mergesLast30d !== undefined);
+  const hasNewMaintainerData = raw.maintainers.every((m) => m.mergesLast30d !== undefined);
 
   return (
     <div className="space-y-6">
       {rules && <PolicyBanner rules={rules} verdict={verdict} forkOf={raw.meta.forkOf} />}
 
-      <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
-        <p className="text-sm text-zinc-400 mb-3">{raw.meta.description ?? "No description provided."}</p>
-        <div className="flex items-center gap-4 text-xs text-zinc-500 flex-wrap">
-          <span className="inline-flex items-center gap-1">
-            <Star className="w-3 h-3" />
-            {raw.meta.stars.toLocaleString()}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <GitFork className="w-3 h-3" />
-            {raw.meta.forks.toLocaleString()}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Users className="w-3 h-3" />
-            {hasNewMaintainerData
-              ? `${raw.maintainers.length} ${raw.maintainers.length === 1 ? "person" : "people"} merged or approved PRs in the last 30 days`
-              : `${raw.maintainers.length} recent PR authors`}
-          </span>
-          <span>
-            · {raw.meta.openIssues.toLocaleString()} open issues
-            {raw.meta.openPullRequests === undefined ? " (includes PRs)" : ""}
-          </span>
-          {raw.meta.openPullRequests !== undefined && <span>· {raw.meta.openPullRequests.toLocaleString()} open PRs</span>}
-        </div>
-        <RepoHealth raw={raw} />
-        <div className="flex h-2 rounded-full overflow-hidden mt-4 bg-zinc-800">
-          {raw.languages.slice(0, 5).map((l, i) => (
-            <div
-              key={l.name}
-              className={["bg-blue-500", "bg-yellow-400", "bg-pink-500", "bg-purple-500", "bg-zinc-600"][i]}
-              style={{ width: `${l.percent}%` }}
-              title={`${l.name} ${l.percent}%`}
-            />
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs mt-2 text-zinc-500">
-          {raw.languages.slice(0, 5).map((l) => (
-            <span key={l.name}>
-              {l.name} {l.percent}%
-            </span>
-          ))}
-        </div>
-      </div>
+      <RepoFacts meta={raw.meta} languages={raw.languages} raw={raw} />
 
       <div className="bg-emerald-950/30 border border-emerald-900/50 rounded-xl p-5">
         <div className="text-xs text-emerald-400 font-medium mb-2">AI SUMMARY · tailored to your profile</div>

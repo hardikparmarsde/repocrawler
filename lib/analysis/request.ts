@@ -4,11 +4,18 @@ import { db } from "@/db";
 import { analysisRequests, repoAnalyses } from "@/db/schema";
 import { githubClient, resolveRepo } from "@/lib/github";
 import { getUserRateLimitStatus } from "@/lib/rate-limit";
+import { describeFailure } from "./failure";
 import { loadUserGithubToken, runAnalysis } from "./run";
+import { createRun, latestRun } from "./runs";
 
 export type RequestResult =
   | { ok: true; owner: string; repo: string }
-  | { ok: false; error: "rate_limit" | "not_found" | "in_progress" };
+  | { ok: false; error: "rate_limit" | "not_found" | "in_progress" }
+  /** GitHub couldn't answer; `message` says why. */
+  | { ok: false; error: "github"; message: string };
+
+/** Older GitHub data than this is read again instead of reused by a retry. */
+const REUSE_FOR_MS = 24 * 60 * 60 * 1000;
 
 /** Finds the user's analysis row for a repo regardless of how the name was typed. */
 export async function findAnalysis(userId: string, owner: string, repo: string) {
@@ -29,11 +36,22 @@ export async function findAnalysis(userId: string, owner: string, repo: string) 
 
 /**
  * Starts (or re-runs) an analysis. Must be called from a server action so the
- * background run is attached to that request via `after()`.
+ * background run is attached to that request via `after()`. With `resume`, steps the last
+ * run finished are kept.
  */
-export async function requestAnalysis(userId: string, input: { owner: string; repo: string }): Promise<RequestResult> {
+export async function requestAnalysis(
+  userId: string,
+  input: { owner: string; repo: string },
+  { resume = false } = {},
+): Promise<RequestResult> {
   const token = await loadUserGithubToken(userId);
-  const canonical = await resolveRepo(await githubClient(token), input.owner, input.repo);
+  let canonical: Awaited<ReturnType<typeof resolveRepo>>;
+  try {
+    canonical = await resolveRepo(await githubClient(token), input.owner, input.repo);
+  } catch (e) {
+    console.error("[requestAnalysis] GitHub lookup failed", e);
+    return { ok: false, error: "github", message: describeFailure(e) };
+  }
   if (!canonical) return { ok: false, error: "not_found" };
 
   const existing = await findAnalysis(userId, canonical.owner, canonical.repo);
@@ -62,9 +80,13 @@ export async function requestAnalysis(userId: string, input: { owner: string; re
     id = row.id;
   }
 
+  const last = resume ? (await latestRun(id))?.checkpoint : undefined;
+  const fetchedAt = Date.parse(last?.repo?.raw.fetchedAt ?? "");
+  const runId = await createRun(id, last && Date.now() - fetchedAt < REUSE_FOR_MS ? last : {});
+
   after(async () => {
     try {
-      await runAnalysis(id);
+      await runAnalysis(runId);
     } catch (err) {
       console.error("Analysis failed", id, err);
     }

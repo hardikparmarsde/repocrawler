@@ -12,10 +12,8 @@ export async function githubClient(token?: string): Promise<Octokit> {
 
 export function parseRepoUrl(input: string): { owner: string; repo: string } | null {
   const url = input.trim();
-  // Full URL (https://github.com/owner/repo, http://, git@github.com:owner/repo.git, etc.)
-  const full = url.match(
-    /github\.com[/:]([a-zA-Z0-9][a-zA-Z0-9-]*)\/([a-zA-Z0-9._-]+?)(?:\.git|\/|$)/,
-  );
+  // Full URL (https://github.com/owner/repo, /tree/main links, git@github.com:owner/repo.git, etc.)
+  const full = url.match(/github\.com[/:]([a-zA-Z0-9][a-zA-Z0-9-]*)\/([a-zA-Z0-9._-]+)/i);
   if (full) return { owner: full[1], repo: full[2].replace(/\.git$/, "") };
   // Shorthand: "owner/repo"
   const short = url.match(/^([a-zA-Z0-9][a-zA-Z0-9-]*)\/([a-zA-Z0-9._-]+)$/);
@@ -460,7 +458,12 @@ export async function fetchRepoSnapshot(
   gh: Octokit,
   owner: string,
   repo: string,
-  opts: { perLabel?: number; recent?: number } = {},
+  opts: {
+    perLabel?: number;
+    recent?: number;
+    /** Called as soon as the basic facts are in, before issues and PRs are read. */
+    onOverview?: (overview: Pick<RepoSnapshot, "meta" | "languages">) => void;
+  } = {},
 ): Promise<RepoSnapshot> {
   const { repository: r } = await gh.graphql<{ repository: Record<string, unknown> }>(
     overviewQuery(),
@@ -519,6 +522,8 @@ export async function fetchRepoSnapshot(
     license: licenseName(r.licenseInfo as { spdxId: string | null; name: string } | null),
     latestRelease: toRelease(r.latestRelease as { tagName: string; publishedAt: string | null } | null),
   };
+
+  opts.onOverview?.({ meta, languages });
 
   const ownDocs: RepoDocs = {
     readme: pickDoc(r, "readme"),
@@ -803,7 +808,7 @@ query($owner: String!, $name: String!) {
     });
 }
 
-/** Canonical owner/name casing as GitHub stores it, or null if the repo is not visible. */
+/** Canonical owner/name casing as GitHub stores it, or null if the repo is not visible. Throws when GitHub can't say. */
 export async function resolveRepo(
   gh: Octokit,
   owner: string,
@@ -813,8 +818,9 @@ export async function resolveRepo(
     const { data } = await gh.rest.repos.get({ owner, repo });
     if (data.private) return null;
     return { owner: data.owner.login, repo: data.name };
-  } catch {
-    return null;
+  } catch (e) {
+    if ((e as { status?: number }).status === 404) return null;
+    throw e;
   }
 }
 
