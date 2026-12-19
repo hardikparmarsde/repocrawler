@@ -7,13 +7,7 @@ import { UNTRUSTED_NOTICE } from "./untrusted";
 import { isReadyToStart } from "./match";
 import { contributionVerdict } from "./verdict";
 import { validateCodebaseMap } from "./codebase-map";
-import type { CodebaseMapEntry, Conventions, IssueScore, MatchedIssue, SynthesisResult, UserProfile } from "./types";
-
-export interface LlmUsage {
-  costCents: number;
-  tokensIn: number;
-  tokensOut: number;
-}
+import type { CodebaseMapEntry, Conventions, IssueScore, LlmUsage, MatchedIssue, SynthesisResult, UserProfile } from "./types";
 
 // ─── Contribution rules ────────────────────────────────────────────────────
 

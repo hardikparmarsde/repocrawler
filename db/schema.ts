@@ -4,6 +4,7 @@ import {
   timestamp,
   primaryKey,
   integer,
+  bigint,
   uuid,
   pgEnum,
   jsonb,
@@ -119,6 +120,40 @@ export const repoAnalyses = pgTable(
     index("repo_analyses_user_idx").on(t.userId, t.createdAt),
     unique("repo_analyses_user_repo_unique").on(t.userId, t.owner, t.repo),
   ],
+);
+
+/**
+ * The current run of an analysis. Starting a new run deletes the old one, so a worker that can't
+ * find its row, or finds it ended, knows it has been replaced or cancelled.
+ */
+export const analysisRuns = pgTable(
+  "analysis_runs",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    analysisId: uuid("analysis_id")
+      .notNull()
+      .references(() => repoAnalyses.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    /** Updated every few seconds while the worker is alive. */
+    heartbeatAt: timestamp("heartbeat_at").defaultNow().notNull(),
+    endedAt: timestamp("ended_at"),
+    /** Results of finished steps (Partial<Checkpoint>); emptied once the report is stored. */
+    checkpoint: jsonb("checkpoint").notNull().default({}),
+  },
+  (t) => [index("analysis_runs_analysis_idx").on(t.analysisId, t.createdAt)],
+);
+
+/** What a run did, in order, so a page opened later shows the same history. */
+export const analysisEvents = pgTable(
+  "analysis_events",
+  {
+    seq: bigint("seq", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    runId: uuid("run_id")
+      .notNull()
+      .references(() => analysisRuns.id, { onDelete: "cascade" }),
+    event: jsonb("event").notNull(),
+  },
+  (t) => [index("analysis_events_run_idx").on(t.runId, t.seq)],
 );
 
 /** One row per analysis start, including re-runs; the daily limit counts these. */

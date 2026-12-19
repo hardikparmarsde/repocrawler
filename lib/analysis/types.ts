@@ -1,4 +1,4 @@
-import type { IssueLite, RepoRawData } from "@/lib/github";
+import type { IssueLite, LanguageStat, RepoMeta, RepoRawData } from "@/lib/github";
 import type { NonTaskKind } from "./issue-kind";
 import type { SelectedIssue, SelectionReport } from "./select";
 import type { MergeTimes } from "./merge-time";
@@ -85,6 +85,21 @@ export interface FinalAnalysis {
   failedScores?: Array<{ issue: SelectedIssue; error: string }>;
   rules?: RepoRules;
   mergeTimes?: MergeTimes;
+}
+
+export interface LlmUsage {
+  costCents: number;
+  tokensIn: number;
+  tokensOut: number;
+}
+
+/** Results of the finished steps of a run, so the page can show them early and a retry can reuse them. */
+export interface Checkpoint {
+  overview: { meta: RepoMeta; languages: LanguageStat[] };
+  repo: { raw: RepoRawData & { issues: SelectedIssue[] }; selection: SelectionReport };
+  rules: { rules: RepoRules; usage: LlmUsage };
+  scores: Array<{ score: IssueScore } & LlmUsage>;
+  matched: MatchedIssue[];
 }
 
 export const PROMPT_VERSION = "v2-2026-12-17";
