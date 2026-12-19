@@ -38,7 +38,7 @@ interface SavedIssuesProps {
 export function SavedIssues({ saved, trackedPrs, token }: SavedIssuesProps) {
   if (saved.length === 0) return null;
   return (
-    <section className="mb-8">
+    <section id="saved-issues" className="mb-8">
       <h2 className="font-semibold">Saved issues</h2>
       <p className="text-xs text-zinc-500 mt-0.5 mb-3">Checked on GitHub each time you open this page, so you can see if someone else took one.</p>
       <div className="divide-y divide-zinc-800 bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
@@ -62,7 +62,7 @@ export function SavedIssues({ saved, trackedPrs, token }: SavedIssuesProps) {
                   <StatusNote number={s.issueNumber} issuesNow={issuesNow} ownPrs={ownPrs} />
                 </Suspense>
               </a>
-              <SaveIssueButton owner={s.owner} repo={s.repo} number={s.issueNumber} initialSaved />
+              <SaveIssueButton owner={s.owner} repo={s.repo} number={s.issueNumber} initialSaved inSavedList />
             </div>
           ));
         })}

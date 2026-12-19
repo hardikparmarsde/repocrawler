@@ -32,7 +32,22 @@ test("saving an issue, seeing its state, and removing it", async ({ page }) => {
   const save = page.getByRole("button", { name: /^Save issue #/ }).first();
   const label = (await save.getAttribute("aria-label"))!;
   await expect(save).toHaveAttribute("aria-pressed", "false");
+  // Hold the request for a moment, so the loading state is there to see.
+  await page.route("**/analyze/encode/httpx", async (route) => {
+    if (route.request().method() === "POST") await new Promise((r) => setTimeout(r, 700));
+    await route.continue();
+  });
   await save.click();
+  await expect(save).toHaveAttribute("aria-busy", "true");
+  await expect(page.getByRole("button", { name: label, exact: true })).toHaveAttribute("aria-pressed", "true");
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/saved.png` });
+  await page.unroute("**/analyze/encode/httpx");
+
+  // The link leads to the list, and going back still shows the issue as saved.
+  await page.getByRole("link", { name: "View saved" }).click();
+  await expect(page).toHaveURL(/\/contributions#saved-issues$/);
+  await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
+  await page.goBack();
   await expect(page.getByRole("button", { name: label, exact: true })).toHaveAttribute("aria-pressed", "true");
 
   // It is still saved after a reload, so it came from the database.

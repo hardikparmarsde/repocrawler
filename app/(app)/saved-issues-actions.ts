@@ -1,7 +1,6 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { savedIssues } from "@/db/schema";
@@ -9,7 +8,8 @@ import { findAnalysis } from "@/lib/analysis/request";
 import { latestRun } from "@/lib/analysis/runs";
 import type { FinalAnalysis } from "@/lib/analysis/types";
 
-export type SaveIssueState = { saved: boolean; error?: string };
+/** `changed` is set when it worked. The page isn't refreshed here: the button would wait for all of it. */
+export type SaveIssueState = { saved: boolean; changed?: boolean; error?: string };
 
 /** Saves the issue when it isn't saved yet, and removes it when it is. */
 export async function toggleSavedIssue(prev: SaveIssueState, formData: FormData): Promise<SaveIssueState> {
@@ -51,6 +51,5 @@ export async function toggleSavedIssue(prev: SaveIssueState, formData: FormData)
       );
   }
 
-  revalidatePath("/contributions");
-  return { saved: save };
+  return { saved: save, changed: true };
 }
