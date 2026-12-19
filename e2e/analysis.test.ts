@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { analysisRowCount, e2eBlocker, removeTestUser, seedFinishedAnalysis, seedTestUser, sessionCookie } from "./fixtures/test-user";
+import { analysisRowCount, e2eBlocker, removeTestUser, runIds, seedFinishedAnalysis, seedRunningAnalysis, seedTestUser, sessionCookie } from "./fixtures/test-user";
 
 // Full analysis flow against a real repo. Override with E2E_REPO=owner/name.
 const REPO = process.env.E2E_REPO ?? "refinedev/refine";
@@ -29,6 +29,7 @@ test("saving an issue, seeing its state, and removing it", async ({ page }) => {
 
   await page.goto("/analyze/encode/httpx");
   await expect(page.getByText(/Checked on GitHub just now/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText("may be done: it mentions PR #4321, which is merged")).toBeVisible();
   const save = page.getByRole("button", { name: /^Save issue #/ }).first();
   const label = (await save.getAttribute("aria-label"))!;
   await expect(save).toHaveAttribute("aria-pressed", "false");
@@ -73,6 +74,37 @@ test("saving an issue, seeing its state, and removing it", async ({ page }) => {
   expect((await main.boundingBox())!.width).toBe(390);
   expect(await main.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/phone.png` });
+});
+
+test("refreshing during an analysis continues the same run", async ({ page }) => {
+  test.setTimeout(2 * 60 * 1000);
+  const { runId, log, stop } = await seedRunningAnalysis("e2e-owner", "refresh");
+  const elapsed = async () => {
+    const [, min, sec] = (await page.getByText(/\d:\d\d elapsed/).innerText()).match(/(\d+):(\d\d) elapsed/)!;
+    return Number(min) * 60 + Number(sec);
+  };
+  try {
+    log.start("details");
+    log.say("Before the refresh");
+    await log.settled();
+    await page.goto("/analyze/e2e-owner/refresh");
+    await expect(page.getByText("Before the refresh")).toBeVisible();
+    await expect.poll(elapsed, { timeout: 20_000 }).toBeGreaterThanOrEqual(5);
+    const before = await elapsed();
+
+    await page.reload();
+    await expect(page.getByText(/Analyzing · step 1 of 5/)).toBeVisible();
+    await expect(page.getByText("Before the refresh")).toHaveCount(1);
+    expect(await elapsed()).toBeGreaterThanOrEqual(before);
+    expect(await runIds()).toEqual([runId]);
+
+    // What happens next still arrives by itself.
+    log.say("After the refresh");
+    await expect(page.getByText("After the refresh")).toBeVisible({ timeout: 15_000 });
+  } finally {
+    stop();
+    await log.settled();
+  }
 });
 
 test(`analyzes ${REPO} end to end`, async ({ page, context }) => {

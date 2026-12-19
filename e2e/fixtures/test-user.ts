@@ -4,7 +4,9 @@ import { lookup } from "node:dns/promises";
 import { encode } from "next-auth/jwt";
 import { and, eq, sql } from "drizzle-orm";
 import { db } from "../../db";
-import { accounts, repoAnalyses, savedIssues, userSkills, users } from "../../db/schema";
+import { accounts, analysisRuns, repoAnalyses, savedIssues, userSkills, users } from "../../db/schema";
+import { RunLog } from "../../lib/analysis/run-log";
+import { beat, createRun, dbRunStore } from "../../lib/analysis/runs";
 import type { FinalAnalysis } from "../../lib/analysis/types";
 import type { RepoSnapshot } from "../../lib/github";
 
@@ -80,6 +82,26 @@ export async function sessionCookie(baseURL: string) {
   return { name, value, url: baseURL, httpOnly: true, sameSite: "Lax" as const };
 }
 
+/** An analysis that looks like it is running, without a worker or AI calls. `stop` ends its heartbeat. */
+export async function seedRunningAnalysis(owner: string, repo: string): Promise<{ runId: string; log: RunLog; stop: () => void }> {
+  const [row] = await db
+    .insert(repoAnalyses)
+    .values({ userId: TEST_USER_ID, owner, repo, status: "analyzing", startedAt: new Date() })
+    .returning({ id: repoAnalyses.id });
+  const runId = await createRun(row.id, {});
+  const timer = setInterval(() => void beat(runId).catch(() => {}), 5_000);
+  return { runId, log: new RunLog(dbRunStore(runId)), stop: () => clearInterval(timer) };
+}
+
+export async function runIds(): Promise<string[]> {
+  const rows = await db
+    .select({ id: analysisRuns.id })
+    .from(analysisRuns)
+    .innerJoin(repoAnalyses, eq(repoAnalyses.id, analysisRuns.analysisId))
+    .where(eq(repoAnalyses.userId, TEST_USER_ID));
+  return rows.map((r) => r.id);
+}
+
 /**
  * Gives the test user a finished analysis built from a frozen snapshot, so pages can be tested
  * without AI calls, plus one saved issue that is no longer open on GitHub.
@@ -100,7 +122,8 @@ export async function seedFinishedAnalysis(owner: string, repo: string, closedIs
       totalTokensOut: 0,
     },
     matched: issues.map((issue, i) => ({
-      issue,
+      // One issue whose PR seems to be merged already.
+      issue: i === 1 ? { ...issue, mergedPrs: [4321] } : issue,
       score: { issueNumber: issue.number, difficulty: 2, estimatedHours: 2, skillTags: [], rationale: "" },
       matchScore: 0.5,
       rank: i + 1,
