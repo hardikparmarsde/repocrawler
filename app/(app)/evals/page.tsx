@@ -39,25 +39,25 @@ export default async function EvalsPage() {
   });
 
   return (
-    <div className="max-w-5xl mx-auto p-4 md:p-8">
+    <div className="max-w-6xl mx-auto p-4 md:p-8">
       <h1 className="text-2xl font-bold mb-2 flex items-center gap-2">
         <LineChart className="w-6 h-6" /> Evaluation Dashboard
       </h1>
       <p className="text-sm text-zinc-500 mb-8">
-        Nightly runs against the gold set. Precision@3, recall@10, cost per query.
+        How well the ranking finds issues picked by hand, tested on saved copies of {queries.length}{" "}
+        {queries.length === 1 ? "repo" : "repos"}. P@3: how many of the top 3 were picked. R@10: how many of the picks made the top 10.
       </p>
 
       {queries.length === 0 ? (
         <div className="border border-dashed border-zinc-800 rounded-xl p-12 text-center">
           <p className="text-sm text-zinc-400 mb-2">No gold-set queries yet.</p>
           <p className="text-xs text-zinc-500">
-            Seed via <code className="mono bg-zinc-800 px-1 py-0.5 rounded">npm run eval:seed</code>, then run{" "}
-            <code className="mono bg-zinc-800 px-1 py-0.5 rounded">npm run eval:run</code>.
+            Pick issues in eval/picks.json, then run <code className="mono bg-zinc-800 px-1 py-0.5 rounded">npm run eval:run -- --pipeline current --picked --db</code>.
           </p>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-4 mb-8">
+          <div className="grid sm:grid-cols-3 gap-4 mb-8">
             <StatCard label="Avg Precision@3" value={`${avgPrecision.toFixed(1)}%`} />
             <StatCard label="Avg Recall@10" value={`${avgRecall.toFixed(1)}%`} />
             <StatCard label="Avg Cost / Query" value={`$${avgCost.toFixed(4)}`} />
@@ -69,16 +69,17 @@ export default async function EvalsPage() {
                 Latest run per gold query ({queries.length})
               </h2>
             </div>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+<table className="w-full text-sm">
               <thead className="bg-zinc-900 text-xs uppercase text-zinc-500">
                 <tr>
-                  <th className="text-left px-5 py-2 font-medium">Query</th>
-                  <th className="text-left px-5 py-2 font-medium">Repo</th>
-                  <th className="text-right px-5 py-2 font-medium">P@3</th>
-                  <th className="text-right px-5 py-2 font-medium">R@10</th>
-                  <th className="text-right px-5 py-2 font-medium">Cost</th>
-                  <th className="text-right px-5 py-2 font-medium">Latency</th>
-                  <th className="text-right px-5 py-2 font-medium">Version</th>
+                  <th className="text-left px-5 py-2 font-medium whitespace-nowrap">Query</th>
+                  <th className="text-left px-5 py-2 font-medium whitespace-nowrap">Repo</th>
+                  <th className="text-right px-5 py-2 font-medium whitespace-nowrap">P@3</th>
+                  <th className="text-right px-5 py-2 font-medium whitespace-nowrap">R@10</th>
+                  <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Cost</th>
+                  <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Latency</th>
+                  <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Version</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
@@ -86,23 +87,23 @@ export default async function EvalsPage() {
                   const r = latestByQuery.get(q.id);
                   return (
                     <tr key={q.id} className="hover:bg-zinc-800/50">
-                      <td className="px-5 py-3">{q.label}</td>
+                      <td className="px-5 py-3 whitespace-nowrap">{q.label}</td>
                       <td className="px-5 py-3 mono text-xs text-zinc-400">
                         {q.owner}/{q.repo}
                       </td>
-                      <td className="text-right mono text-xs">
+                      <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                         {r ? `${(r.precisionAt3 / 100).toFixed(0)}%` : "—"}
                       </td>
-                      <td className="text-right mono text-xs">
+                      <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                         {r ? `${(r.recallAt10 / 100).toFixed(0)}%` : "—"}
                       </td>
-                      <td className="text-right mono text-xs">
+                      <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                         {r ? `$${(r.costCents / 100).toFixed(4)}` : "—"}
                       </td>
-                      <td className="text-right mono text-xs">
+                      <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                         {r ? `${(r.latencyMs / 1000).toFixed(1)}s` : "—"}
                       </td>
-                      <td className="text-right mono text-xs text-zinc-500">
+                      <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs text-zinc-500">
                         {r?.promptVersion ?? "—"}
                       </td>
                     </tr>
@@ -110,6 +111,7 @@ export default async function EvalsPage() {
                 })}
               </tbody>
             </table>
+</div>
           </section>
 
           {experiments.length >= 1 && (
@@ -120,15 +122,16 @@ export default async function EvalsPage() {
                   Experiments — grouped by prompt version
                 </h2>
               </div>
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+<table className="w-full text-sm">
                 <thead className="bg-zinc-900 text-xs uppercase text-zinc-500">
                   <tr>
-                    <th className="text-left px-5 py-2 font-medium">Version</th>
-                    <th className="text-right px-5 py-2 font-medium">Runs</th>
-                    <th className="text-right px-5 py-2 font-medium">Avg P@3</th>
-                    <th className="text-right px-5 py-2 font-medium">Avg R@10</th>
-                    <th className="text-right px-5 py-2 font-medium">Avg Cost</th>
-                    <th className="text-right px-5 py-2 font-medium">Avg Latency</th>
+                    <th className="text-left px-5 py-2 font-medium whitespace-nowrap">Version</th>
+                    <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Runs</th>
+                    <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Avg P@3</th>
+                    <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Avg R@10</th>
+                    <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Avg Cost</th>
+                    <th className="text-right px-5 py-2 font-medium whitespace-nowrap">Avg Latency</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-800">
@@ -139,23 +142,23 @@ export default async function EvalsPage() {
                     return (
                       <tr key={e.version} className="hover:bg-zinc-800/50">
                         <td className="px-5 py-3 mono text-xs">{e.version}</td>
-                        <td className="text-right mono text-xs">{e.runs}</td>
-                        <td className="text-right mono text-xs">
+                        <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">{e.runs}</td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                           {e.avgP.toFixed(1)}%
                           {dP !== null && (
                             <Delta v={dP} suffix="%" />
                           )}
                         </td>
-                        <td className="text-right mono text-xs">
+                        <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                           {e.avgR.toFixed(1)}%
                           {dR !== null && (
                             <Delta v={dR} suffix="%" />
                           )}
                         </td>
-                        <td className="text-right mono text-xs">
+                        <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                           ${e.avgCost.toFixed(4)}
                         </td>
-                        <td className="text-right mono text-xs">
+                        <td className="px-5 py-3 text-right whitespace-nowrap mono text-xs">
                           {e.avgLatency.toFixed(1)}s
                         </td>
                       </tr>
@@ -163,6 +166,7 @@ export default async function EvalsPage() {
                   })}
                 </tbody>
               </table>
+</div>
             </section>
           )}
         </>
