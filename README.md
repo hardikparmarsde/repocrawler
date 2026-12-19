@@ -15,6 +15,10 @@
 6. Adds facts read by plain code, not AI: workflows that close PRs, how many outsider PRs get merged, and setup commands with the file each comes from.
 7. Checks GitHub again each time you open a result, and hides issues that were taken since.
 
+While it runs, the page shows each step, a live activity feed and the report sections that are ready. Progress is stored in
+`analysis_runs` and `analysis_events` and streamed with Server-Sent Events, so closing the tab loses nothing. A failed or
+cancelled run keeps its finished steps and can be retried from there. A run counts as dead when its worker sends no heartbeat for a minute.
+
 Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
 
 **Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Auth.js (GitHub OAuth, read-only scopes) · Drizzle + Postgres (Neon) · Groq / Gemini / Anthropic.
@@ -55,7 +59,7 @@ cp .env.example .env.local
 ### 5. Push schema + run
 
 ```bash
-npm run db:push     # creates tables in your DB
+npm run db:push     # creates tables in your DB; run it again after pulling schema changes
 npm run dev         # http://localhost:3000
 ```
 

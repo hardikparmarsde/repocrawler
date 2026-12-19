@@ -61,7 +61,7 @@ test("saving an issue, seeing its state, and removing it", async ({ page }) => {
 });
 
 test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
-  test.setTimeout(8 * 60 * 1000);
+  test.setTimeout(13 * 60 * 1000);
 
   await page.goto("/analyze");
   await expect(page.getByRole("heading", { name: "Analyze a repository" })).toBeVisible();
@@ -80,15 +80,29 @@ test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
   expect(await analysisRowCount(OWNER, NAME)).toBe(1);
   await other.close();
 
-  // Loading state names the real provider and gives a time estimate.
-  const loading = page.getByText(/Analyzing —|Analysis queued/);
-  if (await loading.isVisible()) {
-    await expect(page.getByText(/This takes /)).toBeVisible();
-    await expect(page.getByText("~45 seconds")).toHaveCount(0);
-  }
+  // The plan and the timer are there at once; repo facts and issues follow while it still runs.
+  await expect(page.getByText(/Analyzing · step \d of 5/)).toBeVisible();
+  await expect(page.getByText(/\d:\d\d elapsed · usually /)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "While you wait" })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/^Checked \d+ open issues/)).toBeVisible();
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/live.png`, fullPage: true });
 
-  // Wait for the run to finish (auto-refresh every 4s; runs time out after 6 minutes).
-  await expect(page.getByText(/^(complete|failed)$/)).toBeVisible({ timeout: 7 * 60 * 1000 });
+  // Cancelling keeps what is finished, and a retry goes on from there.
+  await page.getByRole("button", { name: "Cancel" }).click();
+  await expect(page.getByText("Analysis cancelled")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: /Set it up/ })).toBeVisible();
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/cancelled.png`, fullPage: true });
+  await page.getByRole("button", { name: "Retry from this step" }).click();
+  await expect(page.getByText("kept from the last run").first()).toBeVisible({ timeout: 30_000 });
+
+  // Scores arrive without a reload, and a reload shows the same history.
+  await expect(page.getByText(/^Scored #\d+/).first()).toBeVisible({ timeout: 4 * 60 * 1000 });
+  await page.reload();
+  await expect(page.getByText(/^Scored #\d+/).first()).toBeVisible();
+  if (process.env.E2E_SCREENSHOTS) await page.screenshot({ path: `${process.env.E2E_SCREENSHOTS}/scoring.png`, fullPage: true });
+
+  // The finished report replaces the live page by itself.
+  await expect(page.getByText(/^(complete|failed)$/).first()).toBeVisible({ timeout: 7 * 60 * 1000 });
   const failed = await page.getByText("Analysis failed").isVisible();
   if (failed) {
     const reason = await page.locator("text=Analysis failed >> xpath=following-sibling::p").innerText();
@@ -117,7 +131,7 @@ test(`analyzes ${REPO} end to end`, async ({ page, context }) => {
   }
 
   // Real data, not LLM guesses.
-  await expect(page.getByText("Median time to merge")).toBeVisible();
+  await expect(page.getByText("Median time to merge", { exact: true })).toBeVisible();
   await expect(page.getByText(/merged or approved PRs in the last 30 days/).first()).toBeVisible();
   await expect(page.getByText("(includes PRs)")).toHaveCount(0);
   await expect(page.getByText(/^cost: /)).toBeVisible();
@@ -136,5 +150,7 @@ test("unknown repos show a clear error", async ({ page }) => {
   await page.goto("/analyze");
   await page.getByPlaceholder("github.com/vercel/next.js").fill("this-owner-does-not-exist-9f3/nope");
   await page.getByRole("button", { name: /Analyze/ }).click();
-  await expect(page.getByText(/couldn.t find that repository/)).toBeVisible();
+  await expect(page.getByText(/couldn.t find this-owner-does-not-exist-9f3\/nope/)).toBeVisible();
+  // What was typed is still there to correct.
+  await expect(page.getByPlaceholder("github.com/vercel/next.js")).toHaveValue("this-owner-does-not-exist-9f3/nope");
 });
