@@ -5,6 +5,7 @@ import { knownFolders, repoContextBlock, scoreIssuePrompt, synthesizePrompt } fr
 import { emptyRules, ruleSources, rulesPrompt, verifyRules, type RawRules, type RepoRules } from "./rules";
 import { UNTRUSTED_NOTICE } from "./untrusted";
 import { isReadyToStart } from "./match";
+import { lowMergeWarning } from "./outsiders";
 import { contributionVerdict } from "./verdict";
 import { validateCodebaseMap } from "./codebase-map";
 import type { CodebaseMapEntry, Conventions, IssueScore, LlmUsage, MatchedIssue, SynthesisResult, UserProfile } from "./types";
@@ -135,8 +136,12 @@ export async function synthesizeAll(
       ? { issueNumber: pick, justification: String(parsed.my_pick_justification ?? "").slice(0, 300) }
       : null;
 
+  // When nobody outside can open a PR, the verdict already says so.
+  const warning = verdict.canOpenPr ? lowMergeWarning(raw.outsiders) : null;
+  const summary = String(parsed.summary ?? "Analysis incomplete.").slice(0, 1200);
+
   return {
-    summary: String(parsed.summary ?? "Analysis incomplete.").slice(0, 1200),
+    summary: warning ? `${summary} ${warning}` : summary,
     codebaseMap: validateCodebaseMap(parsed.codebase_map ?? [], knownFolders(raw)),
     conventions: normalizeConventions(parsed.conventions),
     myPick,

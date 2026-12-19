@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { outsiderStats, type OutsiderPr } from "../../lib/analysis/outsiders";
+import { lowMergeWarning, outsiderFact, outsiderStats, type OutsiderPr, type OutsiderStats } from "../../lib/analysis/outsiders";
 
 const NOW = Date.parse("2026-12-19T00:00:00Z");
 const pr = (over: Partial<OutsiderPr> = {}): OutsiderPr => ({
@@ -26,4 +26,16 @@ test("a merge counts as a response, and few PRs give no median", () => {
 
 test("no PRs at all doesn't crash", () => {
   assert.equal(outsiderStats([], NOW).total, 0);
+});
+
+const stats = (merged: number, total: number): OutsiderStats => ({ ...outsiderStats([], NOW), merged, total });
+
+test("the summary warns only when few outsiders' PRs are merged and there are enough to say", () => {
+  assert.match(lowMergeWarning(stats(0, 71))!, /only 0 of 71 recently finished pull requests/);
+  assert.match(lowMergeWarning(stats(1, 10))!, /1 of 10/);
+  assert.equal(lowMergeWarning(stats(2, 10)), null);
+  assert.equal(lowMergeWarning(stats(0, 4)), null);
+  assert.equal(lowMergeWarning(null), null);
+  assert.equal(lowMergeWarning(undefined), null);
+  assert.equal(outsiderFact(stats(0, 4)), null);
 });

@@ -1,6 +1,7 @@
 import type { IssueLite, RepoRawData } from "@/lib/github";
 import type { UserProfile } from "./types";
 import type { RepoRules } from "./rules";
+import { lowMergeWarning, outsiderFact } from "./outsiders";
 import { projectNames } from "./skills";
 import type { Verdict } from "./verdict";
 import { asData } from "./untrusted";
@@ -84,12 +85,19 @@ export function synthesizePrompt(
   const status = verdict.canOpenPr
     ? verdict.label
     : `${verdict.label}. Say this first in the summary, and do not suggest opening a pull request.`;
+  const fact = outsiderFact(raw.outsiders);
+  const odds = !fact
+    ? "unknown. Don't guess how likely a pull request is to be merged."
+    : lowMergeWarning(raw.outsiders)
+      ? `${fact}. The page adds a warning about this after your summary, so don't mention merging or reviews, don't guess reasons, and don't call contributing here quick, easy or a good match overall.`
+      : `${fact}.`;
   return `
 You are generating a personalized contributor onboarding guide for an engineer
 exploring an open-source repository.
 
 User profile: ${profileSummary(profile)}
 Contribution status: ${status}
+Chances of getting merged: ${odds}
 
 Return STRICT JSON only, matching this exact shape:
 {

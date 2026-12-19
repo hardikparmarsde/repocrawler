@@ -47,3 +47,19 @@ export function outsiderStats(prs: OutsiderPr[], now: number): OutsiderStats {
     to: recent.at(-1)?.closedAt ?? null,
   };
 }
+
+/** Below this share of merged PRs, the summary warns that getting merged is hard. */
+const LOW_MERGE_SHARE = 0.2;
+
+/** "3 of 40 pull requests…", or null when there are too few to say. */
+export function outsiderFact(stats: OutsiderStats | null | undefined): string | null {
+  if (!stats || stats.total < MIN_PRS_FOR_MEDIAN) return null;
+  return `${stats.merged} of ${stats.total} recently finished pull requests from outside contributors were merged on GitHub`;
+}
+
+/** A sentence for the summary when few outsiders' PRs get merged, else null. Not left to the AI, which may skip it. */
+export function lowMergeWarning(stats: OutsiderStats | null | undefined): string | null {
+  const fact = outsiderFact(stats);
+  if (!fact || !stats || stats.merged / stats.total >= LOW_MERGE_SHARE) return null;
+  return `Getting a pull request merged here may be hard: only ${fact}. Some projects merge by hand, which GitHub shows as closed, so ask in the issue before you start.`;
+}
