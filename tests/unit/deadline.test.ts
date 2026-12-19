@@ -39,3 +39,23 @@ test("Gemini stops at the deadline when it hangs or stays busy", async () => {
   await assert.rejects(geminiRetry(busy, Date.now() + 500), OutOfTimeError);
   assert.equal(calls, 1);
 });
+
+test("Groq takes over soon when Gemini is slow, and Gemini gets the rest when Groq fails too", async () => {
+  const { geminiThenGroq } = await import("../../lib/llm");
+  const start = Date.now();
+  const calls: string[] = [];
+  const run = (groqWorks: boolean, geminiError: Error) =>
+    geminiThenGroq(start + 60_000, async (provider, deadline) => {
+      calls.push(provider);
+      if (provider === "groq" && groqWorks) return "groq";
+      if (provider === "groq") throw new Error("Groq is used up");
+      if (deadline === start + 60_000) return "gemini";
+      assert.ok(deadline <= Date.now() + 10_000);
+      throw geminiError;
+    });
+  assert.equal(await run(true, new OutOfTimeError("Gemini")), "groq");
+  assert.equal(await run(false, new OutOfTimeError("Gemini")), "gemini");
+  assert.deepEqual(calls, ["gemini", "groq", "gemini", "groq", "gemini"]);
+  // A used-up Gemini isn't asked again.
+  await assert.rejects(run(false, new Error("quota")), /Groq is used up/);
+});

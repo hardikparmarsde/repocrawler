@@ -1,6 +1,7 @@
 import type { Schema } from "@google/genai";
 import { env } from "@/lib/env";
 import { anthropic, MODELS as ANTHROPIC_MODELS, estimateCostCents } from "@/lib/anthropic";
+import { OutOfTimeError } from "@/lib/deadline";
 import { gemini, GEMINI_MODELS, geminiRetry } from "@/lib/gemini";
 import { GROQ_PRICES, groqJson } from "@/lib/groq";
 import type { LlmProvider } from "@/lib/analysis/types";
@@ -61,8 +62,8 @@ export interface LlmJsonResult {
   provider: LlmProvider;
 }
 
-/** Part of the remaining time Gemini may use before Groq takes over. */
-const GEMINI_TIME_SHARE = 0.6;
+/** How long Gemini may take before Groq is asked. On slow days it needs 30 to 100 s, Groq only a few. */
+export const GEMINI_HEAD_START_MS = 10_000;
 
 let nextSlotAt = 0;
 
@@ -97,12 +98,29 @@ interface GenerateOptions {
 export async function generateJson(opts: GenerateOptions): Promise<LlmJsonResult> {
   const provider = llmProvider(opts.role);
   if (provider !== "gemini" || opts.deadline === undefined || !env.GROQ_API_KEY) return callProvider(provider, opts);
-  const now = Date.now();
+  return geminiThenGroq(opts.deadline, (p, deadline) => callProvider(p, { ...opts, deadline }));
+}
+
+/** Gemini gets a head start, then Groq is asked. If Groq can't answer and Gemini was only slow, Gemini gets the time left. */
+export async function geminiThenGroq<T>(
+  deadline: number,
+  call: (provider: "gemini" | "groq", deadline: number) => Promise<T>,
+  headStartMs = GEMINI_HEAD_START_MS,
+): Promise<T> {
+  const reason = (e: unknown) => (e instanceof Error ? e.message.slice(0, 200) : e);
+  let geminiError: unknown;
   try {
-    return await callProvider("gemini", { ...opts, deadline: now + (opts.deadline - now) * GEMINI_TIME_SHARE });
+    return await call("gemini", Math.min(deadline, Date.now() + headStartMs));
   } catch (e) {
-    console.log(`[llm] Gemini failed, trying Groq: ${e instanceof Error ? e.message.slice(0, 200) : e}`);
-    return callProvider("groq", opts);
+    geminiError = e;
+    console.log(`[llm] Gemini failed, trying Groq: ${reason(e)}`);
+  }
+  try {
+    return await call("groq", deadline);
+  } catch (e) {
+    if (!(geminiError instanceof OutOfTimeError) || Date.now() >= deadline) throw e;
+    console.log(`[llm] Groq failed too, giving Gemini the time left: ${reason(e)}`);
+    return call("gemini", deadline);
   }
 }
 
