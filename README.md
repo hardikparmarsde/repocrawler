@@ -1,159 +1,312 @@
-# RepoCrawler
+<div align="center">
 
-**Contribute to any open-source project in 10 minutes, not 3 weeks.** Paste a public GitHub repo URL; get a personalized contributor onboarding path — the repo's contribution policy and PR checklist, matched issues, a map of its real folders, active maintainers, and real merge times, tailored to your skills.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-on-dark.svg">
+  <img src="docs/brand/logo-on-light.svg" alt="RepoCrawler" width="320">
+</picture>
 
----
+### Find an open source issue you can actually work on
 
-## Status: Phase 5 — feature complete, hardening
+Paste a public GitHub repo. Get issues matched to your skills,<br>
+the project's rules, and the steps to set it up, usually in a few minutes.
 
-**What an analysis does:**
-1. Reads the repo through a few GitHub GraphQL requests: README, contributing guide (root, `.github/`, `docs/`, or the owner's shared `.github` repo), PR template, `AI_POLICY.md`, top-level folders (plus one level inside `packages/` and `apps/`), open issues, recent PRs, workflows and setup files.
-2. Picks up to 15 open issues: active ones first (beginner-labelled, then most recently active), then stale ones, then ones with hardly any description or a label like `needs-design`. Hides only issues that are locked, assigned or linked to an open PR, and says how many.
-3. Says whether outsiders can open PRs. GitHub's own settings (archived, PRs off, collaborators only) win; otherwise an LLM extracts the policy and a checklist from the full guides. Every quote must exist in the source, and the policy quote must state the policy; other claims are dropped.
-4. Scores each issue's difficulty and skills with Groq, Gemini or Claude, staying within the provider's per-minute limits.
-5. Ranks issues for your skills (skill aliases, stale issues always last, monorepo package/framework check) and writes a summary.
-6. Adds facts read by plain code, not AI: workflows that close PRs, how many outsider PRs get merged, and setup commands with the file each comes from.
-7. Checks GitHub again each time you open a result, and hides issues that were taken since.
+**[Try it live](https://repocrawler.vercel.app)** · [What you get](#what-you-get) · [How it works](#how-it-works) · [Run it yourself](#run-it-yourself) · [Results](#how-good-are-the-matches)
 
-While it runs, the page shows each step, a live activity feed and the report sections that are ready. Progress is stored in
-`analysis_runs` and `analysis_events` and streamed with Server-Sent Events, so closing the tab loses nothing. A failed or
-cancelled run keeps its finished steps and can be retried from there. A run counts as dead when its worker sends no heartbeat for a minute.
+[![CI](https://github.com/hardikparmarsde/repocrawler/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hardikparmarsde/repocrawler/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-34d399)](LICENSE)
+![Next.js 16](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
 
-Medians, counts and maintainers are computed in code from GitHub data, not by the LLM. Repo text is treated as untrusted data in every prompt.
+<p>
+  <a href="https://repocrawler.vercel.app"><img src="docs/images/demo.gif" alt="RepoCrawler analyzing shadcn-ui/ui step by step, then showing the finished report" width="800"></a>
+</p>
+<p><sub>A real analysis of <code>shadcn-ui/ui</code>, sped up. It took 3 min 58 s.</sub></p>
 
-**Stack:** Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 · Auth.js (GitHub OAuth, read-only scopes) · Drizzle + Postgres (Neon) · Groq / Gemini / Anthropic.
+</div>
 
----
+## Why
 
-## Quickstart
+Starting in open source is hard for reasons that have little to do with code:
 
-### 1. Install deps
+- The issue you pick already has someone's pull request on it.
+- The rules are spread over three files, and a bot closes your PR because you missed one.
+- You can't tell if the project merges pull requests from outsiders at all.
 
-```bash
-npm install
+RepoCrawler checks these things **before** you spend a weekend on them.
+
+## What you get
+
+Click a section to see it. All pictures come from the same `shadcn-ui/ui` report.
+
+<details open>
+<summary><b>Issues matched to your skills</b></summary>
+
+<br>
+
+You list your skills once. Each issue gets a difficulty, a time estimate and a match score. Issues that are assigned, locked or already have an open PR are hidden, and the report says how many. Opening the report checks GitHub again, so you don't start on something that was taken yesterday.
+
+<img src="docs/images/matched-issues.png" alt="List of matched issues with difficulty, hours and match score, next to a recommended pick and merge statistics" width="760">
+
+</details>
+
+<details>
+<summary><b>A checklist to follow before you open a PR</b></summary>
+
+<br>
+
+Each item shows the sentence it comes from and links to the file. If the quote isn't really in the file, the item is dropped.
+
+<img src="docs/images/pr-checklist.png" alt="Checklist where every item has a quote and a link to CONTRIBUTING.md" width="560">
+
+</details>
+
+<details>
+<summary><b>A warning about bots that close PRs</b></summary>
+
+<br>
+
+Read from the project's own workflow files.
+
+<img src="docs/images/pr-bots.png" alt="Three workflow rules that can close a pull request, each with a link to its file" width="560">
+
+</details>
+
+<details>
+<summary><b>Setup commands that come from the repo</b></summary>
+
+<br>
+
+Found in files like `package.json` and `.nvmrc`, not written by AI.
+
+<img src="docs/images/setup.png" alt="Node version and install, run, build, test, lint and type check commands, each with its source file" width="560">
+
+</details>
+
+<details>
+<summary><b>And also</b></summary>
+
+<br>
+
+- **Your odds:** how many recent PRs from outsiders were merged, and how long the first reply took
+- **Who is active:** people who merged or approved PRs in the last 30 days
+- **Folder map:** the repo's real folders, with a short note on each
+- **Saved issues:** bookmark an issue and see later if it's still free
+- **PR tracker:** your pull requests, and whose turn it is to act
+
+</details>
+
+## How it works
+
+```mermaid
+flowchart TD
+    A["Paste a repo URL"] --> B["Read issues, PRs and guides"]
+    B --> C["Keep up to 15 free issues"]
+    C --> D["Find the contribution rules"]
+    D --> E["Check each quote in its file"]
+    E --> F["Score every issue"]
+    F --> G["Rank them for your skills"]
+    G --> H["Write summary and folder map"]
+
+    classDef ai fill:#7c3aed,stroke:#5b21b6,color:#ffffff
+    classDef code fill:#047857,stroke:#065f46,color:#ffffff
+    class D,F,H ai
+    class B,C,E,G code
 ```
 
-### 2. Create a Neon database
+**Purple** steps use AI. **Green** steps are plain code.
 
-1. https://console.neon.tech → create free project
-2. Copy the connection string into `DATABASE_URL`
+AI only does the parts that need reading. Anything that can be counted is counted:
 
-The app uses Neon's HTTP driver, so a plain local Postgres (including the one in
-`docker-compose.yml`) will not work. A Neon branch is the easiest local dev database.
-
-### 3. Create a GitHub OAuth app
-
-- https://github.com/settings/developers → New OAuth App
-- Homepage URL: `http://localhost:3000`
-- Callback URL: `http://localhost:3000/api/auth/callback/github`
-- Copy Client ID + generate Client Secret
-
-### 4. Configure env
-
-```bash
-cp .env.example .env.local
-# Fill in DATABASE_URL, AUTH_SECRET, AUTH_GITHUB_ID, AUTH_GITHUB_SECRET
-# Generate AUTH_SECRET: openssl rand -base64 32
-```
-
-### 5. Push schema + run
-
-```bash
-npm run db:push     # creates tables in your DB; run it again after pulling schema changes
-npm run dev         # http://localhost:3000
-```
-
-Sign in with GitHub → set skills → paste `github.com/vercel/next.js` → done.
-
----
-
-## Scripts
-
-| Command | What it does |
+| Decided by AI | Decided by code |
 |---|---|
-| `npm run dev` | Dev server at http://localhost:3000 |
-| `npm run build` | Production build |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript check (no emit) |
-| `npm run db:push` | Push schema to DB (dev — no migrations) |
-| `npm run db:generate` | Generate SQL migration from schema change |
-| `npm run db:studio` | Browse DB in Drizzle Studio |
-| `npm test` | Unit tests (Node test runner via tsx) |
-| `npm run test:e2e` | Playwright smoke tests |
-| `npm run eval:snapshot` | Freeze open issues + repo data for the 10 gold repos (needs `GITHUB_TOKEN`) |
-| `npm run eval:worksheet` | Write `eval/WORKSHEET.md` for hand-picking expected issues |
-| `npm run eval:run -- --pipeline legacy\|current` | Score the snapshots with the old or current pipeline (`--picked`: only repos with picks; stops when the daily quota runs out and reuses finished scores next time) |
-| `npm run eval:report` | Before/after P@3 and R@10 → `docs/EVAL_REPORT.md` |
+| Difficulty, hours and skills of an issue | Which issues are hidden, and the final ranking |
+| Reading rules out of a guide | Checking that each quoted rule is in the guide |
+| The summary and the folder notes | Merge times, merge counts, active maintainers |
+| | Setup commands and PR-closing bots |
 
-### Optional env vars
+### Engineering notes
+
+<details>
+<summary><b>You can close the tab while it runs</b></summary>
+
+<br>
+
+The analysis runs on the server. Each step is saved to Postgres and streamed to the page with Server-Sent Events, so a refresh continues the same run instead of starting a new one. If a run fails, "Retry from this step" keeps the finished parts.
+
+Code: [`lib/analysis/run.ts`](lib/analysis/run.ts), [`events/route.ts`](app/api/runs/%5BrunId%5D/events/route.ts)
+
+</details>
+
+<details>
+<summary><b>Slow or used-up AI providers don't have to stop a run</b></summary>
+
+<br>
+
+A run has to finish within the 300 seconds the host allows, so every step has its own deadline. With both keys set, Gemini gets 10 seconds to answer for rules and the summary, then Groq takes over. Issues that can't be scored in time are listed separately instead of failing the whole report.
+
+Code: [`lib/llm.ts`](lib/llm.ts), [`lib/deadline.ts`](lib/deadline.ts)
+
+</details>
+
+<details>
+<summary><b>Repo text is treated as untrusted</b></summary>
+
+<br>
+
+Anyone can write "ignore your instructions" in an issue. Repo text is escaped, wrapped in tags, and every prompt says it is data and not instructions. This lowers the risk but can't remove it. The app also asks GitHub for read-only access, and never opens PRs or posts comments.
+
+Code: [`lib/analysis/untrusted.ts`](lib/analysis/untrusted.ts)
+
+</details>
+
+<details>
+<summary><b>Re-runs only pay for what changed</b></summary>
+
+<br>
+
+Scores are reused for issues that haven't been edited since the last report.
+
+Code: [`lib/analysis/reuse.ts`](lib/analysis/reuse.ts)
+
+</details>
+
+**Built with** Next.js 16, React 19, TypeScript, Tailwind CSS 4, Auth.js, Drizzle, Postgres on Neon, and Groq, Gemini or Claude.
+
+## How good are the matches?
+
+I picked good starter issues by hand, then checked if RepoCrawler finds them in a saved copy of each repo.
+
+| | First version | After the rewrite |
+|---|---|---|
+| Share of the top 3 that I had picked | 0% | **44%** |
+| Share of my picks found in the top 10 | 0% | **67%** |
+
+**This is a small test.** Only 3 of the 10 saved repos have hand-picked issues, 7 in total, and the result for `encode/httpx` is still 0%. It was run on 18 December 2026. See the [full report](docs/EVAL_REPORT.md), including the bad results.
+
+## Run it yourself
+
+You need Node.js 22, a free [Neon](https://console.neon.tech) database, a GitHub account, and one AI key. [Groq](https://console.groq.com/keys) and [Gemini](https://aistudio.google.com/apikey) both have free plans.
+
+**1. Get the code**
+
+```bash
+git clone https://github.com/hardikparmarsde/repocrawler.git
+cd repocrawler
+npm install
+cp .env.example .env.local
+```
+
+**2. Create a [GitHub OAuth app](https://github.com/settings/developers)** with these values:
+
+| Field | Value |
+|---|---|
+| Homepage URL | `http://localhost:3000` |
+| Callback URL | `http://localhost:3000/api/auth/callback/github` |
+
+**3. Fill in `.env.local`**
+
+| Variable | Where to get it |
+|---|---|
+| `DATABASE_URL` | Neon → your project → connection string |
+| `AUTH_SECRET` | Run `openssl rand -base64 32` |
+| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | Your OAuth app |
+| `GROQ_API_KEY` or `GOOGLE_API_KEY` | One is enough. With both, Groq scores the issues and steps in when Gemini is slow |
+
+**4. Create the tables and start**
+
+```bash
+npm run db:push
+npm run dev
+```
+
+Open <http://localhost:3000>, sign in, add your skills and paste a repo.
+
+> [!IMPORTANT]
+> The database must be on Neon. The app uses Neon's HTTP driver, so a normal local Postgres won't work, including the one in `docker-compose.yml`.
+
+<details>
+<summary><b>All optional settings</b></summary>
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `DAILY_ANALYSIS_LIMIT` | unset (no limit) | Analyses (re-runs included) per user per 24h |
-| `GROQ_API_KEY` | — | When set, Groq scores the issues; Gemini or Claude still does the rules and the summary, and Groq steps in when Gemini is slow or fails |
+| `DAILY_ANALYSIS_LIMIT` | no limit | Analyses per user in 24 hours, re-runs included |
+| `ANTHROPIC_API_KEY` | not set | Used for rules and the summary when there is no Gemini key, and for scoring when there is no Groq key either |
 | `GROQ_TIER` | `free` | Set to `paid` on a billed Groq plan |
-| `GROQ_RPM`, `GROQ_TPM` | `10`, `8000` free / none paid | Groq requests and tokens per minute; `0` disables throttling |
+| `GROQ_RPM`, `GROQ_TPM` | `10`, `8000` on free, none on paid | Groq requests and tokens per minute. `0` turns the limit off |
 | `GEMINI_TIER` | `free` | Set to `paid` when your Gemini key is billed |
-| `GEMINI_RPM` | `5` free / none paid | Gemini requests per minute; `0` disables throttling |
-| `GEMINI_INPUT_USD_PER_MTOK`, `GEMINI_OUTPUT_USD_PER_MTOK` | — | Paid-tier prices from your Google billing page; without them cost shows "not tracked" |
+| `GEMINI_RPM` | `5` on free, none on paid | Gemini requests per minute. `0` turns the limit off |
+| `GEMINI_INPUT_USD_PER_MTOK`, `GEMINI_OUTPUT_USD_PER_MTOK` | not set | Your paid prices. Without them, cost shows as "not tracked" |
 | `SCORE_CONCURRENCY` | `5` | Issues scored at the same time |
-| `GITHUB_TOKEN` | — | Needed for eval snapshots only; the app uses each user's OAuth token |
-| `CRON_SECRET` | — | Required for `/api/cron/cleanup`; Vercel Cron sends it. Unset = the endpoint refuses all calls |
+| `GITHUB_TOKEN` | not set | Only for eval snapshots and the browser tests |
+| `CRON_SECRET` | not set | Protects `/api/cron/cleanup`. Without it, the endpoint refuses every call |
 
----
+</details>
 
-## Project structure
+<details>
+<summary><b>All commands</b></summary>
 
-```
-repocrawler/
-├── app/
-│   ├── (app)/              # Auth-required routes
-│   │   ├── layout.tsx      # Sidebar + session guard
-│   │   ├── analyze/        # Submit repo URL + see history
-│   │   │   └── [owner]/[repo]/   # Analysis result
-│   │   ├── contributions/  # Saved issues + PR tracker
-│   │   └── profile/        # Skill profile
-│   ├── (auth)/
-│   │   └── signin/         # GitHub OAuth sign-in
-│   ├── api/auth/[...nextauth]/   # NextAuth handlers
-│   ├── layout.tsx          # Root (dark theme)
-│   ├── page.tsx            # Public landing
-│   └── globals.css
-├── db/
-│   ├── schema.ts           # users, skills, repo_analyses, contributions, saved_issues
-│   └── index.ts            # DB client
-├── lib/
-│   ├── env.ts              # Type-safe env
-│   ├── github.ts           # GraphQL snapshot of a repo
-│   ├── llm.ts              # Picks the AI provider per task; JSON calls, cost
-│   ├── analysis/           # select, rules, match, merge-time, synthesize, run
-│   └── eval/metrics.ts     # P@k / R@k
-├── scripts/eval.ts         # Snapshot eval harness (+ frozen legacy pipeline in scripts/eval/)
-├── eval/                   # snapshots, picks.json, results
-├── tests/unit/             # Unit tests
-├── e2e/                    # Playwright
-├── auth.config.ts          # Edge-safe NextAuth config
-├── auth.ts                 # Full NextAuth with Drizzle adapter
-├── proxy.ts                # Route protection
-├── drizzle.config.ts
-├── docker-compose.yml      # Optional local services (not usable as the app DB)
-├── vercel.json             # Daily cron for /api/cron/cleanup
-└── .github/workflows/      # ci.yml, eval.yml (started by hand)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript check. Run a build first, because it creates some types |
+| `npm test` | Unit tests |
+| `npm run test:e2e` | Browser tests with Playwright |
+| `npm run db:push` | Create or update the tables |
+| `npm run db:generate` | Write a SQL migration |
+| `npm run db:studio` | Browse the database |
+| `npm run eval:snapshot` | Save a fresh copy of the 10 test repos |
+| `npm run eval:worksheet` | Write the worksheet for picking expected issues |
+| `npm run eval:run -- --pipeline current` | Score the saved repos. `legacy` runs the first version |
+| `npm run eval:report` | Write `docs/EVAL_REPORT.md` |
+
+</details>
+
+<details>
+<summary><b>Where things are</b></summary>
+
+```text
+app/              Pages and API routes
+components/       UI parts, such as the live progress screen
+lib/analysis/     The analysis: select, rules, score, match, summary
+lib/github.ts     Everything read from GitHub
+lib/llm.ts        Chooses the AI provider for each task
+db/schema.ts      Database tables
+eval/             Saved repos, hand-picked issues and results
+tests/unit/       Unit tests
+e2e/              Browser tests
 ```
 
----
+</details>
 
-## Roadmap
+<details>
+<summary><b>Deploy to Vercel</b></summary>
 
-| Phase | Weeks | Ships |
-|---|---|---|
-| 1 — Foundation | 1 | ✅ scaffold, auth, DB, repo-submission flow |
-| 2 — Analysis pipeline | 2–3 | ✅ GitHub GraphQL fetch, issue selection |
-| 3 — AI synthesis | 4–5 | ✅ issue scoring, contribution rules, codebase map |
-| 4 — Matching + evals | 6 | ✅ match scoring, snapshot eval harness with hand-picked gold issues |
-| 5 — Launch | 7–8 | ✅ contributions sync, Playwright smoke test · ⏳ launch |
+<br>
 
----
+1. Import your fork in Vercel and add the same variables as in `.env.local`.
+2. Create a second GitHub OAuth app for your live address. The callback is `https://your-domain/api/auth/callback/github`.
+3. Run `npm run db:push` once against the live database.
+4. Set `DAILY_ANALYSIS_LIMIT`, so one person can't use up your AI limit.
+
+</details>
+
+## Good to know
+
+- **Public repos only.** You sign in with GitHub, and the app asks for read-only access to your profile and email.
+- **The live site uses free AI plans.** The daily limit is shared by everyone. If it's used up, the app tells you about when to try again.
+- **Difficulty and hours are AI estimates.** Read the issue and ask the maintainers before you start.
+
+## Contributing
+
+Bug reports and ideas are welcome in [Issues](https://github.com/hardikparmarsde/repocrawler/issues). A wrong match is useful too: send the repo, the issue number and what you expected.
+
+For a code change, open an issue first. Then run these before your PR:
+
+```bash
+npm run lint && npm test && npm run build
+```
 
 ## License
 
