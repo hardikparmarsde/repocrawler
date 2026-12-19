@@ -24,6 +24,6 @@ jobs:
       - run: npm run build
         env:
           DATABASE_URL: postgres://stub:stub@localhost:5432/stub
-          AUTH_SECRET: 00000000000000000000000000000000
+          AUTH_SECRET: "00000000000000000000000000000000"
           AUTH_GITHUB_ID: stub
           AUTH_GITHUB_SECRET: stub
