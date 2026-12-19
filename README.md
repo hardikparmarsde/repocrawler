@@ -138,7 +138,7 @@ repocrawler/
 ├── drizzle.config.ts
 ├── docker-compose.yml      # Optional local services (not usable as the app DB)
 ├── vercel.json             # Daily cron for /api/cron/cleanup
-└── .github/workflows/      # ci.yml, eval.yml (nightly)
+└── .github/workflows/      # ci.yml, eval.yml (started by hand)
 ```
 
 ---

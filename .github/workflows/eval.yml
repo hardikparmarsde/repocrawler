@@ -1,13 +1,11 @@
-name: Nightly Eval
+name: Eval
 
 # Re-scores the frozen snapshots in eval/snapshots/ with the current pipeline and
 # compares against the hand-picked issues in eval/picks.json. Snapshots are not
 # refreshed here, so score changes come from prompt/model changes only.
+# Started by hand only: a run uses up much of the free AI limits that the live site shares.
 
 on:
-  schedule:
-    # 02:00 UTC daily
-    - cron: "0 2 * * *"
   workflow_dispatch:
 
 jobs:
@@ -51,6 +49,6 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to eval report."
           else
-            git commit -m "chore: nightly eval report $(date -u +%Y-%m-%d)"
+            git commit -m "chore: eval report $(date -u +%Y-%m-%d)"
             git push
           fi
