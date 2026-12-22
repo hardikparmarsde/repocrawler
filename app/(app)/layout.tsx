@@ -29,7 +29,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
 
   return (
     <div className="min-h-screen flex flex-col md:flex-row">
-      <aside className="md:w-60 md:shrink-0 border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col">
+      <aside className="md:w-60 md:shrink-0 md:sticky md:top-0 md:h-screen md:overflow-y-auto border-b md:border-b-0 md:border-r border-zinc-800 flex flex-col">
         <div className="px-5 py-4 md:border-b border-zinc-800">
           <Link href="/analyze" className="flex items-center gap-2">
             <LogoMark className="w-7 h-7 shrink-0" />
