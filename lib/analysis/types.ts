@@ -104,4 +104,4 @@ export interface Checkpoint {
   matched: MatchedIssue[];
 }
 
-export const PROMPT_VERSION = "v2-2026-12-17";
+export const PROMPT_VERSION = "v3-2026-12-22";
