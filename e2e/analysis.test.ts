@@ -30,6 +30,11 @@ test("saving an issue, seeing its state, and removing it", async ({ page }) => {
   await page.goto("/analyze/encode/httpx");
   await expect(page.getByText(/Checked on GitHub just now/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("may be done: it mentions PR #4321, which is merged")).toBeVisible();
+  // A post that asks for no change shows no estimate or match; real issues do.
+  const notATask = page.locator("a", { hasText: "not a task: asks for no change" });
+  await expect(notATask).toHaveCount(1);
+  await expect(notATask).not.toContainText(/match \d+%|easy ·/);
+  await expect(page.locator("a", { hasText: "may be done" })).toContainText(/match \d+%/);
   const save = page.getByRole("button", { name: /^Save issue #/ }).first();
   const label = (await save.getAttribute("aria-label"))!;
   await expect(save).toHaveAttribute("aria-pressed", "false");

@@ -127,6 +127,8 @@ export async function seedFinishedAnalysis(owner: string, repo: string, closedIs
       score: { issueNumber: issue.number, difficulty: 2, estimatedHours: 2, skillTags: [], rationale: "" },
       matchScore: 0.5,
       rank: i + 1,
+      // And one the AI says asks for no change.
+      nonTask: i === 2 ? ("not_a_task" as const) : null,
     })),
     version: "e2e",
   };

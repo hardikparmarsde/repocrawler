@@ -514,6 +514,8 @@ function IssueRow({ m, saving }: { m: MatchedIssue; saving: Saving }) {
 function IssueLink({ m }: { m: MatchedIssue }) {
   const issue = m.issue as Partial<SelectedIssue> & MatchedIssue["issue"];
   const age = formatAge(m.ageDays);
+  // An estimate and a match mean nothing for a post that asks for no change.
+  const isWork = m.nonTask !== "not_a_task";
   return (
     <a href={issue.url} target="_blank" rel="noreferrer" className="block flex-1 min-w-0 p-5 pr-2">
       <div className="flex items-start justify-between mb-2 gap-3">
@@ -521,17 +523,19 @@ function IssueLink({ m }: { m: MatchedIssue }) {
           <span className="text-xs mono text-zinc-500 mr-2">#{issue.number}</span>
           <span className="font-medium text-sm">{issue.title}</span>
         </div>
-        <span
-          className={`text-xs px-2 py-0.5 rounded shrink-0 ${
-            m.score.difficulty <= 2
-              ? "bg-emerald-900/50 text-emerald-400"
-              : m.score.difficulty === 3
-                ? "bg-amber-900/50 text-amber-400"
-                : "bg-red-900/50 text-red-400"
-          }`}
-        >
-          {m.score.difficulty <= 2 ? "easy" : m.score.difficulty === 3 ? "medium" : "hard"} · {m.score.estimatedHours}h
-        </span>
+        {isWork && (
+          <span
+            className={`text-xs px-2 py-0.5 rounded shrink-0 ${
+              m.score.difficulty <= 2
+                ? "bg-emerald-900/50 text-emerald-400"
+                : m.score.difficulty === 3
+                  ? "bg-amber-900/50 text-amber-400"
+                  : "bg-red-900/50 text-red-400"
+            }`}
+          >
+            {m.score.difficulty <= 2 ? "easy" : m.score.difficulty === 3 ? "medium" : "hard"} · {m.score.estimatedHours}h
+          </span>
+        )}
       </div>
       <div className="flex items-center gap-2 flex-wrap">
         {issue.source === "labelled" && (
@@ -583,7 +587,7 @@ function IssueLink({ m }: { m: MatchedIssue }) {
           </span>
         ))}
         <span className="text-xs text-zinc-500 ml-auto">
-          match {Math.round(m.matchScore * 100)}% · 💬 {issue.commentsCount}
+          {isWork && `match ${Math.round(m.matchScore * 100)}% · `}💬 {issue.commentsCount}
           {age ? ` · last activity ${age}` : ""}
         </span>
       </div>
