@@ -32,7 +32,8 @@ export interface RepoContext {
  *     - stale: ×0.5
  *
  * Stale issues always rank below active ones, then issues with hardly any description,
- * then issues not ready for a PR (by label), then questions and umbrella issues,
+ * then issues not ready for a PR (by label), then questions, umbrella issues and
+ * posts that ask for no change (by the AI),
  * then issues whose PR seems to be merged already, whatever their score.
  *
  * Issues whose scoring failed are left out; the caller shows them separately.
@@ -84,7 +85,7 @@ export function matchIssues(
         rank: 0,
         stale,
         needsDetail: issue.needsDetail,
-        nonTask: issue.nonTask,
+        nonTask: issue.nonTask ?? (score.notATask ? "not_a_task" : null),
         blockedBy: issue.blockedBy,
         missingLabel: requiredLabel && !hasLabel(issue, requiredLabel) ? requiredLabel : null,
         ageDays,

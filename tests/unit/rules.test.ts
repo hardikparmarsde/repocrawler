@@ -101,3 +101,45 @@ test("a required label is kept only when the quote names it", () => {
   const wrong = verifyRules({ ...raw, required_label: "approved" }, [source], undefined);
   assert.deepEqual([wrong.policy, wrong.requiredLabel], ["unknown", null]);
 });
+
+test("conventions are kept only with a real quote, and the PR template comes last", () => {
+  const r = verifyRules(
+    {
+      policy: "unknown",
+      checklist: [{ item: "Sign off commits", quote: "All commits must be signed off (DCO).", source: "CONTRIBUTING.md" }],
+      conventions: {
+        commits: { text: "Sign off every commit (DCO)", quote: "All commits must be signed off (DCO).", source: "CONTRIBUTING.md" },
+        tests: { text: "Add tests", quote: "Every PR needs 100% coverage.", source: "CONTRIBUTING.md" },
+        pr_title: null,
+      },
+    },
+    [guide, { ...guide, path: ".github/pull_request_template.md", text: "## What changed" }],
+    { prTemplate: { path: ".github/pull_request_template.md", text: "## What changed", truncated: false } } as never,
+  );
+  assert.equal(r.conventions?.commits?.text, "Sign off every commit (DCO)");
+  assert.equal(r.conventions?.commits?.source.path, "CONTRIBUTING.md");
+  assert.equal(r.conventions?.tests, undefined, "a made-up quote is dropped");
+  assert.equal(r.conventions?.prTitle, undefined);
+  assert.equal(r.droppedUnverified, 1);
+  assert.deepEqual(r.checklist.map((c) => c.item), ["Sign off commits", "Fill in the pull request template"]);
+});
+
+test("a quote shortened with ... counts only when every piece is in the guide, in order", () => {
+  const check = (quote: string) =>
+    verifyRules({ policy: "unknown", checklist: [{ item: "x", quote, source: "CONTRIBUTING.md" }] }, [guide], undefined).checklist.length;
+  assert.equal(check("We do not accept ... from outside contributors."), 1);
+  assert.equal(check("We do not accept … must be signed off (DCO)."), 1);
+  assert.equal(check("from outside contributors ... We do not accept"), 0, "pieces out of order");
+  assert.equal(check("We do not accept ... rebase every Friday"), 0, "a piece that isn't there");
+  assert.equal(check("We do not accept ... PR"), 0, "pieces too short to mean anything");
+});
+
+test("a quote matches a guide that has a markdown link in the same words", () => {
+  const linked: SourceText = { ...guide, text: "We are applying [conventional commit spec](https://www.conventionalcommits.org/) here." };
+  const r = verifyRules(
+    { policy: "unknown", conventions: { commits: { text: "Conventional commits", quote: "We are applying conventional commit spec here.", source: "CONTRIBUTING.md" } } },
+    [linked],
+    undefined,
+  );
+  assert.equal(r.conventions?.commits?.text, "Conventional commits");
+});

@@ -1,7 +1,7 @@
 import type { IssueLite } from "@/lib/github";
 
 /** Open issues that are not a piece of work someone can pick up. */
-export type NonTaskKind = "question" | "umbrella";
+export type NonTaskKind = "question" | "umbrella" | "not_a_task";
 
 const QUESTION_LABEL = /\bquestions?\b/i;
 const QUESTION_TITLE = /^\W*(\[\s*(question|q)\s*\]|\(\s*question\s*\)|question\s*:)/i;

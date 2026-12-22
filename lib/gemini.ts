@@ -76,8 +76,9 @@ export const SCORE_SCHEMA = {
     estimated_hours: { type: Type.NUMBER },
     skill_tags: { type: Type.ARRAY, items: { type: Type.STRING } },
     rationale: { type: Type.STRING },
+    is_task: { type: Type.BOOLEAN },
   },
-  required: ["difficulty", "estimated_hours", "skill_tags", "rationale"],
+  required: ["difficulty", "estimated_hours", "skill_tags", "rationale", "is_task"],
 };
 
 export const SYNTHESIS_SCHEMA = {
@@ -134,8 +135,16 @@ export const RULES_SCHEMA = {
         required: ["item", "quote", "source"],
       },
     },
+    conventions: {
+      type: Type.OBJECT,
+      properties: {
+        pr_title: { type: Type.OBJECT, nullable: true, properties: { text: { type: Type.STRING }, quote: { type: Type.STRING }, source: { type: Type.STRING } }, required: ["text", "quote", "source"] },
+        commits: { type: Type.OBJECT, nullable: true, properties: { text: { type: Type.STRING }, quote: { type: Type.STRING }, source: { type: Type.STRING } }, required: ["text", "quote", "source"] },
+        tests: { type: Type.OBJECT, nullable: true, properties: { text: { type: Type.STRING }, quote: { type: Type.STRING }, source: { type: Type.STRING } }, required: ["text", "quote", "source"] },
+      },
+    },
     external_guide_url: { type: Type.STRING, nullable: true },
     summary: { type: Type.STRING },
   },
-  required: ["policy", "policy_quote", "policy_source", "checklist", "summary"],
+  required: ["policy", "policy_quote", "policy_source", "checklist", "conventions", "summary"],
 };

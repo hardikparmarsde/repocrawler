@@ -14,6 +14,8 @@ export interface IssueScore {
   estimatedHours: number;
   skillTags: string[];
   rationale: string;
+  /** The AI says this isn't work someone can pick up, like a thank-you note or a link elsewhere. */
+  notATask?: boolean;
   /** Missing on analyses made before failed scores were tracked. */
   status?: "ok" | "failed";
   error?: string;

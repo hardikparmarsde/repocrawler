@@ -118,3 +118,10 @@ test("issues not ready for a PR rank below ready ones", () => {
   assert.equal(out[0].missingLabel, null);
   assert.equal(out.find((m) => m.issue.number === 2)!.missingLabel, "help-wanted");
 });
+
+test("issues the AI says ask for no change are listed last, as not a task", () => {
+  const out = matchIssues([selected(1), selected(2)], [score(1, { notATask: true, difficulty: 1 }), score(2, { difficulty: 4 })], profile, NO_NAMES, NOW);
+  assert.deepEqual(out.map((m) => m.issue.number), [2, 1]);
+  assert.equal(out[1].nonTask, "not_a_task");
+  assert.equal(out[0].nonTask, null);
+});

@@ -63,8 +63,12 @@ Return STRICT JSON only:
   "difficulty": 1-5,
   "estimated_hours": number,
   "skill_tags": ["TypeScript", "React", ...],
-  "rationale": "one short sentence"
+  "rationale": "one short sentence",
+  "is_task": true
 }
+is_task: false only when the issue asks for no change to the project at all, for example
+a thank-you note, an announcement, a link to somewhere else, or a support request.
+Bug reports and feature requests are tasks, even vague ones.
 skill_tags: languages and frameworks needed. If the issue is about a framework-specific
 package (for example a Svelte or Vue adapter), include that framework.
 Difficulty rubric:

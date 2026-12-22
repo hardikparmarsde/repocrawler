@@ -24,6 +24,16 @@ export interface ChecklistItem {
   source: RuleSource;
 }
 
+export interface QuotedRule {
+  text: string;
+  quote: string;
+  source: RuleSource;
+}
+
+export const CONVENTION_KEYS = ["prTitle", "commits", "tests"] as const;
+export type ConventionKey = (typeof CONVENTION_KEYS)[number];
+const RAW_CONVENTION_KEYS: Record<ConventionKey, string> = { prTitle: "pr_title", commits: "commits", tests: "tests" };
+
 export interface RepoRules {
   status: "ok" | "no_sources" | "failed";
   policy: ContributionPolicy;
@@ -31,6 +41,8 @@ export interface RepoRules {
   /** Label an issue must have before a PR is accepted; only with the "label_required" policy. */
   requiredLabel?: string | null;
   checklist: ChecklistItem[];
+  /** PR title, commit and test rules, each backed by a quote. Missing on older analyses. */
+  conventions?: Partial<Record<ConventionKey, QuotedRule>>;
   externalGuideUrl: string | null;
   /** Short plain summary passed to issue scoring instead of the raw guide. */
   summary: string;
@@ -101,6 +113,11 @@ From the guides above only, return STRICT JSON:
   "policy_source": "path attribute of the guide the quote is from",
   "required_label": "the label name when policy is label_required, else null",
   "checklist": [ { "item": "short instruction", "quote": "exact supporting text", "source": "path" } ],
+  "conventions": {
+    "pr_title": { "text": "short rule", "quote": "exact supporting text", "source": "path" } or null,
+    "commits": { ... } or null,
+    "tests": { ... } or null
+  },
   "external_guide_url": "URL if a guide says the real contributing rules are on another page/site, else null",
   "summary": "up to 600 characters: rules that affect how hard it is to contribute"
 }
@@ -118,22 +135,41 @@ Checklist: at most 10 concrete things to do before opening a PR, for example sig
 commits or DCO sign-off, CLA, PR template, tests, changesets, lint, linking an issue,
 AI-use disclosure, or "trivial PRs get closed". Every quote must be copied exactly,
 at most 300 characters. Do not invent rules that are not in the guides.
+Conventions: read the whole guide, including sections named "Committing", "Commit messages"
+or "Pull requests". pr_title: required PR title format. commits: commit message format, for
+example conventional commits ("feat: ...", "fix(scope): ..."), signed commits or DCO sign-off.
+tests: what to test or run. Put the format itself in "text". For "quote", copy one sentence that
+states the rule, word for word, without "..." (not an example line or a list).
+Use null only when no guide says anything about it.
 `.trim();
 }
 
 function norm(s: string): string {
   return fromData(s)
     .toLowerCase()
+    // A markdown link reads as its words: "[commit spec](https://…)" → "commit spec".
+    .replace(/\[([^\]]*)\]\([^)\s]*\)/g, "$1")
     .replace(/[*_`>#|\\]/g, "")
     .replace(/\s+/g, " ")
     .trim();
 }
 
+/** The guide that contains the quote. A quote shortened with "..." counts when every piece is there, in order. */
 function findSource(quote: string, sources: SourceText[], claimed: string): SourceText | null {
-  const q = norm(quote);
-  if (q.length < 8) return null;
+  const parts = quote.split(/\.{3}|…/).map(norm).filter(Boolean);
+  if (parts.length === 0 || parts.some((p) => p.length < 8)) return null;
   const ordered = [...sources.filter((s) => s.path === claimed), ...sources.filter((s) => s.path !== claimed)];
-  return ordered.find((s) => norm(s.text).includes(q)) ?? null;
+  return ordered.find((s) => containsInOrder(norm(s.text), parts)) ?? null;
+}
+
+function containsInOrder(text: string, parts: string[]): boolean {
+  let from = 0;
+  for (const p of parts) {
+    const at = text.indexOf(p, from);
+    if (at === -1) return false;
+    from = at + p.length;
+  }
+  return true;
 }
 
 const NON_LATIN = /[^\u0000-\u024f\u2000-\u206f]{4,}/;
@@ -170,6 +206,7 @@ export interface RawRules {
   policy_source?: string;
   required_label?: string | null;
   checklist?: Array<{ item?: string; quote?: string; source?: string }>;
+  conventions?: Record<string, { text?: string; quote?: string; source?: string } | null | undefined> | null;
   external_guide_url?: string | null;
   summary?: string;
 }
@@ -194,9 +231,6 @@ export function verifyRules(parsed: RawRules, sources: SourceText[], docs: RepoD
 
   const checklist: ChecklistItem[] = [];
   const byPath = (p: string | undefined) => sources.find((s) => s.path === p);
-  if (docs?.prTemplate && byPath(docs.prTemplate.path)) {
-    checklist.push({ item: "Fill in the pull request template", quote: null, source: toRuleSource(byPath(docs.prTemplate.path)!) });
-  }
   if (docs?.aiPolicy && byPath(docs.aiPolicy.path)) {
     checklist.push({ item: "Read the AI policy before using AI tools", quote: null, source: toRuleSource(byPath(docs.aiPolicy.path)!) });
   }
@@ -205,6 +239,20 @@ export function verifyRules(parsed: RawRules, sources: SourceText[], docs: RepoD
     const src = findSource(c.quote, sources, c.source ?? "");
     if (!src) { dropped++; continue; }
     checklist.push({ item: fromData(c.item).slice(0, 160), quote: fromData(c.quote).trim().slice(0, 300), source: toRuleSource(src) });
+  }
+  // You fill in the template when you open the PR, so it comes last.
+  if (docs?.prTemplate && byPath(docs.prTemplate.path)) {
+    checklist.push({ item: "Fill in the pull request template", quote: null, source: toRuleSource(byPath(docs.prTemplate.path)!) });
+  }
+
+  const conventions: Partial<Record<ConventionKey, QuotedRule>> = {};
+  for (const key of CONVENTION_KEYS) {
+    const c = parsed.conventions?.[RAW_CONVENTION_KEYS[key]];
+    if (!c) continue;
+    if (!c.text || !c.quote) { dropped++; continue; }
+    const src = findSource(c.quote, sources, c.source ?? "");
+    if (!src) { dropped++; continue; }
+    conventions[key] = { text: fromData(c.text).slice(0, 200), quote: fromData(c.quote).trim().slice(0, 300), source: toRuleSource(src) };
   }
 
   let externalGuideUrl = safeHttpUrl(parsed.external_guide_url);
@@ -219,6 +267,7 @@ export function verifyRules(parsed: RawRules, sources: SourceText[], docs: RepoD
     policyEvidence,
     requiredLabel: policy === "label_required" ? label : null,
     checklist,
+    conventions,
     externalGuideUrl,
     summary: fromData(parsed.summary ?? "").slice(0, 600),
     sources: sources.map(toRuleSource),
@@ -232,6 +281,7 @@ export function emptyRules(status: "no_sources" | "failed", sources: SourceText[
     policy: "unknown",
     policyEvidence: null,
     checklist: [],
+    conventions: {},
     externalGuideUrl: null,
     summary: "",
     sources: sources.map(toRuleSource),

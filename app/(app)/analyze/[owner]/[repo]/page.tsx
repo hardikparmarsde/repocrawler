@@ -20,7 +20,7 @@ import { splitByAvailability, takenReason, TAKEN_TEXT, type IssueNow } from "@/l
 import { findAnalysis, requestAnalysis } from "@/lib/analysis/request";
 import { describeHidden, explainEmptySelection, type SelectedIssue } from "@/lib/analysis/select";
 import { isReadyToStart } from "@/lib/analysis/match";
-import type { RepoRules } from "@/lib/analysis/rules";
+import type { QuotedRule, RepoRules } from "@/lib/analysis/rules";
 import { contributionVerdict, recentMerges, type Verdict } from "@/lib/analysis/verdict";
 import { blobUrl, fetchIssuesNow, githubClient, MERGED_PR_LIMIT, type LanguageStat, type RepoMeta, type RepoRawData } from "@/lib/github";
 import { OUTSIDER_WINDOW_DAYS, type OutsiderStats } from "@/lib/analysis/outsiders";
@@ -574,7 +574,7 @@ function IssueLink({ m }: { m: MatchedIssue }) {
         )}
         {m.nonTask && (
           <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-900/40 text-amber-300">
-            {m.nonTask === "question" ? "question" : "tracks several issues"}
+            {m.nonTask === "question" ? "question" : m.nonTask === "umbrella" ? "tracks several issues" : "not a task: asks for no change"}
           </span>
         )}
         {m.score.skillTags.slice(0, 4).map((t) => (
@@ -807,7 +807,7 @@ function RepoFacts({ meta, languages, raw }: { meta: RepoMeta; languages: Langua
           · {meta.openIssues.toLocaleString()} open issues
           {meta.openPullRequests === undefined ? " (includes PRs)" : ""}
         </span>
-        {meta.openPullRequests !== undefined && <span>· {meta.openPullRequests.toLocaleString()} open PRs</span>}
+        {meta.openPullRequests !== undefined && <span>· {meta.openPullRequests.toLocaleString()} open {meta.openPullRequests === 1 ? "PR" : "PRs"}</span>}
       </div>
       {raw && <RepoHealth raw={raw} />}
       <div className="flex h-2 rounded-full overflow-hidden mt-4 bg-zinc-800">
@@ -865,7 +865,7 @@ function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysi
             <div className="px-5 py-3 border-b border-zinc-800">
               <h2 className="font-semibold">🎯 Matched Issues</h2>
               <p className="text-xs text-zinc-500 mt-0.5">
-                Ranked by skill match × approachability. Stale issues, ones with little detail or not ready for a PR, questions,
+                Ranked by skill match × approachability. Stale issues, ones with little detail or not ready for a PR, questions, posts that ask for no change,
                 lists of other issues and ones that may be done already are always last.
               </p>
               {hidden && <p className="text-xs text-zinc-500 mt-0.5">{hidden}</p>}
@@ -987,9 +987,9 @@ function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysi
           <section className="bg-zinc-900 border border-zinc-800 rounded-xl p-5">
             <h2 className="font-semibold mb-1">📏 Conventions</h2>
             <div className="space-y-3 text-xs mt-3">
-              <ConventionRow label="PR title format" value={synthesis.conventions.prTitleFormat} />
-              <ConventionRow label="Commits" value={synthesis.conventions.commitStyle} />
-              <ConventionRow label="Tests" value={synthesis.conventions.testsRequired} />
+              <ConventionRow label="PR title format" value={synthesis.conventions.prTitleFormat} rule={rules?.conventions?.prTitle} />
+              <ConventionRow label="Commits" value={synthesis.conventions.commitStyle} rule={rules?.conventions?.commits} />
+              <ConventionRow label="Tests" value={synthesis.conventions.testsRequired} rule={rules?.conventions?.tests} />
               {mergeTimes ? (
                 <MergeTimeRow mergeTimes={mergeTimes} />
               ) : synthesis.conventions.avgMergeTime ? (
@@ -1007,11 +1007,19 @@ function AnalysisDashboard({ result, issuesNow, saving }: { result: FinalAnalysi
   );
 }
 
-function ConventionRow({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
+function ConventionRow({ label, value, mono, rule }: { label: string; value: string; mono?: boolean; rule?: QuotedRule }) {
   return (
     <div>
       <div className="font-semibold text-zinc-400 mb-1">{label}</div>
       <div className={`text-zinc-300 ${mono ? "mono bg-zinc-800 px-2 py-1 rounded" : ""}`}>{value}</div>
+      {rule && (
+        <div className="text-zinc-500 mt-0.5">
+          <span className="italic">&ldquo;{rule.quote}&rdquo; </span>
+          <a href={rule.source.url} target="_blank" rel="noreferrer" className="text-emerald-400 hover:underline">
+            {rule.source.path} ↗
+          </a>
+        </div>
+      )}
     </div>
   );
 }
